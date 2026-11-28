@@ -501,3 +501,29 @@ html { scrollbar-gutter: stable; overflow-anchor: auto; }
 .upgrade { border-color: var(--accent); }
 p.ok { color: #2fd88c; }
 .modal-box .hist-list { padding-left: 0; }
+
+/* v25 : barre fixe avec le nom du jeu */
+.hdr { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0 -16px; padding: 8px 16px; background: rgba(13, 13, 14, .93); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.hdr-mark { font-family: var(--cond); font-weight: 700; text-transform: uppercase; font-size: 1.15rem; letter-spacing: .02em; white-space: nowrap; line-height: 1; }
+.hdr-mark span { display: inline-block; background: var(--accent); color: #fff; padding: 1px .14em; margin-left: .08em; transform: skewX(-6deg); }
+.topbar { justify-content: flex-end; padding-top: 8px; }
+.sticky-top { top: var(--hdr-h, 50px); }
+/* Étiquettes à toucher (petits rôles) */
+.sub-pool { display: flex; flex-wrap: wrap; gap: 6px; }
+.chipt { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line2); background: var(--surface); padding: 8px 12px; font-size: .9rem; }
+.chipt i { width: 14px; height: 14px; border: 1px solid var(--line2); display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: .7rem; }
+.chipt.on { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.chipt.on i { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chipt.on:hover:not(:disabled) { background: var(--text); color: var(--bg); }
+/* Grosses cases (missions leurres) */
+.checkrow { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); padding: 12px; margin-top: 6px; }
+.checkrow i { flex: none; width: 22px; height: 22px; border: 1px solid var(--line2); display: flex; align-items: center; justify-content: center; font-style: normal; }
+.checkrow.is-done { opacity: .55; }
+.checkrow.is-done span { text-decoration: line-through; }
+.checkrow.is-done i { background: var(--accent); border-color: var(--accent); color: #fff; }
+.counter { font-family: var(--mono); font-size: .7rem; color: var(--muted); margin-left: auto; }
+.gest-edit .switch-row + .switch-row { margin-top: 0; }
+/* Pas de fond clair au survol / après un toucher sur ces contrôles (texte illisible sinon) */
+.checkrow:hover:not(:disabled), .switch-row:hover:not(:disabled), .chipt:not(.on):hover:not(:disabled) { background: var(--surface2, #1b1b1d); color: var(--text); border-color: var(--line2); }
+.counter { white-space: nowrap; }

@@ -1010,3 +1010,10 @@ Object.assign(DICT.en, {
   'hist.meta': '{n} players · {r} round(s) · {m}-min rounds · game {code}', 'hist.group': 'group “{g}”',
   'rules.acc.guest': 'Guest mode: play with just a nickname, no code. Guests are not part of the ranking, but can create an account at the end of a game to keep their points.',
 })
+// ---------- v25 : nouveaux contrôles ----------
+Object.assign(DICT.fr, { 'a.decoysDone': '{n}/{t} faites', 'gl.dual.d': 'Ex : Chercheur (Researcher)' })
+Object.assign(DICT.en, { 'a.decoysDone': '{n}/{t} done', 'gl.dual.d': 'E.g. Researcher (Chercheur)' })
+Object.assign(DICT.fr, { 'lobby.gestures.d': 'Désactive les gestes que vous ne voulez pas, et ajoute les vôtres.' })
+Object.assign(DICT.en, { 'lobby.gestures.d': 'Turn off the gestures you don’t want, and add your own.' })
+Object.assign(DICT.fr, { 'lobby.subs.d': 'Chaque civil reçoit un petit rôle tiré au sort parmi ceux activés (en blanc).' })
+Object.assign(DICT.en, { 'lobby.subs.d': 'Each civilian gets a mini-role drawn from the active ones (in white).' })

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
 import { ROLES, ROLE_ORDER, SUBS, CAMP_COLORS, byNumber, sortedEntries, activeDistribution, subPoolOf } from './engine'
@@ -16,13 +16,26 @@ export function fmtTime(ms) {
 export function TopBar({ ranking = false }) {
   const { colon, t, lang, setLang, both, setBoth } = useI18n()
   const [open, setOpen] = useState(null)
+  // Hauteur de la barre fixe (pour coller le chrono de la partie juste en dessous)
+  const hdrRef = useRef(null)
+  useEffect(() => {
+    const el = hdrRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--hdr-h', `${el.offsetHeight}px`))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   return (
     <>
-      <div className="topbar">
+      {/* Barre fixe : le nom du jeu reste visible partout */}
+      <div className="hdr" ref={hdrRef}>
+        <div className="hdr-mark">Patient <span>Zéro</span></div>
         <div className="lang-switch">
           {['fr', 'en'].map((l) => <button key={l} className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
           <button className={both ? 'on' : ''} title={both ? 'Une seule langue / One language' : 'Afficher aussi l’autre langue / Show the other language too'} aria-pressed={both} onClick={() => setBoth(!both)}>+{lang === 'fr' ? 'EN' : 'FR'}</button>
         </div>
+      </div>
+      <div className="topbar">
         <div className="topbar-right">
           <button onClick={() => setOpen('video')}>▶ {t('btn.howto')}</button>
           {ranking && <button onClick={() => setOpen('ranking')}>{t('btn.ranking')}</button>}
@@ -177,6 +190,12 @@ export function Switch({ label, hint, value, onChange, disabled = false }) {
     </button>
   )
 }
+export function Chip({ label, value, onChange, title }) {
+  return <button type="button" className={`chipt ${value ? 'on' : ''}`} title={title} aria-pressed={value} onClick={() => onChange(!value)}><i aria-hidden="true">{value ? '✓' : ''}</i>{label}</button>
+}
+export function CheckRow({ label, value, onChange }) {
+  return <button type="button" className={`checkrow ${value ? 'is-done' : ''}`} aria-pressed={value} onClick={() => onChange(!value)}><i aria-hidden="true">{value ? '✓' : ''}</i><span>{label}</span></button>
+}
 export function Segmented({ options, value, onChange }) {
   return (
     <div className="segmented">
@@ -283,7 +302,7 @@ export function Glossary({ onClose }) {
     <Modal onClose={onClose}>
       <h2>{t('gl.title')}</h2>
       <p className="muted">{t('gl.text')}</p>
-      <label className="toggle"><input type="checkbox" checked={dual} onChange={(e) => setDual(e.target.checked)} /> {t('gl.dual')}</label>
+      <Switch label={t('gl.dual')} hint={t('gl.dual.d')} value={dual} onChange={setDual} />
       <input id="pz-ui-1" name="pz-ui-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('gl.search')} style={{ margin: '12px 0' }} />
       <table className="results glossary">
         <thead><tr><th>{lang.toUpperCase()}</th><th>{other.toUpperCase()}</th></tr></thead>

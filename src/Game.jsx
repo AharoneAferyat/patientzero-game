@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, useNow, useAutoResolve } from './firebase'
 import { ROLES, SUB_ACTIVE, byNumber, isAlive, activeSpots, modeFor } from './engine'
 import { useI18n } from './i18n'
-import { Timer, Circle, Feed, Notes, ConfirmButton, RolesSheetButton } from './ui'
+import { Timer, Circle, Feed, Notes, ConfirmButton, RolesSheetButton, CheckRow } from './ui'
 import { ShotBanner, DeathOverlay } from './Fx'
 
 // actFn : utilisé par la démo admin pour jouer à la place d'un faux joueur
@@ -259,10 +259,10 @@ function Decoys({ list, round }) {
   const [done, setDone] = useState({})
   return (
     <div className="action">
-      <div className="action-head"><b>{t('a.decoys')}</b></div>
+      <div className="action-head"><b>{t('a.decoys')}</b><span className="counter">{t('a.decoysDone', { n: list.filter((_, i) => done[`${round}-${i}`]).length, t: list.length })}</span></div>
       <p className="muted">{t('a.decoys.d')}</p>
       {list.map((txt, i) => (
-        <label key={i} className="toggle"><input type="checkbox" checked={!!done[`${round}-${i}`]} onChange={(e) => setDone({ ...done, [`${round}-${i}`]: e.target.checked })} /> {txt}</label>
+        <CheckRow key={i} label={txt} value={!!done[`${round}-${i}`]} onChange={(v) => setDone({ ...done, [`${round}-${i}`]: v })} />
       ))}
     </div>
   )

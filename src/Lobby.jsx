@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { api } from './firebase'
 import { GESTURE_COUNT, MAX_MISSIONS_PER_POWER, gesturePool, SPOTS, activeSpots, SUBS, subPoolOf, SHOT_DELAYS, DEFAULT_SHOT_DELAY, ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, modeFor, MIN_PLAYERS, MAX_PLAYERS } from './engine'
 import { useI18n } from './i18n'
-import { QR, RolesSheetButton, Section, Switch, Segmented, ConfirmButton } from './ui'
+import { QR, RolesSheetButton, Section, Switch, Segmented, ConfirmButton, Chip } from './ui'
 import { go } from './App'
 
 export default function Lobby({ code, game, pid }) {
@@ -137,7 +137,7 @@ function SubPool({ settings, save }) {
       <p className="muted small">{t('lobby.subs.d')}</p>
       <div className="sub-pool">
         {SUBS.map((x) => (
-          <label key={x} className="toggle" title={t(`sub.${x}.p`)}><input type="checkbox" checked={pool.includes(x)} onChange={() => toggle(x)} /> {t(`sub.${x}`)}</label>
+          <Chip key={x} title={t(`sub.${x}.p`)} label={t(`sub.${x}`)} value={pool.includes(x)} onChange={() => toggle(x)} />
         ))}
       </div>
     </>
@@ -151,9 +151,6 @@ function RoleChips({ dist }) {
   return <div className="chips">{ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <span key={r} className="chip-s" style={{ '--rc': ROLES[r].color }}><span className="swatch" style={{ background: ROLES[r].color }} />{dist[r]} × {roleName(r)}</span>)}</div>
 }
 
-function Toggle({ label, value, onChange }) {
-  return <label className="toggle"><input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} /> {label}</label>
-}
 
 function DistEditor({ dist, n, custom, save }) {
   const { colon, t, roleName } = useI18n()
@@ -201,7 +198,7 @@ function MissionsEditor({ settings, save }) {
         <div className="gest-edit">
           <p className="muted small">{t('lobby.gestures.d')}</p>
           {Array.from({ length: GESTURE_COUNT }, (_, i) => i).map((i) => (
-            <label key={i} className="toggle"><input type="checkbox" checked={!off.includes(i)} onChange={() => setG({ off: off.includes(i) ? off.filter((x) => x !== i) : [...off, i] })} /> {(() => { const g = t(`gest.${i}`); return g.charAt(0).toUpperCase() + g.slice(1) })()}</label>
+            <Switch key={i} label={(() => { const g = t(`gest.${i}`); return g.charAt(0).toUpperCase() + g.slice(1) })()} value={!off.includes(i)} onChange={() => setG({ off: off.includes(i) ? off.filter((x) => x !== i) : [...off, i] })} />
           ))}
           <div className="gest-custom-title">{t('lobby.gestCustom')}</div>
           {custom.map((c, i) => (
