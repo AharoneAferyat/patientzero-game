@@ -1,26 +1,34 @@
 import { db, useValue, useNow, useAutoResolve } from './firebase'
 import { ROLES, activeDistribution, ROLE_ORDER } from './engine'
-import { Timer, Circle, Feed } from './ui'
+import { useI18n } from './i18n'
+import { Timer, Circle, Feed, QR } from './ui'
+import { Brand } from './App'
 import End from './End'
 
 export default function PublicScreen({ code }) {
+  const { t, roleName } = useI18n()
   const { loading, value: game } = useValue(db ? `games/${code}` : null)
   const now = useNow()
   useAutoResolve(code, game, now)
-  if (loading) return <div className="center-box"><p className="muted">Chargement…</p></div>
-  if (!game) return <div className="center-box"><p>Partie {code} introuvable.</p></div>
+  if (loading) return <div className="center-box"><p className="muted">{t('loading')}</p></div>
+  if (!game) return <div className="center-box"><p>{t('nf.text', { code })}</p></div>
   const joinUrl = `${window.location.origin}${window.location.pathname}?g=${code}`
 
   if (game.status === 'lobby') {
     const { dist } = activeDistribution(game)
     return (
       <div className="public">
-        <div className="brand"><span className="kicker">Jeu à rôles cachés</span><h1 className="logo">Patient Zéro</h1></div>
-        <p className="tagline">Rejoins sur ton téléphone avec le code</p>
-        <div className="big-code huge">{code}</div>
-        <p className="muted">{joinUrl}</p>
+        <Brand />
+        <div className="public-join">
+          <QR text={joinUrl} size={260} />
+          <div>
+            <p className="kicker">{t('pub.join')}</p>
+            <div className="big-code huge">{code}</div>
+            <p className="muted">{joinUrl.replace(/^https?:\/\//, '')}</p>
+          </div>
+        </div>
         <div className="public-players">{Object.values(game.players || {}).map((p, i) => <span key={i} className="chip">{p.name}</span>)}</div>
-        <div className="public-players">{ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <span key={r} className="chip" style={{ color: ROLES[r].color }}>{dist[r]} {ROLES[r].label}</span>)}</div>
+        <div className="public-players">{ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <span key={r} className="chip"><span className="swatch" style={{ background: ROLES[r].color }} />{dist[r]} {roleName(r)}</span>)}</div>
       </div>
     )
   }

@@ -15,6 +15,9 @@ Jeu à rôles cachés inspiré du 1er match de *The Devil's Plan* (saison 1). On
 5. Déjà fait dans cette version : `src/firebaseConfig.js` contient la configuration du projet `patientzero-game`.
    ⚠️ Vérifie que la ligne **`databaseURL`** est bien là. Sinon, copie l'URL affichée en haut de la page Realtime Database (elle ressemble à `https://xxx-default-rtdb.europe-west1.firebasedatabase.app`).
 
+### ⚠️ Mise à jour des règles Firebase (v5)
+La v5 ajoute les comptes joueurs. Retourne dans **Realtime Database > Règles**, recolle le contenu de `database.rules.json`, puis clique sur **Publier**.
+
 ## 2. Tester sur ton PC (facultatif)
 
 ```
@@ -60,6 +63,22 @@ Une mission est un geste à faire **en vrai** (les autres peuvent le voir !). En
 6 à 16 joueurs conseillés (minimum technique : 3). Les rôles s'adaptent automatiquement au nombre de joueurs. L'hôte peut aussi les modifier à la main.
 
 ---
+
+## Comptes joueurs
+- Chaque joueur se connecte avec **« Nom Prénom »** (un seul champ) et un **code PIN à 4 chiffres**. Le compte est créé à la première connexion.
+- Les points et victoires sont rattachés au compte : on les garde d'une partie à l'autre, même sur un autre téléphone.
+- Si un joueur change d'appareil en pleine partie, il se reconnecte avec son compte et retrouve sa place.
+- PIN oublié : supprime son compte dans la console Firebase (nœud `accounts`), il pourra le recréer.
+
+## Langues
+- Bouton **FR | EN** en haut : chaque joueur choisit sa langue, même au milieu d'une partie.
+- **Lexique** : les mots du jeu dans les deux langues, avec une option pour afficher les mots-clés dans les deux langues pendant la partie.
+
+## Mettre à jour les règles ou la vidéo d'explication
+Les règles et la vidéo utilisent les mêmes textes et les mêmes chiffres que le jeu :
+- textes FR/EN : `src/i18n.js` (sections `rules.*` et `ex.*`)
+- chiffres clés (étapes du remède, round du fanatique) : en haut de `src/engine.js`
+- animations de la vidéo : `src/Explainer.jsx`
 
 ## Bon à savoir
 - Ça marche à la confiance : quelqu'un de très motivé pourrait tricher en fouillant le code de la page. Entre amis, ce n'est pas un problème.

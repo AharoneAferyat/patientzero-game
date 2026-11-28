@@ -7,6 +7,10 @@
     },
     "groups": {
       "$group": { ".read": true, ".write": true }
+    },
+    "accounts": {
+      ".read": true,
+      "$id": { ".write": true }
     }
   }
 }
