@@ -2,7 +2,7 @@ import { db, api, slugify, useValue } from './firebase'
 import { ROLES, byNumber } from './engine'
 import { useI18n } from './i18n'
 import { Feed } from './ui'
-import { go } from './App'
+import { go, UpgradeGuest } from './App'
 
 // Les points sont enregistrés par le serveur à la fin de la partie.
 
@@ -31,7 +31,7 @@ export default function End({ code, game, pid, publicView = false }) {
               return (
                 <tr key={id} className={id === pid ? 'me' : ''}>
                   <td>{p.number}</td>
-                  <td>{p.name}</td>
+                  <td>{p.name}{p.guest ? <span className="tag">{t('acc.guestTag')}</span> : null}</td>
                   <td style={{ color: ROLES[role]?.color }}><span className="swatch" style={{ background: ROLES[role]?.color }} />{roleName(role, game.subs?.[id])}{id === game.antibody ? <span className="tag">{t('end.antibody')}</span> : null}</td>
                   <td>{p.alive ? t('end.alive') : t('end.deadAt', { n: p.deathRound, c: t(`cause.${p.deathCause}`) })}</td>
                   <td title={detail(id)}><b>{res.points?.[id] || 0}</b></td>
@@ -42,7 +42,9 @@ export default function End({ code, game, pid, publicView = false }) {
         </table>
         <p className="muted">{t('end.hint')}</p>
         {!publicView && res.details?.[pid]?.length > 0 && <p>{t('end.yourPts', { d: detail(pid) })}</p>}
+        {!publicView && game.players[pid]?.guest && <p className="muted small">{t('end.guestNote2')}</p>}
       </div>
+      {!publicView && game.players[pid]?.guest && <UpgradeGuest name={game.players[pid].name} />}
       {game.settings?.group && <Leaderboard group={game.settings.group} highlight={game.players[pid]?.accountId} />}
       <Leaderboard global highlight={game.players[pid]?.accountId} limit={10} />
       <Feed game={game} titleKey="g.history" limit={200} />

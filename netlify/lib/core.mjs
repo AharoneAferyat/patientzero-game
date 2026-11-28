@@ -40,6 +40,7 @@ function checkSecret(secret, rec) {
 }
 const legacyPinHash = (id, pin) => sha(`patientzero:${id}:${pin}`) // ancien format (v5/v6), migré à la connexion
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+const TEMP_PIN_MS = 48 * 3600 * 1000
 const MAX_FAILS = 5
 const LOCK_MS = 10 * 60 * 1000
 
@@ -47,7 +48,7 @@ const LOCK_MS = 10 * 60 * 1000
 export function publicView(g) {
   const players = {}
   for (const [id, p] of Object.entries(g.players || {})) {
-    players[id] = { name: p.name, accountId: p.accountId || id, joinedAt: p.joinedAt || 0, number: p.number ?? null, alive: p.alive ?? null, deathRound: p.deathRound ?? null, deathCause: p.deathCause ?? null }
+    players[id] = { name: p.name, guest: p.guest || null, accountId: p.accountId || id, joinedAt: p.joinedAt || 0, number: p.number ?? null, alive: p.alive ?? null, deathRound: p.deathRound ?? null, deathCause: p.deathCause ?? null }
   }
   const deadRoles = {}, deadSubs = {}
   for (const [id, p] of Object.entries(g.players || {})) {
@@ -136,10 +137,27 @@ export function makeApi(ctx) {
     await mutateRaw(code, (g) => { if (g.status !== 'ended' || g.scored) return undefined; g.scored = true; game = g; return g })
     if (!game) return
     const res = game.result || {}
-    const entries = Object.entries(game.players).map(([id, p]) => ({
+    const all = Object.entries(game.players).map(([id, p]) => ({
       id: p.accountId || id, name: p.name, pts: res.points?.[id] || 0,
       win: res.winner === E.ROLES[game.roles?.[id]]?.camp ? 1 : 0,
     }))
+    const entries = all.filter((e) => !isGuest(e.id))
+    // Historique détaillé de chaque joueur (comptes : history/, invités : mis de côté)
+    const at = res.at || now()
+    for (const [pid0, p] of Object.entries(game.players)) {
+      const aid = p.accountId || pid0
+      const h = clean({
+        at, code: game.code || code, n: Object.keys(game.players).length, rounds: res.round || 0,
+        role: game.roles?.[pid0] || null, sub: game.subs?.[pid0] || null, winner: res.winner || null,
+        won: res.winner && res.winner === E.ROLES[game.roles?.[pid0]]?.camp ? true : false,
+        pts: res.points?.[pid0] || 0, details: res.details?.[pid0] || [],
+        alive: !!p.alive, deathRound: p.deathRound ?? null, deathCause: p.deathCause ?? null,
+        antibody: game.antibody === pid0, group: game.settings?.group || null, minutes: game.settings?.roundMinutes || null,
+      })
+      const key = `${at}_${game.code || code}`
+      if (isGuest(aid)) { if (await read(`guests/${aid}/name`)) await db.ref(`guests/${aid}/history/${key}`).set(h) }
+      else await db.ref(`history/${aid}/${key}`).set(h)
+    }
     for (const e of entries) {
       await db.ref(`accounts/${e.id}`).transaction((acc) => {
         if (!acc) return acc
@@ -148,6 +166,18 @@ export function makeApi(ctx) {
         acc.stats.games = (acc.stats.games || 0) + 1
         acc.stats.wins = (acc.stats.wins || 0) + e.win
         return acc
+      })
+    }
+    // Invités : points mis de côté, récupérables s'ils créent un compte
+    const gslug = slugify(game.settings?.group)
+    for (const e of all.filter((x) => isGuest(x.id))) {
+      await db.ref(`guests/${e.id}`).transaction((gu) => {
+        if (!gu) return gu
+        const st = gu.pending || { points: 0, games: 0, wins: 0 }
+        st.points += e.pts; st.games += 1; st.wins += e.win
+        gu.pending = st
+        if (gslug) { gu.groups = gu.groups || {}; const x = gu.groups[gslug] || { name: game.settings.group, points: 0, games: 0, wins: 0 }; x.points += e.pts; x.games += 1; x.wins += e.win; gu.groups[gslug] = x }
+        return gu
       })
     }
     const slug = slugify(game.settings?.group)
@@ -182,12 +212,17 @@ export function makeApi(ctx) {
   const hostOf = (g, uid) => { if (g.hostId !== uid) fail('err.notHost', {}, 403) }
   const needUser = (uid) => { if (!uid || uid === 'admin') fail('err.needLogin', {}, 401) }
   const needAdmin = (claims) => { if (!claims?.admin) fail('err.notAdmin', {}, 403) }
-  async function accountName(uid) { const a = await read(`accounts/${uid}`); if (!a) fail('err.needLogin', {}, 401); return a.name }
+  const isGuest = (id) => String(id || '').startsWith('guest-')
+  async function accountName(uid) {
+    const a = await read(isGuest(uid) ? `guests/${uid}` : `accounts/${uid}`)
+    if (!a) fail('err.needLogin', {}, 401)
+    return a.name
+  }
 
   // ----- Comptes -----
   function checkInputs(name, pin) {
     const n = cleanName(name)
-    if (n.length < 3 || !accountIdOf(n)) fail('err.nameShort')
+    if (n.length < 2 || !accountIdOf(n)) fail('err.nameShort')
     if (!/^\d{4}$/.test(String(pin || ''))) fail('err.pinFormat')
     return n
   }
@@ -240,7 +275,7 @@ export function makeApi(ctx) {
   const DEMO_NAMES = ['Alex', 'Sam', 'Lina', 'Max', 'Sofia', 'Yanis', 'Chloé', 'Noah', 'Inès', 'Hugo', 'Léa', 'Adam', 'Jade', 'Nathan', 'Zoé', 'Rayan', 'Emma', 'Malo', 'Nina', 'Tom']
 
   const actions = {
-    async login({ name, pin }) {
+    async login({ name, pin, newPin, newPin2 }) {
       const n = checkInputs(name, pin)
       const id = accountIdOf(n)
       const acc = await read(`accounts/${id}`)
@@ -260,7 +295,65 @@ export function makeApi(ctx) {
         fail('err.badPin', { left: MAX_FAILS - fails }, 401)
       }
       if (sec.fails || sec.lockUntil) await db.ref(`accountsSecret/${id}`).update({ fails: 0, lockUntil: null })
+      // Code temporaire donné par l'admin : valable 48 h, à remplacer à la connexion
+      if (sec.temp) {
+        if (!sec.tempUntil || sec.tempUntil < now()) fail('err.tempExpired', {}, 401)
+        if (newPin == null) return { changePin: true }
+        if (!/^\d{4}$/.test(String(newPin))) fail('err.pinFormat')
+        if (newPin !== newPin2) fail('err.pinMismatch')
+        if (newPin === pin) fail('err.samePin')
+        await db.ref(`accountsSecret/${id}`).set(hashSecret(newPin))
+      }
       return { token: await tokenFor(id), account: { id, name: acc.name } }
+    },
+
+    // Mode invité : juste un pseudo, pas de code, pas de classement
+    async guest({ name }) {
+      const n = cleanName(name)
+      if (n.length < 2 || !accountIdOf(n)) fail('err.nameShort')
+      const id = `guest-${randomKey(12).replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}`
+      await db.ref(`guests/${id}`).set({ name: n, at: now() })
+      return { token: await tokenFor(id, { guest: true }), account: { id, name: n, guest: true } }
+    },
+
+    // Invité qui crée finalement un compte : on garde ses points
+    async upgradeGuest({ name, pin, pin2 }, uid) {
+      if (!isGuest(uid)) fail('err.needLogin', {}, 401)
+      const gu = await read(`guests/${uid}`)
+      if (!gu) fail('err.needLogin', {}, 401)
+      const n = checkInputs(name, pin)
+      if (pin !== pin2) fail('err.pinMismatch')
+      const id = accountIdOf(n)
+      const st = gu.pending || { points: 0, games: 0, wins: 0 }
+      let exists = false
+      await db.ref(`accounts/${id}`).transaction((cur) => {
+        if (cur) { exists = true; return undefined }
+        exists = false
+        return { name: n, createdAt: now(), stats: { points: st.points || 0, games: st.games || 0, wins: st.wins || 0 } }
+      })
+      if (exists) fail('err.accExists')
+      await db.ref(`accountsSecret/${id}`).set(hashSecret(pin))
+      for (const [slug, x] of Object.entries(gu.groups || {})) {
+        await db.ref(`groups/${slug}`).transaction((grp) => {
+          grp = grp || { name: x.name, players: {} }
+          grp.players = grp.players || {}
+          const y = grp.players[id] || { name: n, points: 0, games: 0, wins: 0 }
+          y.name = n; y.points += x.points; y.games += x.games; y.wins += x.wins
+          grp.players[id] = y
+          return grp
+        })
+      }
+      if (gu.history) await db.ref(`history/${id}`).update(gu.history)
+      await db.ref(`guests/${uid}`).remove()
+      return { token: await tokenFor(id), account: { id, name: n }, kept: st }
+    },
+
+    // Historique de mes parties (comptes inscrits uniquement)
+    async myHistory(_, uid) {
+      needUser(uid)
+      if (isGuest(uid)) return { list: [] }
+      const h = (await read(`history/${uid}`)) || {}
+      return { list: Object.values(h).sort((a, b) => b.at - a.at).slice(0, 100) }
     },
 
     async register({ name, pin, pin2 }) {
@@ -292,7 +385,7 @@ export function makeApi(ctx) {
       const g = {
         code, hostId: uid, createdAt: t, status: 'lobby', v: 1,
         settings: { roundMinutes: 10, decoys: true, survivalBonus: false, deadBets: true, contact: true, locations: [], spots: {}, group: '', shotDelay: E.DEFAULT_SHOT_DELAY },
-        players: { [uid]: { name, accountId: uid, joinedAt: t } },
+        players: { [uid]: { name, accountId: uid, joinedAt: t, ...(isGuest(uid) ? { guest: true } : {}) } },
       }
       await db.ref(`games/${code}`).set(clean({ state: g, pub: publicView(g), priv: privateViews(g) }))
       return { code }
@@ -304,9 +397,11 @@ export function makeApi(ctx) {
       await mutate(code, (g) => {
         g.players = g.players || {}
         if (g.players[uid]) return g
+        const low = cleanName(name).toLowerCase()
+        if (Object.values(g.players).some((p) => cleanName(p.name).toLowerCase() === low)) fail('err.nameTaken')
         if (g.status !== 'lobby') fail('err.alreadyStarted')
         if (Object.keys(g.players).length >= E.MAX_PLAYERS) fail('err.full', { n: E.MAX_PLAYERS })
-        g.players[uid] = { name, accountId: uid, joinedAt: now() }
+        g.players[uid] = { name, accountId: uid, joinedAt: now(), ...(isGuest(uid) ? { guest: true } : {}) }
         return g
       })
       return {}
@@ -411,15 +506,15 @@ export function makeApi(ctx) {
     },
 
     // ----- Demandes à l'admin -----
-    async ticketOpen({ name, phone, text, type }) {
+    async ticketOpen({ name, discord, phone, text, type }) {
       const n = cleanName(name)
-      if (n.length < 3) fail('sup.needName')
+      if (n.length < 2) fail('sup.needName')
       const id = randomKey(16)
       const key = randomKey(24)
       const t = now()
       await db.ref(`support/${id}`).set(clean({
         type: type === 'pin' ? 'pin' : 'contact', name: n, accountId: accountIdOf(n) || null,
-        phone: String(phone || '').trim().slice(0, 30) || null, keyHash: sha(key),
+        discord: String(discord || phone || '').trim().slice(0, 40) || null, keyHash: sha(key),
         status: 'open', at: t, lastAt: t, unreadAdmin: true, unreadUser: false,
         messages: { [`${t}_u`]: { from: 'user', text: String(text || '').trim().slice(0, 500) || '…', at: t } },
       }))
@@ -494,12 +589,12 @@ export function makeApi(ctx) {
       if (!(await read(`accounts/${id}`))) fail('err.generic', {}, 404)
       if (op === 'resetPin') {
         const pin = String(crypto.randomInt(10000)).padStart(4, '0')
-        await db.ref(`accountsSecret/${id}`).set(hashSecret(pin))
+        await db.ref(`accountsSecret/${id}`).set({ ...hashSecret(pin), temp: true, tempUntil: now() + TEMP_PIN_MS })
         await db.ref(`accounts/${id}/pinHash`).remove()
-        return { pin }
+        return { pin, hours: TEMP_PIN_MS / 3600000 }
       }
       if (op === 'resetStats') { await db.ref(`accounts/${id}/stats`).set({ points: 0, games: 0, wins: 0 }); return {} }
-      if (op === 'delete') { await db.ref(`accounts/${id}`).remove(); await db.ref(`accountsSecret/${id}`).remove(); return {} }
+      if (op === 'delete') { await db.ref(`accounts/${id}`).remove(); await db.ref(`accountsSecret/${id}`).remove(); await db.ref(`history/${id}`).remove(); return {} }
       fail('err.generic')
     },
     // ----- Partie de démonstration (admin) -----

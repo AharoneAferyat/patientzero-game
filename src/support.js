@@ -9,8 +9,8 @@ const KEY = 'pz_ticket'
 export function myTicket() { try { return JSON.parse(localStorage.getItem(KEY)) || null } catch { return null } }
 export function forgetTicket() { try { localStorage.removeItem(KEY) } catch { /* rien */ } }
 
-export async function openTicket({ name, phone, text, type }) {
-  const r = await api('ticketOpen', { name, phone, text, type })
+export async function openTicket({ name, discord, text, type }) {
+  const r = await api('ticketOpen', { name, discord, text, type })
   try { localStorage.setItem(KEY, JSON.stringify({ id: r.id, key: r.key })) } catch { /* rien */ }
   return r
 }

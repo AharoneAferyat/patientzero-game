@@ -264,7 +264,7 @@ export function Rules({ onClose }) {
       <ul>{['long', 'moyen', 'court'].map((m) => <li key={m}><b>{t(`mode.${m}`)}</b>{colon}{t(`mode.${m}.d`)}</li>)}</ul>
       <p className="muted">{t('rules.missions.note')}</p>
       <h3>{t('rules.h.points')}</h3>{list('rules.points', 3)}
-      <h3>{t('rules.h.lang')}</h3>{list('rules.lang', 1)}
+      <p className="muted">{t('rules.acc.guest')}</p>
     </Modal>
   )
 }

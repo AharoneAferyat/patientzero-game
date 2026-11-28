@@ -54,7 +54,7 @@ export default function Lobby({ code, game, pid }) {
         <ul className="players">
           {players.map(([id, p]) => (
             <li key={id}>
-              <span>{p.name} {id === pid ? <span className="muted">{t('lobby.you')}</span> : null}{id === game.hostId ? <span className="tag">{t('lobby.host')}</span> : null}</span>
+              <span>{p.name} {id === pid ? <span className="muted">{t('lobby.you')}</span> : null}{id === game.hostId ? <span className="tag">{t('lobby.host')}</span> : null}{p.guest ? <span className="tag muted">{t('acc.guestTag')}</span> : null}</span>
               {isHost && id !== pid && <button className="tiny" onClick={() => kick(id)}>×</button>}
             </li>
           ))}

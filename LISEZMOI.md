@@ -52,7 +52,7 @@ Si tu vois « Le serveur ne répond pas », vérifie l'étape 2b (la variable do
 - **Rien n'est modifiable depuis le navigateur** : toutes les écritures passent par le serveur.
 
 ## Comptes joueurs
-- Connexion avec **« Nom Prénom »** (un seul champ) et un **code PIN à 4 chiffres**. Le compte est créé à la première connexion.
+- Connexion avec un **pseudo (ou prénom)** et un **code à 4 chiffres**. Onglets « Se connecter » / « Créer un compte ».
 - Les points et victoires restent sur le compte, même en changeant de téléphone.
 - **Code oublié** : le joueur clique sur « Code oublié ? » et écrit à l'admin, qui lui génère un nouveau code (ça le débloque aussi).
 - Les comptes créés avant la v7 continuent de marcher : ils passent au nouveau chiffrement à la prochaine connexion.

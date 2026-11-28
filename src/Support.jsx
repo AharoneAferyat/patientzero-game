@@ -68,16 +68,17 @@ export function SupportModal({ onClose, type = 'pin', presetName = '' }) {
       ) : (
         <form onSubmit={async (e) => {
           e.preventDefault(); e.stopPropagation(); setError(null)
-          if (name.trim().length < 3) { setError(t('sup.needName')); return }
+          if (name.trim().length < 2) { setError(t('sup.needName')); return }
           setBusy(true)
-          try { const r = await openTicket({ name, phone, text: text || t('sup.msgPin'), type }); setLoading(true); setTk({ id: r.id, key: r.key }) }
+          try { const r = await openTicket({ name, discord: phone, text: text || t('sup.msgPin'), type }); setLoading(true); setTk({ id: r.id, key: r.key }) }
           catch { setError(t('err.generic')) } finally { setBusy(false) }
         }}>
           <p className="muted">{type === 'pin' ? t('sup.text') : t('sup.contactText')}</p>
           <label htmlFor="pz-support-2">{t('sup.name')}</label>
           <input id="pz-support-2" name="pz-support-2" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={t('acc.namePh')} />
-          <label htmlFor="pz-support-3">{t('sup.phone')}</label>
-          <input id="pz-support-3" name="pz-support-3" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t('sup.phonePh')} maxLength={30} />
+          <label htmlFor="pz-support-3">{t('sup.discord')}</label>
+          <input id="pz-support-3" name="pz-support-3" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t('sup.discordPh')} maxLength={40} autoCapitalize="off" />
+          <p className="muted small">{t('sup.discord.d')}</p>
           <label htmlFor="pz-support-4">{t('sup.msg')}</label>
           <textarea id="pz-support-4" name="pz-support-4" rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} />
           {error && <p className="error">{error}</p>}

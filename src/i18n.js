@@ -916,3 +916,97 @@ Object.assign(DICT.en, {
   'rules.lang.2': 'If the host ticks “Bilingual game”, everyone sees both languages by default. Each person can turn it off on their phone.',
 })
 GLOSSARY.push([null, 'partie bilingue', 'bilingual game'])
+// ---------- v18 : connexion par pseudo ----------
+Object.assign(DICT.fr, {
+  'acc.title': 'Se connecter ou créer un compte',
+  'acc.tabLogin': 'Se connecter', 'acc.tabCreate': 'Créer un compte',
+  'acc.text': 'Entre ton pseudo (ou prénom) et ton code. Ton compte garde tes points et ton classement d’une partie à l’autre.',
+  'acc.textCreate': 'Choisis un pseudo ou ton prénom (c’est ce que les autres verront) et un code à 4 chiffres à retenir.',
+  'acc.name': 'Pseudo ou prénom', 'acc.namePh': 'Ex : Aharone', 'acc.pin': 'Code (4 chiffres)', 'acc.pin2': 'Confirme ton code',
+  'acc.unknown': 'Aucun compte avec ce pseudo.',
+  'err.nameShort': 'Entre ton pseudo ou ton prénom (2 lettres minimum).', 'err.accExists': 'Ce pseudo est déjà pris. Choisis-en un autre, ou connecte-toi si c’est le tien.',
+  'err.pinFormat': 'Le code doit faire 4 chiffres.', 'err.badPin': 'Code incorrect.', 'err.pinMismatch': 'Les deux codes ne sont pas identiques.',
+  'acc.forgot': 'Code oublié ?',
+  'sup.name': 'Pseudo ou prénom de ton compte', 'sup.needName': 'Indique le pseudo ou prénom de ton compte.',
+})
+Object.assign(DICT.en, {
+  'acc.title': 'Sign in or create an account',
+  'acc.tabLogin': 'Sign in', 'acc.tabCreate': 'Create an account',
+  'acc.text': 'Enter your nickname (or first name) and your code. Your account keeps your points and ranking from one game to the next.',
+  'acc.textCreate': 'Pick a nickname or your first name (that’s what others will see) and a 4-digit code to remember.',
+  'acc.name': 'Nickname or first name', 'acc.namePh': 'E.g. Sam', 'acc.pin': 'Code (4 digits)', 'acc.pin2': 'Confirm your code',
+  'acc.unknown': 'No account with this nickname.',
+  'err.nameShort': 'Enter your nickname or first name (at least 2 letters).', 'err.accExists': 'This nickname is taken. Pick another one, or sign in if it’s yours.',
+  'err.pinFormat': 'The code must be 4 digits.', 'err.badPin': 'Wrong code.', 'err.pinMismatch': 'The two codes do not match.',
+  'acc.forgot': 'Forgot your code?',
+  'sup.name': 'Your account nickname or first name', 'sup.needName': 'Enter your account nickname or first name.',
+})
+Object.assign(DICT.fr, {
+  'sup.discord': 'Ton pseudo Discord (ou un autre moyen de te joindre)', 'sup.discordPh': 'Ex : aharone',
+  'sup.discord.d': 'Facultatif. L’admin te répond ici dans la discussion, et peut aussi t’écrire sur Discord.',
+})
+Object.assign(DICT.en, {
+  'sup.discord': 'Your Discord username (or another way to reach you)', 'sup.discordPh': 'E.g. sam_42',
+  'sup.discord.d': 'Optional. The admin replies here in the chat, and can also message you on Discord.',
+})
+Object.assign(DICT.fr, {
+  'acc.tempOk': 'Code temporaire accepté. Choisis maintenant ton propre code.',
+  'acc.newPin': 'Ton nouveau code (4 chiffres)', 'acc.saveNewPin': 'Enregistrer et me connecter',
+  'err.tempExpired': 'Ce code temporaire a expiré (48 h). Redemande un code avec « Code oublié ? ».',
+  'err.samePin': 'Choisis un code différent du code temporaire.',
+})
+Object.assign(DICT.en, {
+  'acc.tempOk': 'Temporary code accepted. Now choose your own code.',
+  'acc.newPin': 'Your new code (4 digits)', 'acc.saveNewPin': 'Save and sign in',
+  'err.tempExpired': 'This temporary code has expired (48 h). Ask again with “Forgot your code?”.',
+  'err.samePin': 'Choose a code different from the temporary one.',
+})
+// ---------- v19 : mode invité ----------
+Object.assign(DICT.fr, {
+  'acc.tabLogin': 'Connexion', 'acc.tabCreate': 'Créer un compte', 'acc.tabGuest': 'Invité',
+  'acc.textGuest': 'Juste un pseudo ou ton prénom, sans code : idéal pour essayer ou jouer une seule fois.',
+  'acc.guestWarn': 'En invité, tu ne fais pas partie du classement : tes points ne sont pas gardés.',
+  'acc.guestGo': 'Jouer en invité', 'acc.asGuest': 'Tu joues en invité', 'acc.guestTag': 'invité',
+  'acc.guestNoRank': 'Pas de classement en invité. Crée un compte pour garder tes points.',
+  'acc.guestLeave': 'Quitter le mode invité',
+  'end.guestNote': 'Tu as joué en invité : ces points ne comptent pas dans le classement.',
+  'err.nameTaken': 'Ce pseudo est déjà pris dans cette partie. Choisis-en un autre.',
+  'rules.acc.guest': 'Mode invité : on joue avec un simple pseudo, sans code. Les invités ne font pas partie du classement.',
+})
+Object.assign(DICT.en, {
+  'acc.tabLogin': 'Sign in', 'acc.tabCreate': 'Create account', 'acc.tabGuest': 'Guest',
+  'acc.textGuest': 'Just a nickname or your first name, no code: perfect to try it out or play once.',
+  'acc.guestWarn': 'As a guest, you are not part of the ranking: your points are not kept.',
+  'acc.guestGo': 'Play as guest', 'acc.asGuest': 'You are playing as a guest', 'acc.guestTag': 'guest',
+  'acc.guestNoRank': 'No ranking for guests. Create an account to keep your points.',
+  'acc.guestLeave': 'Leave guest mode',
+  'end.guestNote': 'You played as a guest: these points don’t count in the ranking.',
+  'err.nameTaken': 'This nickname is already taken in this game. Pick another one.',
+  'rules.acc.guest': 'Guest mode: play with just a nickname, no code. Guests are not part of the ranking.',
+})
+GLOSSARY.push([null, 'invité', 'guest'], [null, 'pseudo', 'nickname'])
+// ---------- v20 : invité → compte, historique ----------
+Object.assign(DICT.fr, {
+  'end.guestNote2': 'Tu as joué en invité : crée ton compte juste en dessous pour garder ces points.',
+  'up.title': 'Garder mes points', 'up.btn': 'Créer un compte et garder mes points',
+  'up.text': 'Crée ton compte maintenant : les points et l’historique de tes parties jouées en invité y seront ajoutés.',
+  'up.go': 'Créer mon compte', 'up.done': 'Compte créé ! {n} point(s) gardé(s). Connecte-toi désormais avec ton pseudo et ton code.',
+  'hist.btn': 'Mon historique', 'hist.title': 'Mon historique', 'hist.empty': 'Aucune partie terminée pour l’instant.',
+  'hist.games': 'Parties', 'hist.wins': 'Victoires', 'hist.points': 'Points',
+  'hist.win': 'Victoire', 'hist.loss': 'Défaite', 'hist.draw': 'Égalité',
+  'hist.survived': 'Survivant', 'hist.died': 'Mort au round {n} ({c})',
+  'hist.meta': '{n} joueurs · {r} round(s) · rounds de {m} min · partie {code}', 'hist.group': 'groupe « {g} »',
+  'rules.acc.guest': 'Mode invité : on joue avec un simple pseudo, sans code. Les invités ne font pas partie du classement, mais peuvent créer un compte à la fin d’une partie pour garder leurs points.',
+})
+Object.assign(DICT.en, {
+  'end.guestNote2': 'You played as a guest: create your account just below to keep these points.',
+  'up.title': 'Keep my points', 'up.btn': 'Create an account and keep my points',
+  'up.text': 'Create your account now: the points and history of the games you played as a guest will be added to it.',
+  'up.go': 'Create my account', 'up.done': 'Account created! {n} point(s) kept. From now on, sign in with your nickname and code.',
+  'hist.btn': 'My history', 'hist.title': 'My history', 'hist.empty': 'No finished games yet.',
+  'hist.games': 'Games', 'hist.wins': 'Wins', 'hist.points': 'Points',
+  'hist.win': 'Win', 'hist.loss': 'Loss', 'hist.draw': 'Draw',
+  'hist.survived': 'Survived', 'hist.died': 'Died in round {n} ({c})',
+  'hist.meta': '{n} players · {r} round(s) · {m}-min rounds · game {code}', 'hist.group': 'group “{g}”',
+  'rules.acc.guest': 'Guest mode: play with just a nickname, no code. Guests are not part of the ranking, but can create an account at the end of a game to keep their points.',
+})

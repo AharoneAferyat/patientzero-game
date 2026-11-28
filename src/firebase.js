@@ -64,9 +64,10 @@ const ls = {
 export const slugify = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
 
 // Renvoie { account } si OK, { needCreate: true } si le compte n'existe pas
-export async function login(name, pin) {
-  const r = await api('login', { name, pin })
+export async function login(name, pin, newPin, newPin2) {
+  const r = await api('login', newPin == null ? { name, pin } : { name, pin, newPin, newPin2 })
   if (r.needCreate) return { needCreate: true }
+  if (r.changePin) return { changePin: true }
   await signInWithCustomToken(auth, r.token)
   ls.set('pz_account', JSON.stringify(r.account))
   return { account: r.account }
@@ -76,6 +77,19 @@ export async function createAccount(name, pin, pin2) {
   await signInWithCustomToken(auth, r.token)
   ls.set('pz_account', JSON.stringify(r.account))
   return { account: r.account }
+}
+export async function guestLogin(name) {
+  const r = await api('guest', { name })
+  await signInWithCustomToken(auth, r.token)
+  ls.set('pz_account', JSON.stringify(r.account))
+  return { account: r.account }
+}
+export async function upgradeGuest(name, pin, pin2, beforeSignIn) {
+  const r = await api('upgradeGuest', { name, pin, pin2 })
+  ls.set('pz_account', JSON.stringify(r.account))
+  if (beforeSignIn) beforeSignIn(r)
+  await signInWithCustomToken(auth, r.token)
+  return r
 }
 export async function logout() { ls.del('pz_account'); if (auth) await signOut(auth) }
 
@@ -88,7 +102,7 @@ export function useSession() {
       if (!user || user.uid === 'admin') { setState({ ready: true, account: null }); return }
       let name = null
       try { const a = JSON.parse(ls.get('pz_account')); if (a?.id === user.uid) name = a.name } catch { /* rien */ }
-      setState({ ready: true, account: { id: user.uid, name: name || user.uid } })
+      setState({ ready: true, account: { id: user.uid, name: name || user.uid, guest: user.uid.startsWith('guest-') } })
     })
   }, [])
   return [state, (account) => { if (account) ls.set('pz_account', JSON.stringify(account)); setState({ ready: true, account }) }]

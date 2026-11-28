@@ -252,7 +252,7 @@ function TicketDetail({ id, ticket, onBack }) {
   const [err, setErr] = useState(null)
   const op = (o) => api('adminTicket', { id, op: o }, A)
   useEffect(() => { if (ticket.unreadAdmin) op('read').catch(() => {}) }, [ticket.unreadAdmin]) // eslint-disable-line
-  const pinMsg = newPin ? `Ton nouveau code PIN : ${newPin}. Connecte-toi avec « ${acc?.name || ticket.name} » et ce code.` : ''
+  const pinMsg = newPin ? `Ton code temporaire Patient Zéro : ${newPin} (valable 48 h). Connecte-toi avec le pseudo « ${acc?.name || ticket.name} » et ce code : le site te demandera d’en choisir un nouveau.` : ''
   return (
     <div className="panel">
       <button className="ghost" onClick={onBack}>← Retour aux demandes</button>
@@ -260,11 +260,11 @@ function TicketDetail({ id, ticket, onBack }) {
       <div className="admin-info">
         <div>Type : <b>{ticket.type === 'pin' ? 'Code oublié' : 'Question'}</b> · reçue le {fmt(ticket.at)}</div>
         <div>Compte : {acc ? <b>trouvé ({acc.stats?.points || 0} pts, {acc.stats?.games || 0} parties)</b> : <span className="warn">aucun compte à ce nom (vérifie l’orthographe dans l’onglet Comptes)</span>}</div>
-        {ticket.phone && (
+        {(ticket.discord || ticket.phone) && (
           <div className="row wrap">
-            <span>Téléphone : <b>{ticket.phone}</b></span>
-            <a className="btn-a" href={telHref(ticket.phone)}>Appeler</a>
-            <a className="btn-a" href={smsHref(ticket.phone, newPin ? pinMsg : `Salut ${ticket.name.split(' ').slice(-1)[0]} !`)}>SMS</a>
+            <span>Discord / contact : <b>{ticket.discord || ticket.phone}</b></span>
+            <button className="tiny" onClick={() => navigator.clipboard?.writeText(ticket.discord || ticket.phone).catch(() => {})}>Copier</button>
+            {/^[+\d][\d .-]{7,}$/.test(ticket.discord || ticket.phone || '') && <a className="btn-a" href={smsHref(ticket.discord || ticket.phone, newPin ? pinMsg : `Salut ${ticket.name} !`)}>SMS</a>}
           </div>
         )}
       </div>
@@ -272,15 +272,15 @@ function TicketDetail({ id, ticket, onBack }) {
         <div className="pin-box">
           {!newPin ? (
             <>
-              <p className="muted small">Vérifie d’abord que c’est bien la bonne personne. Les codes sont chiffrés : on ne peut pas les relire, on en génère un nouveau.</p>
-              <ConfirmButton className="primary" onConfirm={async () => { try { const r = await api('adminAccount', { id: ticket.accountId, op: 'resetPin' }, A); setNewPin(r.pin) } catch (e) { setErr(e.key || 'Erreur') } }}>Générer un nouveau code PIN</ConfirmButton>
+              <p className="muted small">Vérifie d’abord que c’est bien la bonne personne. Les codes sont chiffrés : on ne peut pas les relire. On génère un code temporaire (48 h) : à sa connexion, la personne devra choisir son propre code.</p>
+              <ConfirmButton className="primary" onConfirm={async () => { try { const r = await api('adminAccount', { id: ticket.accountId, op: 'resetPin' }, A); setNewPin(r.pin) } catch (e) { setErr(e.key || 'Erreur') } }}>Générer un code temporaire</ConfirmButton>
             </>
           ) : (
             <>
-              <p>Nouveau code : <b className="mono big-pin">{newPin}</b></p>
+              <p>Code temporaire (48 h) : <b className="mono big-pin">{newPin}</b></p>
               <div className="row wrap">
                 <button className="primary red" onClick={() => api('adminReply', { id, text: pinMsg }, A)}>Envoyer le code dans la discussion</button>
-                {ticket.phone && <a className="btn-a" href={smsHref(ticket.phone, pinMsg)}>Envoyer par SMS</a>}
+                <button onClick={() => navigator.clipboard?.writeText(pinMsg).catch(() => {})}>Copier le message (pour Discord)</button>
               </div>
             </>
           )}
@@ -315,9 +315,9 @@ function Accounts() {
         {list.map((a) => (
           <li key={a.id}>
             <div className="al-top"><b>{a.name}</b><span className="muted small al-date">{a.stats?.points || 0} pts · {a.stats?.wins || 0} V · {a.stats?.games || 0} parties</span></div>
-            {pins[a.id] && <p>Nouveau code : <b className="mono big-pin">{pins[a.id]}</b></p>}
+            {pins[a.id] && <p>Code temporaire (48 h) : <b className="mono big-pin">{pins[a.id]}</b></p>}
             <div className="row wrap">
-              <ConfirmButton className="tiny-btn" onConfirm={async () => { const r = await run(a.id, 'resetPin'); setPins({ ...pins, [a.id]: r.pin }) }}>Nouveau code PIN</ConfirmButton>
+              <ConfirmButton className="tiny-btn" onConfirm={async () => { const r = await run(a.id, 'resetPin'); setPins({ ...pins, [a.id]: r.pin }) }}>Code temporaire</ConfirmButton>
               <ConfirmButton className="tiny-btn" onConfirm={() => run(a.id, 'resetStats')}>Remettre les points à zéro</ConfirmButton>
               <ConfirmButton className="tiny-btn" onConfirm={() => run(a.id, 'delete')}>Supprimer</ConfirmButton>
             </div>

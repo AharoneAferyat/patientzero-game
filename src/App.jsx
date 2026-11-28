@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { configOk, api, useValue, useGame, login, createAccount, logout, useSession } from './firebase'
+import { configOk, api, useValue, useGame, login, createAccount, guestLogin, upgradeGuest, logout, useSession } from './firebase'
 import { I18nProvider, useI18n } from './i18n'
-import { TopBar, Modal } from './ui'
+import { TopBar, Modal, Segmented } from './ui'
 import { CHANGELOG } from './changelog'
+import { HistoryButton } from './History'
 import Lobby from './Lobby'
 import Game from './Game'
 import PublicScreen from './Public'
@@ -58,24 +59,34 @@ export function Brand({ small = false }) {
   )
 }
 
-// ---------- Connexion : Nom Prénom + code PIN ----------
+// ---------- Connexion : pseudo (ou prénom) + code à 4 chiffres ----------
 function AccountScreen({ onLogged }) {
   const { t, errText } = useI18n()
+  const [mode, setMode] = useState('login') // 'login' | 'create'
   const [name, setName] = useState('')
   const [pin, setPin] = useState('')
   const [pin2, setPin2] = useState('')
-  const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [unknown, setUnknown] = useState(false)
+  const [changePin, setChangePin] = useState(false) // code temporaire : on en choisit un nouveau
+  const [np, setNp] = useState('')
+  const [np2, setNp2] = useState('')
   const digits = (v) => v.replace(/\D/g, '').slice(0, 4)
+  const creating = mode === 'create'
+  const guest = mode === 'guest'
+  const switchTo = (m) => { setMode(m); setError(null); setUnknown(false); setPin2(''); setChangePin(false) }
 
   const submit = async (e) => {
-    e.preventDefault(); setBusy(true); setError(null)
+    e.preventDefault(); setBusy(true); setError(null); setUnknown(false)
     try {
-      if (creating) { const r = await createAccount(name, pin, pin2); onLogged(r.account) }
+      if (guest) { const r = await guestLogin(name); onLogged(r.account) }
+      else if (creating) { const r = await createAccount(name, pin, pin2); onLogged(r.account) }
       else {
-        const r = await login(name, pin)
-        if (r.needCreate) setCreating(true); else onLogged(r.account)
+        const r = changePin ? await login(name, pin, np, np2) : await login(name, pin)
+        if (r.needCreate) setUnknown(true)
+        else if (r.changePin) setChangePin(true)
+        else onLogged(r.account)
       }
     } catch (err) { setError(errText(err)) } finally { setBusy(false) }
   }
@@ -85,24 +96,67 @@ function AccountScreen({ onLogged }) {
       <p className="tagline">{t('app.tagline')}</p>
       <form className="panel" onSubmit={submit}>
         <h3>{t('acc.title')}</h3>
-        <p className="muted">{t('acc.text')}</p>
+        <Segmented value={mode} onChange={switchTo} options={[['login', t('acc.tabLogin')], ['create', t('acc.tabCreate')], ['guest', t('acc.tabGuest')]]} />
+        <p className="muted">{guest ? t('acc.textGuest') : creating ? t('acc.textCreate') : t('acc.text')}</p>
+        {guest && <p className="warn">{t('acc.guestWarn')}</p>}
         <label htmlFor="pz-app-1">{t('acc.name')}</label>
-        <input id="pz-app-1" name="pz-app-1" value={name} onChange={(e) => { setName(e.target.value); setCreating(false) }} placeholder={t('acc.namePh')} maxLength={40} autoComplete="name" />
-        <label htmlFor="pz-app-2">{t('acc.pin')}</label>
-        <input id="pz-app-2" name="pz-app-2" className="pin-input" value={pin} onChange={(e) => setPin(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="current-password" />
+        <input id="pz-app-1" name="pz-app-1" value={name} onChange={(e) => { setName(e.target.value); setUnknown(false); setChangePin(false) }} placeholder={t('acc.namePh')} maxLength={30} autoComplete="username" />
+        {!guest && <label htmlFor="pz-app-2">{t('acc.pin')}</label>}
+        {!guest && <input id="pz-app-2" name="pz-app-2" className="pin-input" value={pin} onChange={(e) => setPin(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete={creating ? 'new-password' : 'current-password'} />}
         {creating && (
           <>
-            <p className="warn">{t('acc.new')}</p>
             <label htmlFor="pz-app-3">{t('acc.pin2')}</label>
             <input id="pz-app-3" name="pz-app-3" className="pin-input" value={pin2} onChange={(e) => setPin2(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="new-password" />
           </>
         )}
-        <button className="primary" type="submit" disabled={busy}>{creating ? t('acc.create') : t('acc.login')}</button>
-        <div className="foot-links"><SupportLink type="pin" presetName={name} labelKey="acc.forgot" /></div>
+        {changePin && mode === 'login' && (
+          <>
+            <p className="warn">{t('acc.tempOk')}</p>
+            <label htmlFor="pz-app-5">{t('acc.newPin')}</label>
+            <input id="pz-app-5" name="pz-app-5" className="pin-input" value={np} onChange={(e) => setNp(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="new-password" />
+            <label htmlFor="pz-app-6">{t('acc.pin2')}</label>
+            <input id="pz-app-6" name="pz-app-6" className="pin-input" value={np2} onChange={(e) => setNp2(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="new-password" />
+          </>
+        )}
+        {unknown && <p className="warn">{t('acc.unknown')} <button type="button" className="link" onClick={() => switchTo('create')}>{t('acc.tabCreate')}</button></p>}
+        <button className="primary" type="submit" disabled={busy}>{guest ? t('acc.guestGo') : creating ? t('acc.create') : changePin ? t('acc.saveNewPin') : t('acc.login')}</button>
+        {mode === 'login' && <div className="foot-links"><SupportLink type="pin" presetName={name} labelKey="acc.forgot" /></div>}
       </form>
       {error && <p className="error">{error}</p>}
       <Footer presetName={name} />
     </div>
+  )
+}
+
+// Invité → compte : garde les points gagnés en invité
+export function UpgradeGuest({ name: name0 = '', compact = false }) {
+  const { t, errText } = useI18n()
+  const [open, setOpen] = useState(!compact)
+  const [name, setName] = useState(name0)
+  const [pin, setPin] = useState('')
+  const [pin2, setPin2] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const digits = (v) => v.replace(/\D/g, '').slice(0, 4)
+  if (!open) return <button className="ghost" onClick={() => setOpen(true)}>{t('up.btn')}</button>
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setError(null)
+    // On revient à l'accueil (le joueur change d'identité) avec un message de confirmation
+    try { await upgradeGuest(name, pin, pin2, (r) => { try { sessionStorage.setItem('pz_flash', t('up.done', { n: r.kept?.points || 0 })) } catch { /* rien */ } go(null) }) } catch (err) { setError(errText(err)); setBusy(false) }
+  }
+  return (
+    <form className="panel upgrade" onSubmit={submit}>
+      <h3>{t('up.title')}</h3>
+      <p className="muted">{t('up.text')}</p>
+      <label htmlFor="pz-up-1">{t('acc.name')}</label>
+      <input id="pz-up-1" name="pz-up-1" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="username" />
+      <label htmlFor="pz-up-2">{t('acc.pin')}</label>
+      <input id="pz-up-2" name="pz-up-2" className="pin-input" value={pin} onChange={(e) => setPin(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="new-password" />
+      <label htmlFor="pz-up-3">{t('acc.pin2')}</label>
+      <input id="pz-up-3" name="pz-up-3" className="pin-input" value={pin2} onChange={(e) => setPin2(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="new-password" />
+      <button className="primary red" type="submit" disabled={busy}>{t('up.go')}</button>
+      {error && <p className="error">{error}</p>}
+    </form>
   )
 }
 
@@ -143,20 +197,25 @@ function Home({ account, onLogout }) {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const { value: me } = useValue(`accounts/${account.id}`)
+  const { value: me } = useValue(account.guest ? null : `accounts/${account.id}`)
   const run = async (fn) => { setBusy(true); setError(null); try { await fn() } catch (e) { setError(errText(e)) } finally { setBusy(false) } }
   const st = me?.stats || {}
+  const [flash] = useState(() => { try { const f = sessionStorage.getItem('pz_flash'); sessionStorage.removeItem('pz_flash'); return f } catch { return null } })
   return (
     <div className="center-box">
       <Brand />
       <div className="panel account-bar">
         <div>
-          <div className="muted small">{t('acc.as', { name: '' })}</div>
-          <div className="acc-name">{me?.name || account.name}</div>
-          <div className="acc-stats">{t('me.points', { n: st.points || 0 })} · {t('me.wins', { n: st.wins || 0 })} · {t('me.games', { n: st.games || 0 })}</div>
+          <div className="muted small">{account.guest ? t('acc.asGuest') : t('acc.as', { name: '' })}</div>
+          <div className="acc-name">{me?.name || account.name}{account.guest && <span className="tag">{t('acc.guestTag')}</span>}</div>
+          {account.guest
+            ? <div className="acc-stats">{t('acc.guestNoRank')}</div>
+            : <div className="acc-stats">{t('me.points', { n: st.points || 0 })} · {t('me.wins', { n: st.wins || 0 })} · {t('me.games', { n: st.games || 0 })}</div>}
         </div>
-        <button className="ghost" onClick={onLogout}>{t('acc.logout')}</button>
+        <button className="ghost" onClick={onLogout}>{account.guest ? t('acc.guestLeave') : t('acc.logout')}</button>
       </div>
+      {flash && <p className="ok panel">{flash}</p>}
+      {account.guest ? <UpgradeGuest name={account.name} compact /> : <HistoryButton />}
       <div className="panel">
         <h3>{t('home.join')}</h3>
         <input id="pz-app-4" name="pz-app-4" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))} placeholder={t('home.code')} className="code-input" />
