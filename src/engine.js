@@ -1,36 +1,36 @@
 // ============================================================
-//  VIRUS GAME — moteur de règles (fonctions pures, sans Firebase)
+//  PATIENT ZÉRO — moteur de règles (fonctions pures, sans Firebase)
 //  Inspiré du 1er match de "The Devil's Plan" (S1E1)
 // ============================================================
 
 export const ROLES = {
   terroriste: {
-    label: 'Terroriste', camp: 'terroristes', emoji: '💣', color: '#ff4d5e',
+    label: 'Terroriste', camp: 'terroristes', color: '#d7263d',
     pouvoir: "Tu as 1 balle et 1 antidote (une seule fois chacun dans la partie). Ton équipe a 1 virus à lancer (une seule fois). Tu connais les autres terroristes.",
     objectif: "Éliminer tout le monde sauf le porteur d'anticorps. Au moins un terroriste doit être en vie.",
   },
   enqueteur: {
-    label: 'Enquêteur', camp: 'neutre', emoji: '🔫', color: '#f4a261',
+    label: 'Enquêteur', camp: 'neutre', color: '#c99a3b',
     pouvoir: 'Tu peux tirer sur une personne à chaque round.',
     objectif: 'Éliminer toi-même tous les terroristes. (Rôle neutre : tu joues pour toi.)',
   },
   journaliste: {
-    label: 'Journaliste', camp: 'civils', emoji: '📰', color: '#4cc9f0',
+    label: 'Journaliste', camp: 'civils', color: '#a9b8c2',
     pouvoir: "À chaque round, tu peux découvrir le rôle d'une personne (tu ne sais pas si elle a l'anticorps).",
     objectif: 'Éliminer tous les terroristes ou faire développer le remède.',
   },
   chercheur: {
-    label: 'Chercheur', camp: 'civils', emoji: '🧪', color: '#2ec4b6',
+    label: 'Chercheur', camp: 'civils', color: '#8fb3a0',
     pouvoir: "Une fois par round (pour toute l'équipe), faites une recherche avec quelqu'un. Si c'est le porteur d'anticorps 2 rounds de suite, le remède est prêt. Si un chercheur meurt, le remède devient impossible. Tu connais les autres chercheurs.",
     objectif: 'Éliminer tous les terroristes ou développer le remède.',
   },
   civil: {
-    label: 'Civil', camp: 'civils', emoji: '🙂', color: '#c9c9d6',
+    label: 'Civil', camp: 'civils', color: '#e8e6e1',
     pouvoir: "Pas de pouvoir. L'un des civils porte l'anticorps sans le savoir : s'il est infecté, il guérit tout seul.",
     objectif: 'Éliminer tous les terroristes ou faire développer le remède.',
   },
   fanatique: {
-    label: 'Fanatique', camp: 'neutre', emoji: '🕯️', color: '#b388ff',
+    label: 'Fanatique', camp: 'neutre', color: '#b39a86',
     pouvoir: 'Pas de pouvoir. Fais-toi passer pour un terroriste pour te faire tuer !',
     objectif: 'Mourir avant la fin du round 3. (Rôle neutre : tu joues pour toi.)',
   },
@@ -197,8 +197,8 @@ export function startGame(g, now, rng = Math.random) {
   g.infection = {}; g.pending = {}; g.used = {}; g.notes = {}; g.feed = {}; g.bets = {}
   g.result = null; g.scored = null
   norm(g)
-  addFeed(g, now, '🎬 La partie commence ! Regardez votre rôle en secret.', 'round')
-  addFeed(g, now, '—— Round 1 ——', 'round')
+  addFeed(g, now, 'La partie commence ! Regardez votre rôle en secret.', 'info')
+  addFeed(g, now, 'Round 1', 'round')
   return g
 }
 
@@ -214,8 +214,8 @@ export function applyShot(g, shooter, target, now) {
     g.used.shotRound[shooter] = g.round
   } else throw err("Tu n'as pas d'arme.")
   kill(g, target, 'balle', shooter)
-  addFeed(g, now, `💥 ${label(g, target)} a été abattu(e). C'était : ${publicRoleLabel(g.roles[target])}.`, 'death')
-  addNote(g, shooter, now, `💥 Tu as tiré sur ${label(g, target)} (${publicRoleLabel(g.roles[target])}).`, 'action')
+  addFeed(g, now, `${label(g, target)} a été abattu(e). C'était : ${publicRoleLabel(g.roles[target])}.`, 'death')
+  addNote(g, shooter, now, `Tu as tiré sur ${label(g, target)} (${publicRoleLabel(g.roles[target])}).`, 'action')
   checkWin(g, now)
   return g
 }
@@ -225,7 +225,7 @@ export function applyJournal(g, pid, target, now) {
   if (g.roles[pid] !== 'journaliste') throw err("Tu n'es pas journaliste.")
   if (g.used.journalRound[pid] === g.round) throw err('Tu as déjà enquêté ce round.')
   g.used.journalRound[pid] = g.round
-  addNote(g, pid, now, `🔎 ${label(g, target)} est : ${publicRoleLabel(g.roles[target])}.`, 'secret')
+  addNote(g, pid, now, `${label(g, target)} est : ${publicRoleLabel(g.roles[target])}.`, 'secret')
   return g
 }
 
@@ -233,7 +233,7 @@ export function applyTest(g, pid, now) {
   norm(g); assertPlaying(g); assertAliveActor(g, pid)
   if (g.used.test[pid]) throw err('Tu as déjà fait ton test.')
   g.used.test[pid] = true
-  addNote(g, pid, now, isInfected(g, pid) ? '🦠 Test POSITIF : tu es infecté(e).' : '✅ Test négatif : tu n\'es pas infecté(e).', 'secret')
+  addNote(g, pid, now, isInfected(g, pid) ? 'Test POSITIF : tu es infecté(e).' : 'Test négatif : tu n\'es pas infecté(e).', 'secret')
   return g
 }
 
@@ -245,7 +245,7 @@ export function setVirus(g, pid, target, now) {
   if (g.pending.virus) throw err(`Le virus est déjà programmé ce round (par ${label(g, g.pending.virus.by)}).`)
   g.pending.virus = { by: pid, target }
   for (const id of Object.keys(g.players)) {
-    if (g.roles[id] === 'terroriste') addNote(g, id, now, `🦠 ${label(g, pid)} a lancé le virus sur ${label(g, target)}. Effet à la fin du round.`, 'action')
+    if (g.roles[id] === 'terroriste') addNote(g, id, now, `${label(g, pid)} a lancé le virus sur ${label(g, target)}. Effet à la fin du round.`, 'action')
   }
   return g
 }
@@ -256,7 +256,7 @@ export function setAntidote(g, pid, target, now) {
   if (g.used.antidote[pid]) throw err('Tu as déjà utilisé ton antidote.')
   if (g.pending.antidote[pid]) throw err('Ton antidote est déjà programmé ce round.')
   g.pending.antidote[pid] = target
-  addNote(g, pid, now, `💉 Antidote programmé sur ${label(g, target)}. Effet à la fin du round (guérit et bloque la propagation).`, 'action')
+  addNote(g, pid, now, `Antidote programmé sur ${label(g, target)}. Effet à la fin du round (guérit et bloque la propagation).`, 'action')
   return g
 }
 
@@ -266,9 +266,9 @@ export function setResearch(g, pid, target, now) {
   if (g.cure.impossible) throw err('Le remède est devenu impossible.')
   if (g.pending.research) throw err(`Une recherche a déjà été faite ce round (par ${label(g, g.pending.research.by)}).`)
   g.pending.research = { by: pid, target }
-  addNote(g, target, now, `🧪 ${label(g, pid)} a fait une recherche avec toi.`, 'secret')
+  addNote(g, target, now, `${label(g, pid)} a fait une recherche avec toi.`, 'secret')
   for (const id of Object.keys(g.players)) {
-    if (g.roles[id] === 'chercheur') addNote(g, id, now, `🧪 Recherche faite par ${label(g, pid)} avec ${label(g, target)}. Résultat annoncé au prochain round.`, 'action')
+    if (g.roles[id] === 'chercheur') addNote(g, id, now, `Recherche faite par ${label(g, pid)} avec ${label(g, target)}. Résultat annoncé au prochain round.`, 'action')
   }
   return g
 }
@@ -281,7 +281,7 @@ export function setBet(g, pid, bet, now) {
   if (g.bets[pid]) throw err('Tu as déjà parié.')
   if (!['civils', 'terroristes'].includes(bet.camp)) throw err('Choisis le camp gagnant.')
   g.bets[pid] = { camp: bet.camp, terrorists: bet.terrorists || {}, antibody: bet.antibody || null, round: g.round }
-  addNote(g, pid, now, '🎲 Pari enregistré.', 'action')
+  addNote(g, pid, now, 'Pari enregistré.', 'action')
   return g
 }
 
@@ -341,20 +341,20 @@ export function resolveRound(g, now, { force = false } = {}) {
   g.pending = {}
   norm(g)
 
-  const postDeaths = () => { for (const id of virusDeaths) addFeed(g, now, `☠️ ${label(g, id)} est mort(e) du virus. C'était : ${publicRoleLabel(g.roles[id])}.`, 'death') }
-  if (cureDone) { postDeaths(); return endGame(g, now, 'civils', '🧬 Le remède a été développé !') }
+  const postDeaths = () => { for (const id of virusDeaths) addFeed(g, now, `${label(g, id)} est mort(e) du virus. C'était : ${publicRoleLabel(g.roles[id])}.`, 'death') }
+  if (cureDone) { postDeaths(); return endGame(g, now, 'civils', 'Le remède a été développé !') }
   const ws = winState(g)
   if (ws) { postDeaths(); return endGame(g, now, ws.winner, ws.reason) }
 
   // Round suivant + annonces
   g.round = r + 1
   g.roundEndsAt = now + (Number(g.settings.roundMinutes) || 10) * 60000
-  addFeed(g, now, `—— Round ${g.round} ——`, 'round')
+  addFeed(g, now, `Round ${g.round}`, 'round')
   postDeaths()
-  addFeed(g, now, g.cure.impossible ? '🧪 Remède : impossible.' : `🧪 Remède : étape ${g.cure.streak || 0}/2.`, 'info')
-  if (!virusDeaths.length) addFeed(g, now, '☠️ Morts du virus : aucun.', 'info')
+  addFeed(g, now, g.cure.impossible ? 'Remède : impossible.' : `Remède : étape ${g.cure.streak || 0}/2.`, 'info')
+  if (!virusDeaths.length) addFeed(g, now, 'Morts du virus : aucun.', 'info')
   const nInf = Object.keys(g.players).filter((id) => alive(id) && isInfected(g, id)).length
-  addFeed(g, now, `🦠 Infectés actuellement : ${nInf}.`, 'info')
+  addFeed(g, now, `Infectés actuellement : ${nInf}.`, 'info')
   return g
 }
 
@@ -382,7 +382,7 @@ export function endGame(g, now, winner, reason) {
   const { points, details } = computePoints(g)
   g.result.points = points
   g.result.details = details
-  addFeed(g, now, `🏁 Fin de la partie — ${winner === 'egalite' ? 'Égalité' : `Victoire des ${CAMP_LABEL[winner]}`} ! ${reason}`, 'round')
+  addFeed(g, now, `Fin de la partie — ${winner === 'egalite' ? 'Égalité' : `Victoire des ${CAMP_LABEL[winner]}`} ! ${reason}`, 'end')
   return g
 }
 
@@ -415,12 +415,12 @@ export function computePoints(g) {
 export function pauseGame(g, now) {
   norm(g); if (g.status !== 'playing' || g.pausedRemaining != null) return g
   g.pausedRemaining = Math.max(0, g.roundEndsAt - now)
-  addFeed(g, now, '⏸️ Partie en pause.', 'info'); return g
+  addFeed(g, now, 'Partie en pause.', 'info'); return g
 }
 export function resumeGame(g, now) {
   norm(g); if (g.status !== 'playing' || g.pausedRemaining == null) return g
   g.roundEndsAt = now + g.pausedRemaining; g.pausedRemaining = null
-  addFeed(g, now, '▶️ Reprise de la partie.', 'info'); return g
+  addFeed(g, now, '▶Reprise de la partie.', 'info'); return g
 }
 export function stopGame(g, now) { norm(g); if (g.status !== 'playing') return g; return endGame(g, now, 'egalite', "Partie arrêtée par l'hôte.") }
 

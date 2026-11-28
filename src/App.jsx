@@ -24,7 +24,7 @@ export default function App() {
   if (!configOk) return <SetupNeeded />
   return (
     <div className="app">
-      <button className="rules-btn" onClick={() => setRules(true)}>📜 Règles</button>
+      <button className="rules-btn" onClick={() => setRules(true)}>Règles</button>
       {rules && <Rules onClose={() => setRules(false)} />}
       {!loc.code ? <Home /> : loc.screen ? <PublicScreen code={loc.code} /> : <GameRouter code={loc.code} />}
     </div>
@@ -34,9 +34,9 @@ export default function App() {
 function SetupNeeded() {
   return (
     <div className="app"><div className="center-box">
-      <h1 className="logo">VIRUS<span>GAME</span></h1>
+      <div className="brand"><span className="kicker">Jeu à rôles cachés</span><h1 className="logo">Patient Zéro</h1></div>
       <div className="panel">
-        <h3>⚙️ Firebase pas encore configuré</h3>
+        <h3>Firebase pas encore configuré</h3>
         <p>Ouvre le fichier <code>src/firebaseConfig.js</code> et colle la configuration de ton projet Firebase (voir le fichier <code>LISEZMOI.md</code>).</p>
       </div>
     </div></div>
@@ -92,8 +92,8 @@ function Home({ presetCode = '' }) {
   }
   return (
     <div className="center-box">
-      <h1 className="logo">VIRUS<span>GAME</span></h1>
-      <p className="tagline">Terroristes, virus et anticorps. Inspiré de <i>The Devil's Plan</i>.</p>
+      <div className="brand"><span className="kicker">Jeu à rôles cachés</span><h1 className="logo">Patient Zéro</h1></div>
+      <p className="tagline">Terroristes, virus et anticorps. Qui est vraiment de ton côté ?</p>
       <div className="panel">
         <label>Ton prénom</label>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex : Aharone" maxLength={16} />
@@ -106,7 +106,7 @@ function Home({ presetCode = '' }) {
       {!presetCode && (
         <div className="panel">
           <h3>Ou créer une partie</h3>
-          <button className="primary" disabled={busy} onClick={() => run(async () => { const c = await createGame(clean); go(c) })}>➕ Créer une partie</button>
+          <button className="primary" disabled={busy} onClick={() => run(async () => { const c = await createGame(clean); go(c) })}>Créer une partie</button>
         </div>
       )}
       {error && <p className="error">{error}</p>}
@@ -124,7 +124,7 @@ function GameRouter({ code }) {
   if (!pid || !game.players?.[pid]) {
     if (game.status !== 'lobby') return (
       <div className="center-box"><div className="panel"><h3>Partie en cours</h3><p>Tu ne fais pas partie de cette partie.</p>
-        <button onClick={() => go(code, true)}>📺 Regarder l'écran public</button> <button onClick={() => go(null)}>Retour</button></div></div>
+        <button onClick={() => go(code, true)}>Regarder l'écran public</button> <button onClick={() => go(null)}>Retour</button></div></div>
     )
     return <Home presetCode={code} />
   }

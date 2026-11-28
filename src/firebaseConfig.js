@@ -1,14 +1,10 @@
-// ============================================================
-//  👉 COLLE ICI la configuration de TON projet Firebase
-//  (Console Firebase > Paramètres du projet > Vos applications > Web)
-//  ⚠️ N'oublie pas la ligne databaseURL !
-// ============================================================
+// Configuration du projet Firebase "patientzero-game"
 export const firebaseConfig = {
-  apiKey: 'COLLE_TA_CLE_ICI',
-  authDomain: 'ton-projet.firebaseapp.com',
-  databaseURL: 'https://ton-projet-default-rtdb.europe-west1.firebasedatabase.app',
-  projectId: 'ton-projet',
-  storageBucket: 'ton-projet.appspot.com',
-  messagingSenderId: '000000000000',
-  appId: '1:000000000000:web:0000000000000000',
+  apiKey: 'AIzaSyCOHf4JAtWQyWsSUsV__FVCMb_V7qN5PK8',
+  authDomain: 'patientzero-game.firebaseapp.com',
+  databaseURL: 'https://patientzero-game-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'patientzero-game',
+  storageBucket: 'patientzero-game.firebasestorage.app',
+  messagingSenderId: '761446065384',
+  appId: '1:761446065384:web:a616245266f1736856d55d',
 }

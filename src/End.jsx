@@ -35,7 +35,7 @@ export default function End({ code, game, pid, publicView = false }) {
   useEffect(() => { if (isHost && !game.scored && game.settings?.group) writeScores(code, game).catch(() => {}) }, [isHost, game.scored]) // eslint-disable-line
 
   const ids = byNumber(game).sort((a, b) => (res.points?.[b] || 0) - (res.points?.[a] || 0) || game.players[a].number - game.players[b].number)
-  const winColor = res.winner === 'terroristes' ? '#ff4d5e' : res.winner === 'civils' ? '#2ec4b6' : '#9aa0b5'
+  const winColor = res.winner === 'terroristes' ? '#d7263d' : res.winner === 'civils' ? '#e8e6e1' : '#8a8780'
   return (
     <div className="page">
       <div className="panel winner" style={{ '--wc': winColor }}>
@@ -54,23 +54,23 @@ export default function End({ code, game, pid, publicView = false }) {
                 <tr key={id} className={id === pid ? 'me' : ''}>
                   <td>{p.number}</td>
                   <td>{p.name}</td>
-                  <td style={{ color: R?.color }}>{R?.emoji} {R?.label}{id === game.antibody ? ' 🧬' : ''}</td>
-                  <td>{p.alive ? '✅ vivant' : `☠️ R${p.deathRound} (${p.deathCause})`}</td>
+                  <td style={{ color: R?.color }}>{R?.label}{id === game.antibody ? <span className="tag">anticorps</span> : null}</td>
+                  <td>{p.alive ? 'Vivant' : `Mort R${p.deathRound} · ${p.deathCause}`}</td>
                   <td title={(res.details?.[id] || []).join('\n')}><b>{res.points?.[id] || 0}</b></td>
                 </tr>
               )
             })}
           </tbody>
         </table>
-        <p className="muted">🧬 = porteur d'anticorps. Appuie longtemps / survole les points pour le détail.</p>
+        <p className="muted">Survole ou appuie longtemps sur les points pour le détail.</p>
         {!publicView && res.details?.[pid]?.length > 0 && <p>Tes points : {res.details[pid].join(' · ')}</p>}
       </div>
       {game.settings?.group && <Leaderboard group={game.settings.group} />}
       <Feed game={game} title="Historique" limit={200} />
       {!publicView && (
         <div className="row wrap">
-          {isHost && <button className="primary" onClick={() => mutateGame(code, (g) => resetToLobby(g))}>🔁 Rejouer avec les mêmes joueurs</button>}
-          <button className="ghost" onClick={() => go(null)}>🏠 Accueil</button>
+          {isHost && <button className="primary" onClick={() => mutateGame(code, (g) => resetToLobby(g))}>Rejouer avec les mêmes joueurs</button>}
+          <button className="ghost" onClick={() => go(null)}>Accueil</button>
         </div>
       )}
     </div>
@@ -83,7 +83,7 @@ export function Leaderboard({ group }) {
   const list = Object.values(value?.players || {}).sort((a, b) => b.points - a.points || b.wins - a.wins)
   return (
     <div className="panel">
-      <h3>🏆 Classement — {group}</h3>
+      <h3>Classement — {group}</h3>
       {list.length === 0 ? <p className="muted">Pas encore de points enregistrés.</p> : (
         <table className="results">
           <thead><tr><th>#</th><th>Joueur</th><th>Points</th><th>Victoires</th><th>Parties</th></tr></thead>

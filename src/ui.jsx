@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ROLES, byNumber, sortedEntries, MODE_INFO } from './engine'
 
+const FTYPE = { death: 'Mort', info: 'Info', secret: 'Secret', action: 'Action', end: 'Fin' }
+
 export function fmtTime(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -13,7 +15,7 @@ export function Timer({ game, now, big = false }) {
   return (
     <div className={`timer ${big ? 'big' : ''} ${urgent ? 'urgent' : ''} ${paused ? 'paused' : ''}`}>
       <span className="timer-round">Round {game.round}</span>
-      <span className="timer-value">{paused ? '⏸ ' : ''}{fmtTime(left)}</span>
+      <span className="timer-value">{paused ? 'PAUSE ' : ''}{fmtTime(left)}</span>
     </div>
   )
 }
@@ -35,9 +37,9 @@ export function Circle({ game, me, size = 320 }) {
         return (
           <g key={id} className={`node ${dead ? 'dead' : ''} ${id === me ? 'me' : ''}`}>
             <circle cx={x} cy={y} r={17} />
-            <text x={x} y={y + 5} textAnchor="middle" className="num">{dead ? '☠' : p.number}</text>
+            <text x={x} y={y + 5} textAnchor="middle" className="num">{p.number}</text>
             <text x={x} y={y + 31} textAnchor="middle" className="nm">{p.name.slice(0, 10)}</text>
-            {dead && role && <text x={x} y={y - 22} textAnchor="middle" className="rl">{role.emoji} {role.label}</text>}
+            {dead && role && <text x={x} y={y - 22} textAnchor="middle" className="rl">{role.label}</text>}
           </g>
         )
       })}
@@ -49,14 +51,14 @@ export function Feed({ game, limit = 50, title = 'Annonces' }) {
   // groupé par round : round le plus récent en haut, ordre chronologique à l'intérieur
   const all = sortedEntries(game.feed).slice(-limit)
   const groups = []
-  for (const f of all) { const last = groups[groups.length - 1]; if (f.type === 'round' || !last) groups.push([f]); else last.push(f) }
+  for (const f of all) { const last = groups[groups.length - 1]; if (f.type === 'round' || f.type === 'end' || !last) groups.push([f]); else last.push(f) }
   const items = groups.reverse().flat()
   return (
     <div className="panel">
       <h3>{title}</h3>
       {items.length === 0 && <p className="muted">Rien pour l'instant.</p>}
       <ul className="feed">
-        {items.map((f, i) => <li key={i} className={`f-${f.type}`}>{f.text}</li>)}
+        {items.map((f, i) => <li key={i} className={`f-${f.type}`}>{f.type !== 'round' && <span className="ftype">{FTYPE[f.type] || 'Info'}</span>}{f.text}</li>)}
       </ul>
     </div>
   )
@@ -66,10 +68,10 @@ export function Notes({ game, pid }) {
   const items = sortedEntries(game.notes?.[pid]).reverse()
   return (
     <div className="panel secret">
-      <h3>🔒 Mes infos secrètes</h3>
+      <h3>Mes infos secrètes</h3>
       {items.length === 0 && <p className="muted">Tes résultats d'actions apparaîtront ici. Personne d'autre ne les voit.</p>}
       <ul className="feed">
-        {items.map((f, i) => <li key={i} className={`f-${f.type}`}><span className="r">R{f.round}</span> {f.text}</li>)}
+        {items.map((f, i) => <li key={i} className={`f-${f.type}`}><span className="ftype">R{f.round}</span>{f.text}</li>)}
       </ul>
     </div>
   )
@@ -88,8 +90,8 @@ export function Rules({ onClose }) {
   return (
     <div className="modal" onClick={onClose}>
       <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-        <button className="close" onClick={onClose}>✕</button>
-        <h2>📜 Règles du Virus Game</h2>
+        <button className="close" onClick={onClose}>Fermer</button>
+        <h2>Règles de Patient Zéro</h2>
         <p>Jeu à rôles cachés inspiré du 1er match de <i>The Devil's Plan</i>. On discute à l'oral, le site gère les actions secrètes. <b>Pas de vote</b> : on meurt seulement par balle ou par le virus.</p>
         <h3>Déroulement</h3>
         <ul>
@@ -99,7 +101,7 @@ export function Rules({ onClose }) {
           <li>Un mort voit son rôle révélé (mais jamais s'il avait l'anticorps) et <b>doit se taire</b>.</li>
           <li>Chaque joueur peut faire <b>un seul test</b> dans la partie pour savoir s'il est infecté.</li>
         </ul>
-        <h3>🦠 Le virus</h3>
+        <h3>Le virus</h3>
         <ul>
           <li>À la fin de chaque round, un infecté contamine ses voisins vivants (numéro juste avant et juste après, les morts sont sautés, le dernier et le n°1 sont voisins).</li>
           <li>Un infecté meurt à la fin du round qui suit son infection.</li>
@@ -108,7 +110,7 @@ export function Rules({ onClose }) {
         </ul>
         <h3>Rôles</h3>
         <ul>
-          {Object.entries(ROLES).map(([k, r]) => <li key={k}><b style={{ color: r.color }}>{r.emoji} {r.label}</b> — {r.pouvoir} <i>Objectif : {r.objectif}</i></li>)}
+          {Object.entries(ROLES).map(([k, r]) => <li key={k}><b style={{ color: r.color }}>{r.label}</b> — {r.pouvoir} <i>Objectif : {r.objectif}</i></li>)}
         </ul>
         <h3>Missions (selon la durée des rounds)</h3>
         <ul>{Object.entries(MODE_INFO).map(([k, m]) => <li key={k}><b>{m.label}</b> : {m.desc}</li>)}</ul>

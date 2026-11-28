@@ -1,4 +1,4 @@
-# 🦠 Virus Game — guide d'installation
+# Patient Zéro — guide d'installation
 
 Jeu à rôles cachés inspiré du 1er match de *The Devil's Plan* (saison 1). On joue ensemble dans la même pièce : on discute à l'oral, et chacun utilise son téléphone pour les actions secrètes.
 
@@ -6,13 +6,13 @@ Jeu à rôles cachés inspiré du 1er match de *The Devil's Plan* (saison 1). On
 
 ## 1. Créer le projet Firebase (5 minutes)
 
-1. Va sur **https://console.firebase.google.com** puis clique sur **Créer un projet**. Donne-lui un nom (ex : `virus-game`). Tu peux désactiver Google Analytics.
+1. Va sur **https://console.firebase.google.com** puis clique sur **Créer un projet**. Donne-lui un nom (ex : `patient-zero`). Tu peux désactiver Google Analytics.
 2. Dans le menu de gauche : **Créer > Realtime Database**, puis **Créer une base de données**.
    - Emplacement : **Belgique (europe-west1)**
    - Mode : **verrouillé**, puis **Activer**
 3. Ouvre l'onglet **Règles** de la base, efface tout, colle le contenu du fichier `database.rules.json` du projet, puis clique sur **Publier**.
 4. Clique sur ⚙️ **Paramètres du projet**. En bas, dans **Vos applications**, clique sur l'icône **`</>`** (Web). Donne un nom, clique sur **Enregistrer l'application**, puis copie le bloc `firebaseConfig`.
-5. Ouvre `src/firebaseConfig.js` et remplace les valeurs par les tiennes.
+5. Déjà fait dans cette version : `src/firebaseConfig.js` contient la configuration du projet `patientzero-game`.
    ⚠️ Vérifie que la ligne **`databaseURL`** est bien là. Sinon, copie l'URL affichée en haut de la page Realtime Database (elle ressemble à `https://xxx-default-rtdb.europe-west1.firebasedatabase.app`).
 
 ## 2. Tester sur ton PC (facultatif)
@@ -24,6 +24,8 @@ npm run dev
 Ouvre ensuite le lien affiché. Pour simuler plusieurs joueurs, ouvre d'autres fenêtres en navigation privée.
 
 ## 3. Mettre en ligne sur Netlify
+
+Si le nom `patient-zero` est déjà pris sur Netlify, essaie par exemple `patient-zero-jeu`, `jeu-patient-zero` ou `patientzero-game`. Le nom affiché dans le jeu ne change pas.
 
 **Option simple (glisser-déposer)**
 ```

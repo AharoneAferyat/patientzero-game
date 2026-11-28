@@ -15,12 +15,12 @@ export default function PublicScreen({ code }) {
     const { dist } = activeDistribution(game)
     return (
       <div className="public">
-        <h1 className="logo">VIRUS<span>GAME</span></h1>
+        <div className="brand"><span className="kicker">Jeu à rôles cachés</span><h1 className="logo">Patient Zéro</h1></div>
         <p className="tagline">Rejoins sur ton téléphone avec le code</p>
         <div className="big-code huge">{code}</div>
         <p className="muted">{joinUrl}</p>
         <div className="public-players">{Object.values(game.players || {}).map((p, i) => <span key={i} className="chip">{p.name}</span>)}</div>
-        <div className="public-players">{ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <span key={r} className="chip" style={{ color: ROLES[r].color }}>{ROLES[r].emoji} {dist[r]} {ROLES[r].label}</span>)}</div>
+        <div className="public-players">{ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <span key={r} className="chip" style={{ color: ROLES[r].color }}>{dist[r]} {ROLES[r].label}</span>)}</div>
       </div>
     )
   }

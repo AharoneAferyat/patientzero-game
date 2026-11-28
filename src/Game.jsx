@@ -19,7 +19,7 @@ export default function Game({ code, game, pid }) {
     <div className="page">
       <div className="sticky-top">
         <Timer game={game} now={now} />
-        <div className="me-line">n°{me.number} · {me.name} {me.alive ? '' : '· ☠️ mort(e)'}</div>
+        <div className="me-line">n°{me.number} · {me.name} {me.alive ? '' : '· mort(e)'}</div>
       </div>
       <RoleCard game={game} pid={pid} />
       {msg && <p className="error" onClick={() => setMsg(null)}>{msg}</p>}
@@ -41,9 +41,9 @@ function RoleCard({ game, pid }) {
     ? Object.keys(game.players).filter((id) => id !== pid && game.roles[id] === role) : []
   return (
     <div className={`panel role-card ${show ? 'open' : ''}`} style={{ '--rc': R.color }} onClick={() => setShow(!show)}>
-      {!show ? <p className="center">👁️ Appuie pour voir ton rôle <span className="muted">(en cachette !)</span></p> : (
+      {!show ? <p className="center">Appuie pour voir ton rôle <span className="muted">(en cachette !)</span></p> : (
         <>
-          <div className="role-title">{R.emoji} {R.label}</div>
+          <div className="role-title">{R.label}</div>
           <div className="muted">Camp : {CAMP_LABEL[R.camp]}</div>
           <p>{R.pouvoir}</p>
           <p><b>Objectif :</b> {R.objectif}</p>
@@ -84,9 +84,9 @@ function ActionCard({ game, title, desc, mission, status, targets, onConfirm, bu
       {step === 'confirm' && (
         <div className="confirm">
           {needTarget && <p>Cible : <b>{label(game, target)}</b></p>}
-          {mission ? <p className="mission">🎯 Mission : {mission}</p> : null}
+          {mission ? <p className="mission">Mission : {mission}</p> : null}
           <div className="row">
-            <button className="primary" onClick={async () => { const ok = await onConfirm(target); if (ok !== false) reset() }}>{mission ? '✅ Mission faite — valider' : '✅ Valider'}</button>
+            <button className="primary" onClick={async () => { const ok = await onConfirm(target); if (ok !== false) reset() }}>{mission ? 'Mission faite — valider' : 'Valider'}</button>
             <button className="ghost" onClick={reset}>Annuler</button>
           </div>
         </div>
@@ -105,29 +105,29 @@ function Actions({ game, pid, act }) {
 
   if (role === 'terroriste') {
     const bulletUsed = !!used.bullet?.[pid]
-    cards.push(<ActionCard key="tir" game={game} title="🔫 Tirer (effet immédiat)" accent="#ff4d5e" mission={m.tir}
+    cards.push(<ActionCard key="tir" game={game} title="Tirer (effet immédiat)" mission={m.tir}
       status={bulletUsed ? 'utilisée' : '1 balle'} available={!bulletUsed} targets={targetsOf(game, pid)}
       onConfirm={(t) => act((g, now) => applyShot(g, pid, t, now))} />)
     const virusDone = !!used.virus || !!pend.virus
-    cards.push(<ActionCard key="virus" game={game} title="🦠 Lancer le virus (équipe, 1 fois)" accent="#ff4d5e" mission={m.virus}
+    cards.push(<ActionCard key="virus" game={game} title="Lancer le virus (équipe, 1 fois)" mission={m.virus}
       desc="Effet à la fin du round. Puis le virus se propage aux voisins."
       status={used.virus ? 'lancé' : pend.virus ? 'programmé' : 'disponible'} available={!virusDone} targets={targetsOf(game, pid, { allowSelf: true })}
       onConfirm={(t) => act((g, now) => setVirus(g, pid, t, now))} />)
     const antiDone = !!used.antidote?.[pid] || !!pend.antidote?.[pid]
-    cards.push(<ActionCard key="anti" game={game} title="💉 Antidote (1 fois)" accent="#ff4d5e" mission={m.antidote}
+    cards.push(<ActionCard key="anti" game={game} title="Antidote (1 fois)" mission={m.antidote}
       desc="Guérit quelqu'un (toi compris) à la fin du round et bloque la propagation ce round-là."
       status={used.antidote?.[pid] ? 'utilisé' : pend.antidote?.[pid] ? 'programmé' : 'disponible'} available={!antiDone} targets={targetsOf(game, pid, { allowSelf: true })}
       onConfirm={(t) => act((g, now) => setAntidote(g, pid, t, now))} />)
   }
   if (role === 'enqueteur') {
     const done = used.shotRound?.[pid] === r
-    cards.push(<ActionCard key="tir" game={game} title="🔫 Tirer (1 fois par round)" accent="#f4a261" mission={m.tir}
+    cards.push(<ActionCard key="tir" game={game} title="Tirer (1 fois par round)" mission={m.tir}
       status={done ? 'déjà tiré ce round' : 'disponible'} available={!done} targets={targetsOf(game, pid)}
       onConfirm={(t) => act((g, now) => applyShot(g, pid, t, now))} />)
   }
   if (role === 'journaliste') {
     const done = used.journalRound?.[pid] === r
-    cards.push(<ActionCard key="enq" game={game} title="🔎 Enquêter (1 fois par round)" accent="#4cc9f0" mission={m.enquete}
+    cards.push(<ActionCard key="enq" game={game} title="Enquêter (1 fois par round)" mission={m.enquete}
       desc="Le résultat arrive tout de suite dans tes infos secrètes."
       status={done ? 'fait ce round' : 'disponible'} available={!done} targets={targetsOf(game, pid)}
       onConfirm={(t) => act((g, now) => applyJournal(g, pid, t, now))} />)
@@ -135,7 +135,7 @@ function Actions({ game, pid, act }) {
   if (role === 'chercheur') {
     const cure = game.cure || {}
     const done = !!pend.research
-    cards.push(<ActionCard key="rech" game={game} title="🧪 Recherche (1 fois par round pour l'équipe)" accent="#2ec4b6" mission={m.recherche}
+    cards.push(<ActionCard key="rech" game={game} title="Recherche (1 fois par round pour l'équipe)" mission={m.recherche}
       desc={cure.impossible ? 'Le remède est devenu impossible.' : `Remède : étape ${cure.streak || 0}/2. Il faut tomber sur le porteur d'anticorps 2 rounds de suite. La cible saura que tu as fait une recherche avec elle.`}
       status={cure.impossible ? 'impossible' : done ? 'faite ce round' : 'disponible'} available={!done && !cure.impossible} targets={targetsOf(game, pid)}
       onConfirm={(t) => act((g, now) => setResearch(g, pid, t, now))} />)
@@ -146,7 +146,7 @@ function Actions({ game, pid, act }) {
   if (Array.isArray(m.leurres)) cards.push(<Decoys key="leurres" list={m.leurres} round={r} />)
 
   const testUsed = !!used.test?.[pid]
-  cards.push(<ActionCard key="test" game={game} title="🩺 Test d'infection (1 fois dans la partie)" accent="#9aa0b5" mission={m.test}
+  cards.push(<ActionCard key="test" game={game} title="Test d'infection (1 fois dans la partie)" mission={m.test}
     status={testUsed ? 'utilisé' : 'disponible'} available={!testUsed} buttonLabel="Faire mon test"
     onConfirm={() => act((g, now) => applyTest(g, pid, now))} />)
 
@@ -156,8 +156,8 @@ function Actions({ game, pid, act }) {
 function Decoys({ list, round }) {
   const [done, setDone] = useState({})
   return (
-    <div className="action" style={{ '--ac': '#b388ff' }}>
-      <div className="action-head"><b>🎭 Fausses missions (sans effet)</b></div>
+    <div className="action">
+      <div className="action-head"><b>Fausses missions (sans effet)</b></div>
       <p className="muted">Fais-les pour avoir l'air suspect et brouiller les pistes.</p>
       {list.map((t, i) => (
         <label key={i} className="toggle"><input type="checkbox" checked={!!done[`${round}-${i}`]} onChange={(e) => setDone({ ...done, [`${round}-${i}`]: e.target.checked })} /> {t}</label>
@@ -170,7 +170,7 @@ function DeadPanel({ game, pid, act }) {
   const bet = game.bets?.[pid]
   return (
     <div className="panel dead">
-      <h3>☠️ Tu es mort(e)</h3>
+      <h3>Tu es mort(e)</h3>
       <p>Reste silencieux : tu ne dois plus parler ni faire de signes aux vivants.</p>
       {game.settings?.deadBets && (bet ? <BetSummary game={game} bet={bet} /> : <BetForm game={game} pid={pid} act={act} />)}
     </div>
@@ -184,7 +184,7 @@ function BetForm({ game, pid, act }) {
   const ids = byNumber(game).filter((id) => id !== pid)
   return (
     <div className="bet">
-      <h4>🎲 Paris des morts (+1 point par bon pari)</h4>
+      <h4>Paris des morts (+1 point par bon pari)</h4>
       <p className="muted">Un seul pari, définitif.</p>
       <label>Quel camp va gagner ?</label>
       <div className="row">
@@ -210,7 +210,7 @@ function BetSummary({ game, bet }) {
   const t = Object.keys(bet.terrorists || {})
   return (
     <div className="bet">
-      <h4>🎲 Ton pari</h4>
+      <h4>Ton pari</h4>
       <ul>
         <li>Camp gagnant : <b>{CAMP_LABEL[bet.camp]}</b></li>
         <li>Terroristes : <b>{t.length ? t.map((id) => game.players[id]?.name).join(', ') : '—'}</b></li>
@@ -224,13 +224,13 @@ function HostControls({ game, act }) {
   const paused = game.pausedRemaining != null
   return (
     <div className="panel host">
-      <h3>👑 Contrôles de l'hôte</h3>
+      <h3>Contrôles de l'hôte</h3>
       <div className="row wrap">
         {paused
-          ? <button onClick={() => act((g, now) => resumeGame(g, now))}>▶️ Reprendre</button>
-          : <button onClick={() => act((g, now) => pauseGame(g, now))}>⏸️ Pause</button>}
-        <ConfirmButton onConfirm={() => act((g, now) => resolveRound(g, now, { force: true }))}>⏭️ Finir le round maintenant</ConfirmButton>
-        <ConfirmButton onConfirm={() => act((g, now) => stopGame(g, now))}>🛑 Arrêter (égalité)</ConfirmButton>
+          ? <button onClick={() => act((g, now) => resumeGame(g, now))}>▶Reprendre</button>
+          : <button onClick={() => act((g, now) => pauseGame(g, now))}>Pause</button>}
+        <ConfirmButton onConfirm={() => act((g, now) => resolveRound(g, now, { force: true }))}>Finir le round maintenant</ConfirmButton>
+        <ConfirmButton onConfirm={() => act((g, now) => stopGame(g, now))}>Arrêter (égalité)</ConfirmButton>
       </div>
     </div>
   )

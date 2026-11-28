@@ -30,19 +30,19 @@ export default function Lobby({ code, game, pid }) {
         <span className="muted">Code de la partie</span>
         <div className="big-code">{code}</div>
         <div className="row">
-          <button onClick={copy}>{copied ? '✅ Lien copié' : '🔗 Copier le lien'}</button>
-          <button onClick={() => window.open(`?g=${code}&ecran=1`, '_blank')}>📺 Écran public</button>
+          <button onClick={copy}>{copied ? 'Lien copié' : 'Copier le lien'}</button>
+          <button onClick={() => window.open(`?g=${code}&ecran=1`, '_blank')}>Écran public</button>
         </div>
       </div>
 
       <div className="panel">
         <h3>Joueurs ({n})</h3>
-        {n < RECOMMENDED_MIN && <p className="warn">⚠️ Minimum conseillé : {RECOMMENDED_MIN} joueurs.</p>}
+        {n < RECOMMENDED_MIN && <p className="warn">Minimum conseillé : {RECOMMENDED_MIN} joueurs.</p>}
         <ul className="players">
           {players.map(([id, p]) => (
             <li key={id}>
-              {id === game.hostId ? '👑 ' : ''}{p.name}{id === pid ? ' (toi)' : ''}
-              {isHost && id !== pid && <button className="tiny" onClick={() => kick(id)}>✕</button>}
+              {p.name}{id === pid ? ' (toi)' : ''}{id === game.hostId ? <span className="tag">hôte</span> : null}
+              {isHost && id !== pid && <button className="tiny" onClick={() => kick(id)}>×</button>}
             </li>
           ))}
         </ul>
@@ -53,7 +53,7 @@ export default function Lobby({ code, game, pid }) {
         <h3>Rôles en jeu {custom ? '(personnalisés)' : '(auto)'}</h3>
         {isHost ? <DistEditor code={code} dist={dist} n={n} custom={custom} /> : (
           <ul className="dist">
-            {ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <li key={r} style={{ color: ROLES[r].color }}>{ROLES[r].emoji} {dist[r]} × {ROLES[r].label}</li>)}
+            {ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <li key={r} style={{ color: ROLES[r].color }}>{dist[r]} × {ROLES[r].label}</li>)}
           </ul>
         )}
         {distErr && n >= MIN_PLAYERS && <p className="warn">{distErr}</p>}
@@ -74,18 +74,18 @@ export default function Lobby({ code, game, pid }) {
           </>
         ) : (
           <ul className="dist">
-            <li>⏱️ Rounds de {s.roundMinutes || 10} min (mode {MODE_INFO[mode].label})</li>
-            {mode !== 'court' && <li>🎭 Leurres : {s.decoys ? 'oui' : 'non'}</li>}
-            <li>❤️ Bonus survivant : {s.survivalBonus ? 'oui' : 'non'}</li>
-            <li>🎲 Paris des morts : {s.deadBets ? 'oui' : 'non'}</li>
-            {s.group && <li>🏆 Classement : {s.group}</li>}
+            <li>Rounds de {s.roundMinutes || 10} min (mode {MODE_INFO[mode].label})</li>
+            {mode !== 'court' && <li>Leurres : {s.decoys ? 'oui' : 'non'}</li>}
+            <li>Bonus survivant : {s.survivalBonus ? 'oui' : 'non'}</li>
+            <li>Paris des morts : {s.deadBets ? 'oui' : 'non'}</li>
+            {s.group && <li>Classement : {s.group}</li>}
           </ul>
         )}
       </div>
 
       {isHost ? (
         <>
-          <button className="primary big" disabled={n < MIN_PLAYERS || !!distErr} onClick={start}>🎬 Lancer la partie</button>
+          <button className="primary big" disabled={n < MIN_PLAYERS || !!distErr} onClick={start}>Lancer la partie</button>
           {error && <p className="error">{error}</p>}
         </>
       ) : <p className="muted center">En attente du lancement par l'hôte…</p>}
@@ -105,7 +105,7 @@ function DistEditor({ code, dist, n, custom }) {
       <ul className="dist-edit">
         {ROLE_ORDER.map((r) => (
           <li key={r}>
-            <span style={{ color: ROLES[r].color }}>{ROLES[r].emoji} {ROLES[r].label}</span>
+            <span style={{ color: ROLES[r].color }}>{ROLES[r].label}</span>
             <span className="stepper">
               <button className="tiny" onClick={() => change(r, -1)}>−</button>
               <b>{dist[r] || 0}</b>
