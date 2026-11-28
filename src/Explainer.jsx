@@ -18,6 +18,7 @@ const SCENES = [
   { key: 'e3', frames: [[0, {}], [1200, { 1: 'me' }]], center: 'role' },
   { key: 'e4', frames: [[0, {}]], center: 'timer' },
   { key: 'e5', frames: [[0, {}], [1200, { 2: 'terro' }], [2000, { 2: 'terro', 6: 'terro' }]] },
+  { key: 'e21', frames: [[0, { 1: 'me' }], [1400, { 1: 'me', 4: 'target' }], [2800, { 1: 'me', 4: 'idle', 6: 'target' }], [4200, { 1: 'terro', 6: 'terro' }]] },
   { key: 'e6', frames: [[0, {}], [1500, { 3: 'inf' }]] },
   { key: 'e7', frames: [[0, { 3: 'inf' }], [1500, { 2: 'inf', 3: 'inf', 4: 'inf' }], [3200, { 2: 'inf', 3: 'dead', 4: 'inf' }], [4800, { 1: 'inf', 2: 'dead', 3: 'dead', 4: 'dead', 5: 'inf' }]] },
   { key: 'e8', frames: [[0, { 3: 'inf' }], [1500, { 3: 'inf', 4: 'shield' }], [3000, { 2: 'inf', 3: 'inf', 4: 'shield' }], [4500, { 2: 'inf', 3: 'dead', 4: 'idle' }]] },

@@ -100,7 +100,9 @@ export function composeGame(pub, priv, uid) {
   const g = { ...pub }
   const P = priv || {}
   g.roles = { ...(pub.deadRoles || {}), ...(pub.result?.roles || {}) }
-  if (P.role && uid) { g.roles[uid] = P.role; (P.allies || []).forEach((a) => { g.roles[a] = P.role }) }
+  if (P.role && uid) { g.roles[uid] = P.role; (P.allies || []).forEach((a) => { g.roles[a] = P.allyRoles?.[a] || P.role }) }
+  g.allies = uid ? { [uid]: P.allies || [] } : {}
+  g.contact = uid ? { [uid]: P.contact || null } : {}
   g.subs = { ...(pub.deadSubs || {}), ...(pub.result?.subs || {}) }
   if (P.sub && uid) g.subs[uid] = P.sub
   ;(P.twins || []).forEach((tw) => { g.roles[tw] = 'civil'; g.subs[tw] = 'jumeau' })

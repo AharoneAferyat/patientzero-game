@@ -244,6 +244,7 @@ export function Rules({ onClose }) {
       <h3>{t('rules.h.flow')}</h3>{list('rules.flow', 7)}
       <h3>{t('rules.h.virus')}</h3>{list('rules.virus', 5)}
       <h3>{t('rules.h.win')}</h3>{list('rules.win', 3)}
+      <h3>{t('rules.h.contact')}</h3>{list('rules.contact', 5)}
       <h3>{t('rules.h.roles')}</h3>
       <ul className="rules-roles">
         {ROLE_ORDER.map((r) => (

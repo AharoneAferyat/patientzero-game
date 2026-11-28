@@ -62,9 +62,10 @@ function RoleCard({ game, pid }) {
   const sub = role === 'civil' ? game.subs?.[pid] : null
   const R = ROLES[role]
   if (!R) return null
-  const allies = (role === 'terroriste' || role === 'chercheur')
-    ? Object.keys(game.players).filter((id) => id !== pid && game.roles[id] === role) : []
-  const twins = sub === 'jumeau' ? Object.keys(game.players).filter((id) => id !== pid && game.subs?.[id] === 'jumeau') : []
+  const known = game.allies?.[pid] || []
+  const allies = sub === 'jumeau' ? [] : known
+  const twins = sub === 'jumeau' ? known : []
+  const ci = game.contact?.[pid]
   return (
     <div className={`panel role-card ${show ? 'open' : ''}`} style={{ '--rc': R.color }} onClick={() => setShow(!show)}>
       {!show ? <p className="center">{t('g.tapRole')} <span className="muted">{t('g.secretly')}</span></p> : (
@@ -74,7 +75,9 @@ function RoleCard({ game, pid }) {
             {sub ? <p>{t(`sub.${sub}.p`)}</p> : <p>{t(`role.${role}.p`)}</p>}
             {sub && <p className="muted">{t('role.civil.p')}</p>}
             <p><b>{t('g.goal')}</b>{colon}{t(`role.${role}.o`)}</p>
-            {allies.length > 0 && <p><b>{role === 'terroriste' ? t('g.allyT') : t('g.allyR')}</b>{colon}{allies.map((id) => playerLabel(game, id)).join(', ')}</p>}
+            {allies.length > 0 && <p><b>{role === 'chercheur' ? t('g.allyR') : t('g.allyT')}</b>{colon}{allies.map((id) => `${playerLabel(game, id)}${role !== 'chercheur' ? ` (${roleName(game.roles[id])})` : ''}`).join(', ')}</p>}
+            {(['terroriste', 'chercheur'].includes(role) || sub === 'jumeau' || (role === 'complice' && ci)) && <p className="muted">{game.settings?.contact ? t('g.knowContact') : t('g.knowBase')}</p>}
+            {ci && ci.toFind > 0 && <p className="muted"><b>{t('g.contactLeft')}</b>{colon}{t('g.contactLeft.d', { n: ci.toFind, k: ci.left })}</p>}
             {twins.length > 0 && <p><b>{t('g.twin')}</b>{colon}{twins.map((id) => playerLabel(game, id)).join(', ')}</p>}
             <div className="howto">
               <div className="howto-title">{t('g.howto')}</div>
@@ -228,7 +231,17 @@ function Actions({ game, pid, act }) {
   if (role === 'civil' && sub && !SUB_ACTIVE[sub]) {
     cards.push(<div key="passive" className="action passive"><div className="action-head"><b>{t(`sub.${sub}`)}</b><span className="badge">{t('s.passive')}</span></div><p className="muted">{t(`sub.${sub}.p`)}</p></div>)
   }
-  if (role === 'fanatique' || role === 'complice' || (role === 'civil' && !sub)) {
+  const ci = game.contact?.[pid]
+  if (ci) {
+    const known = game.allies?.[pid] || []
+    const done = ci.toFind === 0
+    cards.push(<ActionCard key="contact" game={game} title={t('a.contact')} mission={missionText(m.contact, 'contact')}
+      desc={done ? t('a.contact.all') : t(`a.contact.d.${role === 'civil' ? 'jumeau' : role}`, { n: ci.toFind, k: ci.left })}
+      status={done ? t('s.contactAll') : ci.left ? t('s.tries', { k: ci.left }) : t('s.noTries')} available={!done && ci.left > 0}
+      targets={targetsOf(game, pid).filter((id) => !known.includes(id))}
+      onConfirm={(x) => act({ kind: 'contact', target: x })} />)
+  }
+  if ((role === 'fanatique' || role === 'complice' || (role === 'civil' && !sub)) && !(role === 'complice' && ci)) {
     cards.push(<p key="np" className="muted">{t('a.noPower')} {role === 'fanatique' ? t('a.noPowerF') : role === 'complice' ? t('a.noPowerC') : ''}</p>)
   }
   if (Array.isArray(m.leurres)) cards.push(<Decoys key="leurres" list={m.leurres.map((x) => mt0(x, game.settings, r - 1))} round={r} />)

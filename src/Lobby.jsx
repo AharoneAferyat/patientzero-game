@@ -83,8 +83,9 @@ export default function Lobby({ code, game, pid }) {
               <MissionsEditor settings={s} save={save} />
             </Section>
           )}
-          <Section title={t('set.options')} summary={[s.deadBets && t('set.betsShort'), s.survivalBonus && t('set.survShort'), mode !== 'court' && s.decoys && t('set.decoysShort')].filter(Boolean).join(' · ') || '—'}>
+          <Section title={t('set.options')} summary={[s.contact && t('set.contactShort'), s.deadBets && t('set.betsShort'), s.survivalBonus && t('set.survShort'), mode !== 'court' && s.decoys && t('set.decoysShort')].filter(Boolean).join(' · ') || '—'}>
             {mode !== 'court' && <Switch label={t('set.decoys')} hint={t('set.decoys.d')} value={!!s.decoys} onChange={(v) => save({ decoys: v })} />}
+            <Switch label={t('set.contact')} hint={t('set.contact.d')} value={!!s.contact} onChange={(v) => save({ contact: v })} />
             <Switch label={t('set.bets')} hint={t('set.bets.d')} value={!!s.deadBets} onChange={(v) => save({ deadBets: v })} />
             <Switch label={t('set.surv')} hint={t('set.surv.d')} value={!!s.survivalBonus} onChange={(v) => save({ survivalBonus: v })} />
             <GroupInput value={s.group || ''} save={save} />
@@ -98,6 +99,7 @@ export default function Lobby({ code, game, pid }) {
           <div className="tiles">
             <div className="tile"><span>{t('set.roundLen')}</span><b>{s.roundMinutes || 10} min</b><small>{t(`mode.${mode}`)}</small></div>
             <div className="tile"><span>{t('lobby.shotDelay')}</span><b>{delayLabel}</b></div>
+            <div className="tile"><span>{t('set.contact')}</span><b>{s.contact ? t('yes') : t('no')}</b></div>
             <div className="tile"><span>{t('set.bets')}</span><b>{s.deadBets ? t('yes') : t('no')}</b></div>
             <div className="tile"><span>{t('set.surv')}</span><b>{s.survivalBonus ? t('yes') : t('no')}</b></div>
           </div>

@@ -52,6 +52,54 @@ export function gesturePool(settings) {
   return all.length ? all : [...Array(GESTURE_COUNT).keys()].map((g) => ({ g }))
 }
 export const MAX_MISSIONS_PER_POWER = 4
+
+// ---------- Prise de contact (option) ----------
+// Sans l'option, les terroristes, les chercheurs et les jumeaux se connaissent d'office.
+// Avec l'option, chacun doit retrouver ses alliés : il désigne quelqu'un sur son téléphone,
+// si c'est un allié les deux se découvrent (et partagent les alliés qu'ils connaissaient déjà),
+// sinon l'essai est raté. Le Complice fait partie de l'équipe des terroristes.
+export const contactOn = (g) => !!g?.settings?.contact
+export function contactGroup(g, id) {
+  const r = g.roles?.[id]
+  if (r === 'terroriste' || r === 'complice') return 'T'
+  if (r === 'chercheur') return 'R'
+  if (r === 'civil' && g.subs?.[id] === 'jumeau') return 'J'
+  return null
+}
+// Partenaires « à retrouver » (sans l'option, le complice et les terroristes ne se connaissent pas)
+export function partnersOf(g, id) {
+  const gr = contactGroup(g, id)
+  if (!gr) return []
+  return Object.keys(g.players || {}).filter((o) => o !== id && contactGroup(g, o) === gr)
+}
+// Nombre d'erreurs permises : dépend du nombre de joueurs, d'alliés à trouver et de la durée des rounds
+export function contactMaxFails(nPlayers, nPartners, roundMinutes) {
+  if (!nPartners) return 0
+  let f = 1
+  if (nPlayers >= 11) f++              // plus de suspects possibles
+  if (nPartners >= 3) f++              // grosse équipe à reconstituer
+  if ((Number(roundMinutes) || 10) <= 5) f++ // rounds courts : moins de temps pour observer
+  return Math.min(f, 4)
+}
+// Alliés connus d'un joueur
+export function knownAllies(g, id) {
+  const role = g.roles?.[id]
+  if (!role) return []
+  if (contactOn(g)) return Object.keys(g.contact?.known?.[id] || {}).filter((o) => g.players?.[o])
+  if (role === 'terroriste' || role === 'chercheur') return Object.keys(g.players || {}).filter((o) => o !== id && g.roles[o] === role)
+  if (role === 'civil' && g.subs?.[id] === 'jumeau') return Object.keys(g.players || {}).filter((o) => o !== id && g.roles[o] === 'civil' && g.subs?.[o] === 'jumeau')
+  return []
+}
+export const knows = (g, a, b) => a === b || knownAllies(g, a).includes(b)
+export function contactInfo(g, id) {
+  if (!contactOn(g)) return null
+  const partners = partnersOf(g, id)
+  if (!partners.length) return null
+  const known = knownAllies(g, id)
+  const max = g.contact?.max?.[id] || 0
+  const fails = g.contact?.fails?.[id] || 0
+  return { max, fails, left: Math.max(0, max - fails), toFind: partners.filter((o) => !known.includes(o)).length, total: partners.length }
+}
 export const SHOT_DELAYS = [0, 3, 5, 10] // délai possible entre le tir et l'impact (secondes)
 export const DEFAULT_SHOT_DELAY = 5
 
@@ -96,7 +144,7 @@ export function activeDistribution(g) {
 }
 
 // ---------- Missions (stockées en données, traduites à l'affichage) ----------
-export function generateMissions(role, settings, rng = Math.random) {
+export function generateMissions(role, settings, rng = Math.random, sub = null) {
   const mode = modeFor(Number(settings?.roundMinutes) || 10)
   if (mode === 'court') return {}
   const source = gesturePool(settings)
@@ -120,6 +168,7 @@ export function generateMissions(role, settings, rng = Math.random) {
   if (role === 'garde') m.guard = geste()
   if (role === 'temoin') m.witness = geste()
   if (role === 'civil') m.minor = geste() // utilisé si son petit rôle a un pouvoir actif
+  if (settings?.contact && (['terroriste', 'complice', 'chercheur'].includes(role) || sub === 'jumeau')) m.contact = geste()
   const tl = fixed('depistage'); if (tl) m.test = { t: 'test', loc: tl }
   if (settings?.decoys && (role === 'civil' || role === 'fanatique')) m.leurres = [geste(), geste()]
   return m
@@ -138,6 +187,7 @@ export function norm(g) {
   g.used = obj(g.used)
   for (const k of ['bullet', 'antidote', 'test', 'shotRound', 'journalRound', 'vaccine', 'witness', 'minor', 'luck']) g.used[k] = obj(g.used[k])
   g.missionUses = obj(g.missionUses)
+  g.contact = obj(g.contact); for (const k of ['known', 'fails', 'max']) g.contact[k] = obj(g.contact[k])
   g.subs = obj(g.subs); g.fakeSub = obj(g.fakeSub); g.vaccine = obj(g.vaccine); g.guard = obj(g.guard); g.pendingShots = obj(g.pendingShots)
   g.notes = obj(g.notes); g.feed = obj(g.feed); g.cure = obj(g.cure); g.bets = obj(g.bets)
   g.missions = obj(g.missions); g.settings = obj(g.settings)
@@ -221,7 +271,7 @@ export function startGame(g, now, rng = Math.random) {
   g.fakeSub = {}
   for (const id of ids) if (g.roles[id] === 'complice') g.fakeSub[id] = SUBS.filter((x) => x !== 'jumeau')[Math.floor(rng() * (SUBS.length - 1))]
   g.missions = {}
-  for (const id of ids) g.missions[id] = generateMissions(g.roles[id], g.settings, rng)
+  for (const id of ids) g.missions[id] = generateMissions(g.roles[id], g.settings, rng, g.roles[id] === 'civil' ? g.subs[id] : null)
 
   g.status = 'playing'; g.round = 1
   g.roundEndsAt = now + (Number(g.settings.roundMinutes) || 10) * 60000
@@ -229,6 +279,11 @@ export function startGame(g, now, rng = Math.random) {
   g.cure = { streak: 0, impossible: !ids.some((id) => g.roles[id] === 'chercheur') }
   g.infection = {}; g.pending = {}; g.used = {}; g.notes = {}; g.feed = {}; g.bets = {}
   g.vaccine = {}; g.guard = {}; g.pendingShots = {}
+  g.contact = { known: {}, fails: {}, max: {} }
+  if (contactOn(g)) for (const id of ids) {
+    const n = partnersOf(g, id).length
+    if (n) g.contact.max[id] = contactMaxFails(ids.length, n, g.settings.roundMinutes)
+  }
   g.result = null; g.scored = null
   norm(g)
   // Confident : un joueur garanti « pas terroriste »
@@ -384,15 +439,49 @@ export function applyMinor(g, pid, { target, targets, text } = {}, now) {
   return g
 }
 
+// Prise de contact : « je pense que X est mon allié »
+export function applyContact(g, pid, target, now) {
+  norm(g); assertPlaying(g); assertAliveActor(g, pid); assertTarget(g, target, { self: pid })
+  if (!contactOn(g)) fail('err.contactOff')
+  const info = contactInfo(g, pid)
+  if (!info) fail('err.notRole')
+  if (!info.toFind) fail('err.contactAll')
+  if (!info.left) fail('err.contactNoTry')
+  if (knows(g, pid, target)) fail('err.contactKnown')
+  bumpMission(g, pid, 'contact')
+  if (contactGroup(g, target) !== contactGroup(g, pid)) {
+    g.contact.fails[pid] = (g.contact.fails[pid] || 0) + 1
+    addNote(g, pid, now, 'n.contactNo', { target, n: Math.max(0, info.max - g.contact.fails[pid]) }, 'secret')
+    return g
+  }
+  // Réussite : les deux réseaux fusionnent
+  const net = new Set([pid, target, ...knownAllies(g, pid), ...knownAllies(g, target)])
+  const before = {}
+  for (const a of net) before[a] = new Set(knownAllies(g, a))
+  for (const a of net) { g.contact.known[a] = {}; for (const b of net) if (b !== a) g.contact.known[a][b] = true }
+  addNote(g, pid, now, 'n.contactYes', { target, ...shownIdentity(g, target) }, 'secret')
+  addNote(g, target, now, 'n.contactFound', { by: pid, ...shownIdentity(g, pid) }, 'secret')
+  for (const a of net) {
+    for (const b of net) {
+      if (b === a || before[a].has(b)) continue
+      if ((a === pid && b === target) || (a === target && b === pid)) continue
+      addNote(g, a, now, 'n.contactJoin', { target: b, ...shownIdentity(g, b) }, 'secret')
+    }
+  }
+  return g
+}
+
 // ---------- Actions résolues en fin de round ----------
 export function setVirus(g, pid, target, now) {
   norm(g); assertPlaying(g); assertAliveActor(g, pid); assertTarget(g, target, { allowSelf: true })
   if (g.roles[pid] !== 'terroriste') fail('err.notRole')
   if (g.used.virus) fail('err.virusUsed')
-  if (g.pending.virus) fail('err.virusPending', { by: g.pending.virus.by })
+  if (g.pending.virus) { if (knows(g, pid, g.pending.virus.by)) fail('err.virusPending', { by: g.pending.virus.by }); fail('err.virusPendingAnon') }
   g.pending.virus = { by: pid, target }
   for (const id of Object.keys(g.players)) {
-    if (g.roles[id] === 'terroriste') addNote(g, id, now, 'n.virus', { by: pid, target }, 'action')
+    if (g.roles[id] !== 'terroriste') continue
+    if (knows(g, id, pid)) addNote(g, id, now, 'n.virus', { by: pid, target }, 'action')
+    else addNote(g, id, now, 'n.virusAnon', { target }, 'action')
   }
   return g
 }
@@ -411,11 +500,13 @@ export function setResearch(g, pid, target, now) {
   norm(g); assertPlaying(g); assertAliveActor(g, pid); assertTarget(g, target, { self: pid })
   if (g.roles[pid] !== 'chercheur') fail('err.notRole')
   if (g.cure.impossible) fail('err.cureImpossible')
-  if (g.pending.research) fail('err.researchDone', { by: g.pending.research.by })
+  if (g.pending.research) { if (knows(g, pid, g.pending.research.by)) fail('err.researchDone', { by: g.pending.research.by }); fail('err.researchDoneAnon') }
   g.pending.research = { by: pid, target }
   addNote(g, target, now, 'n.researchWithYou', { by: pid }, 'secret')
   for (const id of Object.keys(g.players)) {
-    if (g.roles[id] === 'chercheur') addNote(g, id, now, 'n.researchDone', { by: pid, target }, 'action')
+    if (g.roles[id] !== 'chercheur') continue
+    if (knows(g, id, pid)) addNote(g, id, now, 'n.researchDone', { by: pid, target }, 'action')
+    else addNote(g, id, now, 'n.researchDoneAnon', { target }, 'action')
   }
   return g
 }

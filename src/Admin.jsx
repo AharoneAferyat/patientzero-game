@@ -105,6 +105,7 @@ function DemoSetup({ onCreated }) {
   const [minutes, setMinutes] = useState(10)
   const [decoys, setDecoys] = useState(true)
   const [deadBets, setDeadBets] = useState(true)
+  const [contact, setContact] = useState(true)
   const [shotDelay, setShotDelay] = useState(5)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(null)
@@ -126,13 +127,14 @@ function DemoSetup({ onCreated }) {
         <div className="field-label">{t('lobby.shotDelay')}</div>
         <Segmented value={shotDelay} onChange={setShotDelay} options={[0, 3, 5, 10].map((d) => [d, d === 0 ? t('lobby.instant') : `${d} s`])} />
       </Section>
-      <Section title={t('set.options')} summary={[decoys && t('set.decoysShort'), deadBets && t('set.betsShort')].filter(Boolean).join(' · ') || '—'}>
+      <Section title={t('set.options')} summary={[contact && t('set.contactShort'), decoys && t('set.decoysShort'), deadBets && t('set.betsShort')].filter(Boolean).join(' · ') || '—'}>
         <Switch label={t('set.decoys')} hint={t('set.decoys.d')} value={decoys} onChange={setDecoys} />
+        <Switch label={t('set.contact')} hint={t('set.contact.d')} value={contact} onChange={setContact} />
         <Switch label={t('set.bets')} hint={t('set.bets.d')} value={deadBets} onChange={setDeadBets} />
       </Section>
       <button className="primary red big" disabled={busy} onClick={async () => {
         setBusy(true); setErr(null)
-        try { const r = await api('adminDemoCreate', { n, minutes, decoys, deadBets, shotDelay }, A); onCreated(r.code) } catch (e) { setErr(e.key || 'Erreur') } finally { setBusy(false) }
+        try { const r = await api('adminDemoCreate', { n, minutes, decoys, deadBets, shotDelay, contact }, A); onCreated(r.code) } catch (e) { setErr(e.key || 'Erreur') } finally { setBusy(false) }
       }}>{t('demo.launch')}</button>
       {err && <p className="error">{err}</p>}
     </div>
