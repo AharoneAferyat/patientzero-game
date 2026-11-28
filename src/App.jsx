@@ -99,8 +99,14 @@ function AccountScreen({ onLogged }) {
         <div className="foot-links"><SupportLink type="pin" presetName={name} labelKey="acc.forgot" /></div>
       </form>
       {error && <p className="error">{error}</p>}
+      <AdminLink />
     </div>
   )
+}
+
+// Lien discret vers l'espace admin
+function AdminLink() {
+  return <div className="foot-links"><button type="button" className="link faint" onClick={() => { window.location.href = '?admin' }}>Admin</button></div>
 }
 
 function Home({ account, onLogout }) {
@@ -134,6 +140,7 @@ function Home({ account, onLogout }) {
       {error && <p className="error">{error}</p>}
       <Leaderboard global highlight={account.id} />
       <div className="foot-links"><SupportLink type="contact" presetName={me?.name || account.name} /></div>
+      <AdminLink />
     </div>
   )
 }

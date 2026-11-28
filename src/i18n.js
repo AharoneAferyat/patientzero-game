@@ -29,7 +29,7 @@ const fr = {
 
   // Salon
   'lobby.code': 'Code de la partie', 'lobby.scan': 'Scanne pour rejoindre', 'lobby.players': 'Joueurs ({n})',
-  'lobby.minWarn': 'Minimum conseillé : {n} joueurs.', 'lobby.you': '(toi)', 'lobby.host': 'hôte',
+  'lobby.minWarn': 'Il faut entre 6 et 16 joueurs pour lancer (actuellement {n}).', 'lobby.you': '(toi)', 'lobby.host': 'hôte',
   'lobby.roles': 'Rôles en jeu', 'lobby.rolesAuto': '(auto)', 'lobby.rolesCustom': '(personnalisés)',
   'lobby.total': 'Total : {a} / {b} joueurs', 'lobby.settings': 'Réglages',
   'lobby.duration': "Durée d'un round : {n} min — mode {mode}", 'lobby.decoys': 'Leurres : les civils et le fanatique ont aussi de fausses missions',
@@ -161,7 +161,7 @@ const en = {
   'setup.title': 'Firebase is not configured yet', 'setup.text': 'Open src/firebaseConfig.js and paste your Firebase project configuration (see LISEZMOI.md).',
 
   'lobby.code': 'Game code', 'lobby.scan': 'Scan to join', 'lobby.players': 'Players ({n})',
-  'lobby.minWarn': 'Recommended minimum: {n} players.', 'lobby.you': '(you)', 'lobby.host': 'host',
+  'lobby.minWarn': 'You need 6 to 16 players to start (currently {n}).', 'lobby.you': '(you)', 'lobby.host': 'host',
   'lobby.roles': 'Roles in play', 'lobby.rolesAuto': '(auto)', 'lobby.rolesCustom': '(custom)',
   'lobby.total': 'Total: {a} / {b} players', 'lobby.settings': 'Settings',
   'lobby.duration': 'Round length: {n} min — {mode} mode', 'lobby.decoys': 'Decoys: civilians and the fanatic get fake missions too',
@@ -374,7 +374,7 @@ Object.assign(DICT.en, {
 // ⚠️ À METTRE À JOUR à chaque changement de règle (les chiffres {max} et {fr} viennent du moteur).
 Object.assign(DICT.fr, {
   'rules.title': 'Règles de Patient Zéro',
-  'rules.intro': 'Jeu à rôles cachés. On discute à voix haute, le site gère les actions secrètes. Pas de vote : on meurt seulement par balle ou par le virus.',
+  'rules.intro': 'Jeu à rôles cachés pour 6 à 16 joueurs. On discute à voix haute, le site gère les actions secrètes. Pas de vote : on meurt seulement par balle ou par le virus.',
   'rules.h.flow': 'Déroulement',
   'rules.flow.1': 'Chacun reçoit un numéro (public) et un rôle (secret). Les numéros forment un cercle virtuel : tes voisins sont les numéros juste avant et juste après le tien, pas les gens à côté de toi.',
   'rules.flow.6': 'Dans la pièce, tout le monde bouge librement : on se déplace, on discute en petits groupes, on fait ses missions discrètement.',
@@ -404,7 +404,7 @@ Object.assign(DICT.fr, {
 })
 Object.assign(DICT.en, {
   'rules.title': 'Patient Zero rules',
-  'rules.intro': 'A hidden role game. Talk out loud; the website handles secret actions. No voting: you only die from a bullet or the virus.',
+  'rules.intro': 'A hidden role game for 6 to 16 players. Talk out loud; the website handles secret actions. No voting: you only die from a bullet or the virus.',
   'rules.h.flow': 'How it works',
   'rules.flow.1': 'Everyone gets a number (public) and a role (secret). Numbers form a virtual circle: your neighbours are the numbers just before and after yours, not the people standing next to you.',
   'rules.flow.6': 'In the room, everyone moves around freely: walk around, talk in small groups, do your missions discreetly.',
@@ -439,7 +439,7 @@ Object.assign(DICT.en, { 'f.type.death': 'Death', 'f.type.info': 'Info', 'f.type
 // ---------- Vidéo d'explication (scènes) ----------
 // ⚠️ À METTRE À JOUR si une règle change. Une ligne qui commence par "• " devient une puce.
 Object.assign(DICT.fr, {
-  'ex.e1.t': 'Le principe', 'ex.e1.d': 'Des terroristes cachés parmi vous veulent contaminer tout le monde. Les civils doivent les démasquer ou fabriquer un remède.\n• Pas de vote : on meurt seulement par balle ou par le virus.',
+  'ex.e1.t': 'Le principe', 'ex.e1.d': 'Des terroristes cachés parmi vous veulent contaminer tout le monde. Les civils doivent les démasquer ou fabriquer un remède.\n• De 6 à 16 joueurs, les rôles s’adaptent au nombre.\n• Pas de vote : on meurt seulement par balle ou par le virus.',
   'ex.e2.t': 'Un numéro, un cercle virtuel', 'ex.e2.d': 'Chaque joueur reçoit un numéro. Tes « voisins » sont les numéros juste avant et juste après le tien (le dernier touche le n°1).\n• Ce n’est pas ta place dans la pièce : tout le monde bouge librement.',
   'ex.e3.t': 'Un rôle secret', 'ex.e3.d': 'Regarde ton rôle en cachette sur ton téléphone. Personne ne doit le voir.\n• Les terroristes se connaissent entre eux, les chercheurs aussi.',
   'ex.e4.t': 'Des rounds chronométrés', 'ex.e4.d': 'Pendant le minuteur : on circule, on discute, on accuse, on agit en secret.\n• Tirs et enquêtes : effet immédiat.\n• Virus, antidote, recherche : appliqués à la fin du round.',
@@ -459,7 +459,7 @@ Object.assign(DICT.fr, {
   'ex.e18.t': 'À vous de jouer', 'ex.e18.d': 'On parle à voix haute, on agit en secret. Bluffe, accuse, survis.',
 })
 Object.assign(DICT.en, {
-  'ex.e1.t': 'The idea', 'ex.e1.d': 'Hidden terrorists among you want to infect everyone. Civilians must unmask them or make a cure.\n• No voting: you only die from a bullet or the virus.',
+  'ex.e1.t': 'The idea', 'ex.e1.d': 'Hidden terrorists among you want to infect everyone. Civilians must unmask them or make a cure.\n• 6 to 16 players, roles adapt to the number.\n• No voting: you only die from a bullet or the virus.',
   'ex.e2.t': 'A number, a virtual circle', 'ex.e2.d': 'Each player gets a number. Your “neighbours” are the numbers just before and after yours (the last one touches #1).\n• It is not your spot in the room: everyone moves around freely.',
   'ex.e3.t': 'A secret role', 'ex.e3.d': 'Check your role secretly on your phone. Nobody should see it.\n• Terrorists know each other, and so do researchers.',
   'ex.e4.t': 'Timed rounds', 'ex.e4.d': 'While the timer runs: walk around, talk, accuse, act in secret.\n• Shots and investigations: immediate.\n• Virus, antidote, research: applied at the end of the round.',
@@ -506,7 +506,7 @@ Object.assign(DICT.fr, {
   'err.badPin': 'Code PIN incorrect ({left} essai(s) restant(s) avant blocage).',
   'err.locked': 'Trop d’essais ratés : réessaie dans {min} min (ou demande à l’admin).',
   'err.notInGame': 'Tu ne fais pas partie de cette partie.', 'err.notHost': 'Seul l’hôte peut faire ça.',
-  'err.needLogin': 'Reconnecte-toi.', 'err.notAdmin': 'Réservé à l’admin.', 'err.full': 'La partie est complète.',
+  'err.needLogin': 'Reconnecte-toi.', 'err.notAdmin': 'Réservé à l’admin.', 'err.full': 'La partie est complète ({n} joueurs maximum).',
   'err.hostCantLeave': 'L’hôte ne peut pas quitter son salon.', 'err.notEnded': 'La partie n’est pas terminée.',
   'err.network': 'Pas de connexion. Vérifie ton réseau et réessaie.', 'err.server': 'Le serveur ne répond pas. Réessaie dans un instant.',
   'adm.short': 'Le code admin doit faire au moins 6 caractères.', 'adm.exists': 'Un code admin existe déjà.', 'adm.bad': 'Code admin incorrect.',
@@ -515,7 +515,7 @@ Object.assign(DICT.en, {
   'err.badPin': 'Wrong PIN ({left} attempt(s) left before lock).',
   'err.locked': 'Too many failed attempts: try again in {min} min (or ask the admin).',
   'err.notInGame': 'You are not part of this game.', 'err.notHost': 'Only the host can do that.',
-  'err.needLogin': 'Please sign in again.', 'err.notAdmin': 'Admin only.', 'err.full': 'The game is full.',
+  'err.needLogin': 'Please sign in again.', 'err.notAdmin': 'Admin only.', 'err.full': 'The game is full ({n} players max).',
   'err.hostCantLeave': 'The host cannot leave their own lobby.', 'err.notEnded': 'The game is not over.',
   'err.network': 'No connection. Check your network and try again.', 'err.server': 'The server is not responding. Try again shortly.',
   'adm.short': 'The admin code must be at least 6 characters.', 'adm.exists': 'An admin code already exists.', 'adm.bad': 'Wrong admin code.',

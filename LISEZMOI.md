@@ -58,9 +58,10 @@ Si tu vois « Le serveur ne répond pas », vérifie l'étape 2b (la variable do
 - Les comptes créés avant la v7 continuent de marcher : ils passent au nouveau chiffrement à la prochaine connexion.
 
 ## Page admin
-- Adresse : **patientzero-game.netlify.app/?admin** (aucun lien n'y mène, garde-la pour toi).
+- Accès : petit lien **« Admin »** tout en bas de l'accueil (ou **patientzero-game.netlify.app/?admin**). Bouton **« ← Retour au site »** pour revenir.
 - À la première visite, tu choisis le **code admin** (6 caractères minimum).
 - **Demandes** : tu réponds dans la discussion, génères un nouveau code PIN, l'envoies dans la discussion ou par SMS, marques la demande résolue, puis la supprimes (ça efface aussi le numéro).
+- **Démo** : crée une partie avec de faux joueurs (6 à 16), affiche tous les rôles, l'écran de n'importe quel joueur, et permet de jouer à sa place. Elle ne compte pas dans le classement.
 - **Comptes** : nouveau code, points remis à zéro, suppression.
 - **Parties** : liste, écran public, suppression des parties terminées.
 - **Réglages** : changer le code admin.

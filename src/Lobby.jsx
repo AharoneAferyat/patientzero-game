@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from './firebase'
-import { ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, modeFor, RECOMMENDED_MIN, MIN_PLAYERS } from './engine'
+import { ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, modeFor, MIN_PLAYERS, MAX_PLAYERS } from './engine'
 import { useI18n } from './i18n'
 import { QR } from './ui'
 import { go } from './App'
@@ -52,7 +52,7 @@ export default function Lobby({ code, game, pid }) {
 
       <div className="panel">
         <h3>{t('lobby.players', { n })}</h3>
-        {n < RECOMMENDED_MIN && <p className="warn">{t('lobby.minWarn', { n: RECOMMENDED_MIN })}</p>}
+        {(n < MIN_PLAYERS || n > MAX_PLAYERS) && <p className="warn">{t('lobby.minWarn', { n })}</p>}
         <ul className="players">
           {players.map(([id, p]) => (
             <li key={id}>
@@ -100,7 +100,7 @@ export default function Lobby({ code, game, pid }) {
 
       {isHost ? (
         <>
-          <button className="primary red big" disabled={n < MIN_PLAYERS || !!distErr} onClick={start}>{t('btn.start')}</button>
+          <button className="primary red big" disabled={n < MIN_PLAYERS || n > MAX_PLAYERS || !!distErr} onClick={start}>{t('btn.start')}</button>
           {error && <p className="error">{error}</p>}
         </>
       ) : <p className="muted center">{t('lobby.wait')}</p>}

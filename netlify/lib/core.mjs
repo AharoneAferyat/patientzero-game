@@ -55,7 +55,7 @@ export function publicView(g) {
     code: g.code, hostId: g.hostId, status: g.status, createdAt: g.createdAt || 0, v: g.v || 0,
     settings: g.settings || {}, players, deadRoles,
     round: g.round ?? null, roundEndsAt: g.roundEndsAt ?? null, pausedRemaining: g.pausedRemaining ?? null,
-    feed: g.feed || {}, cure: g.cure || {}, scored: g.scored || null,
+    feed: g.feed || {}, cure: g.cure || {}, scored: g.scored || null, demo: !!g.demo,
   }
   if (g.status === 'ended' && g.result) pub.result = { ...g.result, roles: g.roles || {}, antibody: g.antibody || null }
   return clean(pub)
@@ -115,7 +115,7 @@ export function makeApi(ctx) {
     if (missing || !val?.state) fail('err.noGame', {}, 404)
     if (!res.committed) fail('err.generic')
     const g = val.state
-    if (g.status === 'ended' && !g.scored) await scoreGame(code)
+    if (g.status === 'ended' && !g.scored && !g.demo) await scoreGame(code)
     return g
   }
 
@@ -181,6 +181,47 @@ export function makeApi(ctx) {
     return n
   }
   async function tokenFor(uid, claims) { return ctx.auth.createCustomToken(uid, claims) }
+
+  // Action d'un joueur (utilisée par les vrais joueurs et par la démo admin)
+  function doAct(g, uid, { kind, target, bet }) {
+    memberOf(g, uid)
+    const t = now()
+    switch (kind) {
+      case 'shot': return E.applyShot(g, uid, target, t)
+      case 'journal': return E.applyJournal(g, uid, target, t)
+      case 'test': return E.applyTest(g, uid, t)
+      case 'virus': return E.setVirus(g, uid, target, t)
+      case 'antidote': return E.setAntidote(g, uid, target, t)
+      case 'research': return E.setResearch(g, uid, target, t)
+      case 'bet': {
+        const b = bet || {}
+        const terrorists = {}
+        for (const k of Object.keys(b.terrorists || {})) if (g.players[k] && b.terrorists[k]) terrorists[k] = true
+        return E.setBet(g, uid, { camp: b.camp, terrorists, antibody: g.players[b.antibody] ? b.antibody : null }, t)
+      }
+      default: fail('err.generic')
+    }
+  }
+  const rng = () => crypto.randomInt(1e9) / 1e9
+  // Contrôles de l'hôte (pause, fin de round…)
+  function doHost(g, op) {
+    const t = now()
+    if (op === 'pause') return E.pauseGame(g, t)
+    if (op === 'resume') return E.resumeGame(g, t)
+    if (op === 'endRound') return E.resolveRound(g, t, { force: true })
+    if (op === 'stop') return E.stopGame(g, t)
+    if (op === 'reset') { if (g.status !== 'ended') fail('err.notEnded'); const ng = E.resetToLobby(g); ng.v = g.v; if (g.demo) ng.demo = true; return ng }
+    if (op === 'restart' && g.demo) { const ng = E.resetToLobby(g); ng.v = g.v; ng.demo = true; return E.startGame(ng, t, rng) }
+    fail('err.generic')
+  }
+  async function newCode() {
+    for (let i = 0; i < 15; i++) {
+      const c = Array.from({ length: 4 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join('')
+      if (!(await read(`games/${c}/pub/code`))) return c
+    }
+    fail('err.generic')
+  }
+  const DEMO_NAMES = ['Alex', 'Sam', 'Lina', 'Max', 'Sofia', 'Yanis', 'Chloé', 'Noah', 'Inès', 'Hugo', 'Léa', 'Adam', 'Jade', 'Nathan', 'Zoé', 'Rayan', 'Emma', 'Malo', 'Nina', 'Tom']
 
   const actions = {
     async login({ name, pin }) {
@@ -248,7 +289,7 @@ export function makeApi(ctx) {
         g.players = g.players || {}
         if (g.players[uid]) return g
         if (g.status !== 'lobby') fail('err.alreadyStarted')
-        if (Object.keys(g.players).length >= 30) fail('err.full')
+        if (Object.keys(g.players).length >= E.MAX_PLAYERS) fail('err.full', { n: E.MAX_PLAYERS })
         g.players[uid] = { name, accountId: uid, joinedAt: now() }
         return g
       })
@@ -307,25 +348,7 @@ export function makeApi(ctx) {
 
     async act({ code, kind, target, bet }, uid) {
       needUser(uid)
-      await mutate(code, (g) => {
-        memberOf(g, uid)
-        const t = now()
-        switch (kind) {
-          case 'shot': return E.applyShot(g, uid, target, t)
-          case 'journal': return E.applyJournal(g, uid, target, t)
-          case 'test': return E.applyTest(g, uid, t)
-          case 'virus': return E.setVirus(g, uid, target, t)
-          case 'antidote': return E.setAntidote(g, uid, target, t)
-          case 'research': return E.setResearch(g, uid, target, t)
-          case 'bet': {
-            const b = bet || {}
-            const terrorists = {}
-            for (const k of Object.keys(b.terrorists || {})) if (g.players[k] && b.terrorists[k]) terrorists[k] = true
-            return E.setBet(g, uid, { camp: b.camp, terrorists, antibody: g.players[b.antibody] ? b.antibody : null }, t)
-          }
-          default: fail('err.generic')
-        }
-      })
+      await mutate(code, (g) => { if (g.demo) fail('err.notInGame', {}, 403); return doAct(g, uid, { kind, target, bet }) })
       return {}
     },
 
@@ -337,16 +360,7 @@ export function makeApi(ctx) {
 
     async host({ code, op }, uid) {
       needUser(uid)
-      await mutate(code, (g) => {
-        hostOf(g, uid)
-        const t = now()
-        if (op === 'pause') return E.pauseGame(g, t)
-        if (op === 'resume') return E.resumeGame(g, t)
-        if (op === 'endRound') return E.resolveRound(g, t, { force: true })
-        if (op === 'stop') return E.stopGame(g, t)
-        if (op === 'reset') { if (g.status !== 'ended') fail('err.notEnded'); const ng = E.resetToLobby(g); ng.v = g.v; return ng }
-        fail('err.generic')
-      })
+      await mutate(code, (g) => { hostOf(g, uid); return doHost(g, op) })
       return {}
     },
 
@@ -442,12 +456,46 @@ export function makeApi(ctx) {
       if (op === 'delete') { await db.ref(`accounts/${id}`).remove(); await db.ref(`accountsSecret/${id}`).remove(); return {} }
       fail('err.generic')
     },
+    // ----- Partie de démonstration (admin) -----
+    async adminDemoCreate({ n, minutes, decoys, deadBets, survivalBonus }, uid, claims) {
+      needAdmin(claims)
+      const count = Math.max(E.MIN_PLAYERS, Math.min(E.MAX_PLAYERS, Math.round(Number(n) || 8)))
+      const code = await newCode()
+      const t = now()
+      const players = {}
+      for (let i = 1; i <= count; i++) players[`demo-${i}`] = { name: DEMO_NAMES[i - 1] || `Joueur ${i}`, accountId: `demo-${i}`, joinedAt: t + i }
+      const g = {
+        code, hostId: 'admin', createdAt: t, status: 'lobby', demo: true, v: 1, players,
+        settings: { roundMinutes: Math.max(3, Math.min(30, Math.round(Number(minutes) || 10))), decoys: !!decoys, survivalBonus: !!survivalBonus, deadBets: deadBets !== false, locations: ['la fenêtre', 'le canapé', 'la porte', 'la table'], group: '' },
+      }
+      E.startGame(g, t, rng)
+      g.demo = true
+      await db.ref(`games/${code}`).set(clean({ state: g, pub: publicView(g), priv: privateViews(g) }))
+      return { code }
+    },
+    async adminDemoView({ code }, uid, claims) {
+      needAdmin(claims)
+      const cur = await read(`games/${code}`)
+      if (!cur?.state?.demo) fail('err.noGame', {}, 404)
+      const g = cur.state
+      return { pub: cur.pub, priv: cur.priv || {}, secret: { roles: g.roles || {}, antibody: g.antibody || null, infection: g.infection || {}, pending: g.pending || {}, used: g.used || {} } }
+    },
+    async adminDemo({ code, as, sub, op, kind, target, bet }, uid, claims) {
+      needAdmin(claims)
+      await mutate(code, (g) => {
+        if (!g.demo) fail('err.notInGame', {}, 403)
+        if (sub === 'host') return doHost(g, op)
+        return doAct(g, String(as || ''), { kind, target, bet })
+      })
+      return {}
+    },
+
     async adminGames(_, uid, claims) {
       needAdmin(claims)
       const all = (await read('games')) || {}
       const list = Object.entries(all).map(([code, x]) => {
         const p = x.pub || {}
-        return { code, status: p.status, createdAt: p.createdAt || 0, round: p.round || null, players: Object.values(p.players || {}).map((q) => q.name) }
+        return { code, demo: !!x.state?.demo, status: p.status, createdAt: p.createdAt || 0, round: p.round || null, players: Object.values(p.players || {}).map((q) => q.name) }
       })
       return { games: list }
     },

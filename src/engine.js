@@ -14,7 +14,8 @@ export const ROLES = {
   fanatique: { camp: 'neutre', color: '#c58fd1' },
 }
 export const ROLE_ORDER = ['terroriste', 'enqueteur', 'journaliste', 'chercheur', 'fanatique', 'civil']
-export const MIN_PLAYERS = 3
+export const MIN_PLAYERS = 6
+export const MAX_PLAYERS = 16
 export const RECOMMENDED_MIN = 6
 export const GESTURE_COUNT = 16
 // Chiffres clés des règles (utilisés aussi par les règles et la vidéo d'explication)
@@ -128,6 +129,7 @@ export function startGame(g, now, rng = Math.random) {
   const ids = Object.keys(g.players)
   const n = ids.length
   if (n < MIN_PLAYERS) fail('err.minPlayers', { n: MIN_PLAYERS })
+  if (n > MAX_PLAYERS) fail('err.full', { n: MAX_PLAYERS })
   const { dist } = activeDistribution(g)
   const e = validateDistribution(dist, n); if (e) fail(e.key, e.params)
 

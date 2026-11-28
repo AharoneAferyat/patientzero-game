@@ -5,9 +5,12 @@
 // ============================================================
 import { useState, useEffect, useCallback } from 'react'
 import { signInWithCustomToken, signOut, onAuthStateChanged } from 'firebase/auth'
-import { adminAuth, adminDb, api, useValue } from './firebase'
+import { adminAuth, adminDb, api, useValue, composeGame } from './firebase'
 import { ChatThread } from './Support'
 import { ConfirmButton } from './ui'
+import { ROLES, ROLE_ORDER, byNumber, defaultDistribution, MIN_PLAYERS, MAX_PLAYERS } from './engine'
+import Game from './Game'
+import End from './End'
 import { useI18n } from './i18n'
 import { Brand } from './App'
 
@@ -44,6 +47,7 @@ function AdminGate() {
   }
   return (
     <div className="center-box">
+      <BackToSite />
       <Brand small />
       <form className="panel" onSubmit={submit}>
         <h3>Espace admin</h3>
@@ -68,16 +72,135 @@ function AdminPanel({ onLogout }) {
   const [tab, setTab] = useState('tickets')
   const { value: support } = useValue('support', adminDb)
   const unread = Object.values(support || {}).filter((x) => x.unreadAdmin).length
-  const tabs = [['tickets', `Demandes${unread ? ` (${unread})` : ''}`], ['accounts', 'Comptes'], ['games', 'Parties'], ['settings', 'Réglages']]
+  const tabs = [['tickets', `Demandes${unread ? ` (${unread})` : ''}`], ['demo', 'Démo'], ['accounts', 'Comptes'], ['games', 'Parties'], ['settings', 'Réglages']]
   return (
     <div className="page admin">
+      <BackToSite />
       <Brand small />
       <div className="tabs">{tabs.map(([k, l]) => <button key={k} className={tab === k ? 'sel' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
       {tab === 'tickets' && <Tickets support={support} />}
+      {tab === 'demo' && <Demo />}
       {tab === 'accounts' && <Accounts />}
       {tab === 'games' && <Games />}
       {tab === 'settings' && <Settings onLogout={onLogout} />}
     </div>
+  )
+}
+
+function BackToSite() {
+  return <button className="ghost back-site" onClick={() => { window.location.href = window.location.pathname }}>← Retour au site</button>
+}
+
+// ---------- Partie de démonstration ----------
+const DEMO_KEY = 'pz_demo_code'
+function Demo() {
+  const [code, setCode] = useState(() => { try { return sessionStorage.getItem(DEMO_KEY) } catch { return null } })
+  const keep = (c) => { try { c ? sessionStorage.setItem(DEMO_KEY, c) : sessionStorage.removeItem(DEMO_KEY) } catch { /* rien */ } setCode(c) }
+  return code ? <DemoRun code={code} onNew={() => keep(null)} /> : <DemoSetup onCreated={keep} />
+}
+
+function DemoSetup({ onCreated }) {
+  const { t } = useI18n()
+  const [n, setN] = useState(8)
+  const [minutes, setMinutes] = useState(10)
+  const [decoys, setDecoys] = useState(true)
+  const [deadBets, setDeadBets] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(null)
+  const dist = defaultDistribution(n)
+  return (
+    <div className="panel">
+      <h3>Partie de démonstration</h3>
+      <p className="muted">Crée une partie avec de faux joueurs pour montrer comment ça se passe. Tu peux voir l’écran de chaque joueur et jouer à sa place. Elle ne compte pas dans le classement.</p>
+      <label>Nombre de joueurs : <b>{n}</b></label>
+      <input type="range" min={MIN_PLAYERS} max={MAX_PLAYERS} value={n} onChange={(e) => setN(Number(e.target.value))} />
+      <div className="dist-preview">{ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <span key={r}><span className="swatch" style={{ background: ROLES[r].color }} />{dist[r]} × {t(`role.${r}`)}</span>)}</div>
+      <label>Durée d’un round : <b>{minutes} min</b></label>
+      <input type="range" min={3} max={30} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />
+      <label className="toggle"><input type="checkbox" checked={decoys} onChange={(e) => setDecoys(e.target.checked)} /> Leurres</label>
+      <label className="toggle"><input type="checkbox" checked={deadBets} onChange={(e) => setDeadBets(e.target.checked)} /> Paris des morts</label>
+      <button className="primary red" disabled={busy} onClick={async () => {
+        setBusy(true); setErr(null)
+        try { const r = await api('adminDemoCreate', { n, minutes, decoys, deadBets }, A); onCreated(r.code) } catch (e) { setErr(e.key || 'Erreur') } finally { setBusy(false) }
+      }}>Lancer une partie démo</button>
+      {err && <p className="error">{err}</p>}
+    </div>
+  )
+}
+
+function DemoRun({ code, onNew }) {
+  const { t } = useI18n()
+  const [data, setData] = useState(null)
+  const [as, setAs] = useState(null)
+  const [msg, setMsg] = useState(null)
+  const load = useCallback(() => api('adminDemoView', { code }, A).then(setData).catch(() => setData({ gone: true })), [code])
+  useEffect(() => { load(); const iv = setInterval(load, 1500); return () => clearInterval(iv) }, [load])
+  if (!data) return <div className="panel"><p className="muted">Chargement…</p></div>
+  if (data.gone) return <div className="panel"><p>Cette démo n’existe plus.</p><button onClick={onNew}>Nouvelle démo</button></div>
+  const { pub, priv, secret } = data
+  const ids = byNumber({ players: pub.players })
+  const viewer = as && pub.players[as] ? as : ids[0]
+  const game = composeGame(pub, priv?.[viewer], viewer)
+  const host = async (op) => { setMsg(null); try { await api('adminDemo', { code, sub: 'host', op }, A); load() } catch (e) { setMsg(e.key) } }
+  const actFn = async (action, body) => { await api('adminDemo', { code, as: viewer, sub: action, ...body }, A); load() }
+  const inf = (id) => secret.infection?.[id] != null && secret.infection[id] <= pub.round
+  const label = (id) => `n°${pub.players[id].number} ${pub.players[id].name}`
+  return (
+    <>
+      <div className="panel">
+        <h3>Démo {code} · {pub.status === 'ended' ? 'terminée' : `round ${pub.round}`}</h3>
+        <div className="row wrap">
+          {pub.status === 'playing' && (pub.pausedRemaining != null
+            ? <button onClick={() => host('resume')}>Reprendre</button>
+            : <button onClick={() => host('pause')}>Pause</button>)}
+          {pub.status === 'playing' && <button onClick={() => host('endRound')}>Finir le round</button>}
+          {pub.status === 'playing' && <ConfirmButton onConfirm={() => host('stop')}>Arrêter</ConfirmButton>}
+          <button onClick={() => host('restart')}>Rejouer (mêmes réglages, nouveaux rôles)</button>
+          <a className="btn-a" href={`?g=${code}&ecran=1`} target="_blank" rel="noreferrer">Écran public</a>
+          <button className="ghost" onClick={onNew}>Nouvelle démo</button>
+        </div>
+        {msg && <p className="error">{msg}</p>}
+      </div>
+
+      <div className="panel">
+        <h3>Vue d’ensemble (visible seulement ici)</h3>
+        <table className="results god">
+          <thead><tr><th>n°</th><th>Joueur</th><th>Rôle</th><th>État</th></tr></thead>
+          <tbody>{ids.map((id) => {
+            const p = pub.players[id]; const role = secret.roles[id]
+            return (
+              <tr key={id} className={id === viewer ? 'me' : ''}>
+                <td>{p.number}</td><td>{p.name}</td>
+                <td><span className="swatch" style={{ background: ROLES[role]?.color }} />{t(`role.${role}`)}{id === secret.antibody ? <span className="tag">anticorps</span> : null}</td>
+                <td>{p.alive ? 'Vivant' : `Mort R${p.deathRound}`} {p.alive && inf(id) ? <span className="inf">· infecté</span> : null}</td>
+              </tr>
+            )
+          })}</tbody>
+        </table>
+        <p className="muted small">
+          Remède : {pub.cure?.impossible ? 'impossible' : `étape ${pub.cure?.streak || 0}/2`}
+          {secret.pending?.virus ? ` · Virus programmé sur ${label(secret.pending.virus.target)}` : ''}
+          {secret.pending?.research ? ` · Recherche sur ${label(secret.pending.research.target)}` : ''}
+        </p>
+      </div>
+
+      <div className="panel">
+        <h3>Voir l’écran de…</h3>
+        <div className="demo-grid">
+          {ids.map((id) => (
+            <button key={id} className={`${id === viewer ? 'sel' : ''} ${pub.players[id].alive ? '' : 'dead'}`} onClick={() => setAs(id)}>
+              <span className="swatch" style={{ background: ROLES[secret.roles[id]]?.color }} />{label(id)}
+            </button>
+          ))}
+        </div>
+        <div className="demo-frame">
+          <span className="kicker">Téléphone de {pub.players[viewer]?.name}</span>
+          {game && (game.status === 'ended'
+            ? <End code={code} game={game} pid={viewer} publicView />
+            : <Game key={viewer} code={code} game={game} pid={viewer} actFn={actFn} />)}
+        </div>
+      </div>
+    </>
   )
 }
 
@@ -211,7 +334,7 @@ function Games() {
       <ul className="admin-list static">
         {list.map((g) => (
           <li key={g.code}>
-            <div className="al-top"><b className="mono">{g.code}</b><span className="tag">{STATUS[g.status] || g.status}</span><span className="muted small al-date">{fmt(g.createdAt)}</span></div>
+            <div className="al-top"><b className="mono">{g.code}</b><span className="tag">{STATUS[g.status] || g.status}</span>{g.demo && <span className="tag">démo</span>}<span className="muted small al-date">{fmt(g.createdAt)}</span></div>
             <div className="muted small">{g.players.join(', ') || '—'}{g.status === 'playing' ? ` · round ${g.round}` : ''}</div>
             <div className="row wrap">
               <a className="btn-a" href={`?g=${g.code}&ecran=1`} target="_blank" rel="noreferrer">Écran public</a>

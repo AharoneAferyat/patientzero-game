@@ -320,3 +320,13 @@ a.btn-a { display: inline-block; border: 1px solid var(--line2); padding: 7px 12
 a.btn-a:hover { border-color: var(--text); }
 .tiny-btn { padding: 6px 10px; font-size: .82rem; }
 .admin .row > button { flex: 0 1 auto; }
+button.link.faint { color: #5f5c56; font-size: .75rem; }
+.back-site { align-self: flex-start; }
+.demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; margin: 10px 0; }
+.demo-grid button { text-align: left; display: flex; align-items: center; gap: 6px; padding: 8px; font-size: .88rem; }
+.demo-grid button.dead { opacity: .5; text-decoration: line-through; }
+.god td .inf { color: var(--accent); font-family: var(--mono); font-size: .78rem; }
+.demo-frame { border: 2px dashed var(--line2); padding: 10px; background: var(--bg); }
+.demo-frame > .kicker { display: block; margin-bottom: 6px; }
+.dist-preview { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.dist-preview span { border: 1px solid var(--line2); padding: 4px 8px; font-size: .85rem; }

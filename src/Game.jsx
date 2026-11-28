@@ -4,7 +4,8 @@ import { ROLES, byNumber, isAlive } from './engine'
 import { useI18n } from './i18n'
 import { Timer, Circle, Feed, Notes, ConfirmButton } from './ui'
 
-export default function Game({ code, game, pid }) {
+// actFn : utilisé par la démo admin pour jouer à la place d'un faux joueur
+export default function Game({ code, game, pid, actFn = null }) {
   const { colon, t, errText } = useI18n()
   const now = useNow()
   useAutoResolve(code, game, now)
@@ -15,7 +16,7 @@ export default function Game({ code, game, pid }) {
   // Toutes les actions passent par le serveur, qui vérifie les droits
   const act = async (body, action = 'act') => {
     setMsg(null)
-    try { await api(action, { code, ...body }); return true } catch (e) { setMsg(errText(e, game)); return false }
+    try { await (actFn ? actFn(action, body) : api(action, { code, ...body })); return true } catch (e) { setMsg(errText(e, game)); return false }
   }
 
   return (
@@ -30,7 +31,7 @@ export default function Game({ code, game, pid }) {
       <Notes game={game} pid={pid} />
       <Feed game={game} />
       <div className="panel"><h3>{t('g.circle')}</h3><Circle game={game} me={pid} /></div>
-      {isHost && <HostControls game={game} act={act} />}
+      {isHost && !actFn && <HostControls game={game} act={act} />}
     </div>
   )
 }
