@@ -469,3 +469,20 @@ button.link.faint { color: #5f5c56; font-size: .75rem; }
 .stepper-big b { font-family: var(--mono); font-size: 3rem; min-width: 80px; text-align: center; }
 /* Un bouton sélectionné reste lisible au survol */
 button.sel:hover:not(:disabled), button.on:hover:not(:disabled), .segmented button.on:hover:not(:disabled), .reveal-btn.on:hover:not(:disabled) { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+/* v18 : mise en page stable, nouveautés */
+.section-summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 55%; }
+.section-head { min-width: 0; }
+.mode-desc { min-height: 2.9em; }
+.switch-row:disabled { opacity: .45; cursor: not-allowed; }
+.switch-row:disabled .switch { background: transparent; }
+.news-entry { border-top: 1px solid var(--line); padding: 12px 0; }
+.news-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.news-entry ul { margin: 8px 0 0; padding-left: 18px; }
+html { scrollbar-gutter: stable; overflow-anchor: auto; }
+/* Mode bilingue */
+.bi-2 { display: block; font-size: .84em; opacity: .62; font-weight: 400; letter-spacing: normal; margin-top: 2px; }
+.bi.short .bi-2 { display: inline; font-size: .9em; margin: 0; }
+.bi.short .bi-2::before { content: ' / '; }
+.bi-2.block { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line2); }
+.modal-box > h2:first-of-type { padding-right: 96px; }

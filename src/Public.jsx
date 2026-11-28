@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useGame, useNow, useAutoResolve } from './firebase'
 import { ROLES, activeDistribution, ROLE_ORDER, activeSpots, modeFor } from './engine'
 import { useI18n } from './i18n'
@@ -7,8 +8,9 @@ import { Brand } from './App'
 import End from './End'
 
 export default function PublicScreen({ code }) {
-  const { t, roleName } = useI18n()
+  const { t, roleName, setGameBoth } = useI18n()
   const { loading, game } = useGame(code, null)
+  useEffect(() => { setGameBoth(!!game?.settings?.bilingual); return () => setGameBoth(false) }, [game?.settings?.bilingual]) // eslint-disable-line
   const now = useNow()
   useAutoResolve(code, game, now)
   if (loading) return <div className="center-box"><p className="muted">{t('loading')}</p></div>

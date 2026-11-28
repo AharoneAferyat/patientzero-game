@@ -4,12 +4,12 @@
 //  et animations dans SCENES ci-dessous.
 // ============================================================
 import { useEffect, useRef, useState } from 'react'
-import { useI18n } from './i18n'
+import { useI18n, isBi } from './i18n'
 import { Modal } from './ui'
 
 const N = 8
 // Durée d'une scène selon la longueur du texte à lire (5,5 à 10 s)
-const durationFor = (text) => Math.max(5500, Math.min(10000, 3000 + text.length * 32))
+const durationFor = (text) => Math.max(5500, Math.min(isBi(text) ? 15000 : 10000, 3000 + text.length * 32))
 // États des pastilles : idle | me | nb (voisin) | inf | dead | shield | terro | target | anti | research | reveal | neutral
 // Chaque scène = étapes [délai ms, { numéro: état }] + élément central facultatif
 const SCENES = [
@@ -75,6 +75,7 @@ function Center({ kind, t }) {
 }
 
 function Desc({ text }) {
+  if (isBi(text)) return <><Desc text={text.v[text.first]} /><div className="bi-2 block"><Desc text={text.v[text.first === 'fr' ? 'en' : 'fr']} /></div></>
   const lines = text.split('\n')
   const bullets = lines.filter((l) => l.startsWith('• '))
   const plain = lines.filter((l) => !l.startsWith('• '))

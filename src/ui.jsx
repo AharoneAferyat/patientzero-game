@@ -14,13 +14,14 @@ export function fmtTime(ms) {
 
 // ---------- Barre du haut : langue, lexique, règles, vidéo ----------
 export function TopBar({ ranking = false }) {
-  const { colon, t, lang, setLang } = useI18n()
+  const { colon, t, lang, setLang, both, setBoth } = useI18n()
   const [open, setOpen] = useState(null)
   return (
     <>
       <div className="topbar">
         <div className="lang-switch">
           {['fr', 'en'].map((l) => <button key={l} className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
+          <button className={both ? 'on' : ''} title={both ? 'Une seule langue / One language' : 'Afficher aussi l’autre langue / Show the other language too'} aria-pressed={both} onClick={() => setBoth(!both)}>+{lang === 'fr' ? 'EN' : 'FR'}</button>
         </div>
         <div className="topbar-right">
           <button onClick={() => setOpen('video')}>▶ {t('btn.howto')}</button>
@@ -168,9 +169,9 @@ export function Section({ title, summary, open: openInit = false, children }) {
     </div>
   )
 }
-export function Switch({ label, hint, value, onChange }) {
+export function Switch({ label, hint, value, onChange, disabled = false }) {
   return (
-    <button type="button" className={`switch-row ${value ? 'on' : ''}`} onClick={() => onChange(!value)}>
+    <button type="button" disabled={disabled} className={`switch-row ${value ? 'on' : ''}`} onClick={() => onChange(!value)}>
       <span className="switch-text"><span>{label}</span>{hint && <small>{hint}</small>}</span>
       <span className="switch"><span /></span>
     </button>
@@ -245,6 +246,7 @@ export function Rules({ onClose }) {
       <h3>{t('rules.h.virus')}</h3>{list('rules.virus', 5)}
       <h3>{t('rules.h.win')}</h3>{list('rules.win', 3)}
       <h3>{t('rules.h.contact')}</h3>{list('rules.contact', 5)}
+      <h3>{t('rules.h.lang')}</h3>{list('rules.lang', 2)}
       <h3>{t('rules.h.roles')}</h3>
       <ul className="rules-roles">
         {ROLE_ORDER.map((r) => (

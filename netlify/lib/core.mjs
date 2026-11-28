@@ -323,6 +323,19 @@ export function makeApi(ctx) {
       return {}
     },
 
+    async cancel({ code }, uid) {
+      needUser(uid)
+      let ok = false
+      await mutate(code, (g) => {
+        hostOf(g, uid)
+        if (g.status !== 'lobby') fail('err.alreadyStarted')
+        ok = true
+        return g
+      })
+      if (ok) await db.ref(`games/${code}`).remove()
+      return {}
+    },
+
     async kick({ code, target }, uid) {
       needUser(uid)
       await mutate(code, (g) => {
@@ -343,7 +356,7 @@ export function makeApi(ctx) {
         if (g.status !== 'lobby') fail('err.alreadyStarted')
         const s = g.settings || {}
         if ('roundMinutes' in p) s.roundMinutes = Math.max(3, Math.min(30, Math.round(Number(p.roundMinutes) || 10)))
-        for (const k of ['decoys', 'survivalBonus', 'deadBets', 'contact']) if (k in p) s[k] = !!p[k]
+        for (const k of ['decoys', 'survivalBonus', 'deadBets', 'contact', 'bilingual']) if (k in p) s[k] = !!p[k]
         if ('locations' in p) s.locations = (Array.isArray(p.locations) ? p.locations : []).map((l) => String(l).trim().slice(0, 40)).filter(Boolean).slice(0, 8)
         if ('group' in p) s.group = String(p.group || '').trim().slice(0, 30)
         if ('shotDelay' in p) s.shotDelay = E.SHOT_DELAYS.includes(Number(p.shotDelay)) ? Number(p.shotDelay) : E.DEFAULT_SHOT_DELAY

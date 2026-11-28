@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { api } from './firebase'
 import { GESTURE_COUNT, MAX_MISSIONS_PER_POWER, gesturePool, SPOTS, activeSpots, SUBS, subPoolOf, SHOT_DELAYS, DEFAULT_SHOT_DELAY, ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, modeFor, MIN_PLAYERS, MAX_PLAYERS } from './engine'
 import { useI18n } from './i18n'
-import { QR, RolesSheetButton, Section, Switch, Segmented } from './ui'
+import { QR, RolesSheetButton, Section, Switch, Segmented, ConfirmButton } from './ui'
 import { go } from './App'
 
 export default function Lobby({ code, game, pid }) {
@@ -26,6 +26,7 @@ export default function Lobby({ code, game, pid }) {
   }
   const kick = (id) => api('kick', { code, target: id }).catch((e) => setError(errText(e, game)))
   const leave = async () => { try { await api('leave', { code }); go(null) } catch (e) { setError(errText(e, game)) } }
+  const cancel = async () => { try { await api('cancel', { code }); go(null) } catch (e) { setError(errText(e, game)) } }
   const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* rien */ } }
 
   return (
@@ -59,6 +60,7 @@ export default function Lobby({ code, game, pid }) {
           ))}
         </ul>
         {!isHost && <button className="ghost" onClick={leave}>{t('btn.leave')}</button>}
+        {isHost && <ConfirmButton className="ghost" onConfirm={cancel}>{t('btn.cancelGame')}</ConfirmButton>}
       </div>
 
       {isHost ? (
@@ -67,7 +69,7 @@ export default function Lobby({ code, game, pid }) {
           <Section open title={t('set.rhythm')} summary={`${s.roundMinutes || 10} min · ${t(`mode.${mode}`)} · ${delayLabel}`}>
             <div className="field-label">{t('set.roundLen')}</div>
             <Segmented value={s.roundMinutes || 10} onChange={(v) => save({ roundMinutes: v })} options={ROUND_PRESETS.map((m) => [m, `${m} min`])} />
-            <p className="muted small">{t(`mode.${mode}`)} — {t(`mode.${mode}.d`)}</p>
+            <p className="muted small mode-desc">{t(`mode.${mode}`)} — {t(`mode.${mode}.d`)}</p>
             <div className="field-label">{t('lobby.shotDelay')}</div>
             <Segmented value={s.shotDelay ?? DEFAULT_SHOT_DELAY} onChange={(v) => save({ shotDelay: v })} options={SHOT_DELAYS.map((d) => [d, d === 0 ? t('lobby.instant') : `${d} s`])} />
             <p className="muted small">{t('lobby.shotDelay.d')}</p>
@@ -77,14 +79,17 @@ export default function Lobby({ code, game, pid }) {
             <DistEditor dist={dist} n={n} custom={custom} save={save} />
             <SubPool settings={s} save={save} />
           </Section>
-          {mode !== 'court' && (
-            <Section title={t('set.missions')} summary={`${t('lobby.gestCount', { n: gesturePool(s).length })} · ${s.missionsPerPower || 1}/${t('set.power')}${mode === 'long' ? ` · ${t('set.spotsN', { n: activeSpots(s).length })}` : ''}`}>
-              {mode === 'long' && <SpotsEditor spots={s.spots} save={save} />}
-              <MissionsEditor settings={s} save={save} />
-            </Section>
-          )}
-          <Section title={t('set.options')} summary={[s.contact && t('set.contactShort'), s.deadBets && t('set.betsShort'), s.survivalBonus && t('set.survShort'), mode !== 'court' && s.decoys && t('set.decoysShort')].filter(Boolean).join(' · ') || '—'}>
-            {mode !== 'court' && <Switch label={t('set.decoys')} hint={t('set.decoys.d')} value={!!s.decoys} onChange={(v) => save({ decoys: v })} />}
+          <Section title={t('set.missions')} summary={mode === 'court' ? t('set.noMissions') : `${t('lobby.gestCount', { n: gesturePool(s).length })} · ${s.missionsPerPower || 1}/${t('set.power')}${mode === 'long' ? ` · ${t('set.spotsN', { n: activeSpots(s).length })}` : ''}`}>
+            {mode === 'court' ? <p className="muted small">{t('set.noMissions.d')}</p> : (
+              <>
+                {mode === 'long' ? <SpotsEditor spots={s.spots} save={save} /> : <p className="muted small">{t('set.noSpots.d')}</p>}
+                <MissionsEditor settings={s} save={save} />
+              </>
+            )}
+          </Section>
+          <Section title={t('set.options')} summary={[s.bilingual && 'FR + EN', s.contact && t('set.contactShort'), s.deadBets && t('set.betsShort'), s.survivalBonus && t('set.survShort'), mode !== 'court' && s.decoys && t('set.decoysShort')].filter(Boolean).join(' · ') || '—'}>
+            <Switch label={t('set.decoys')} hint={mode === 'court' ? t('set.noMissions.d') : t('set.decoys.d')} disabled={mode === 'court'} value={mode !== 'court' && !!s.decoys} onChange={(v) => save({ decoys: v })} />
+            <Switch label={t('set.bilingual')} hint={t('set.bilingual.d')} value={!!s.bilingual} onChange={(v) => save({ bilingual: v })} />
             <Switch label={t('set.contact')} hint={t('set.contact.d')} value={!!s.contact} onChange={(v) => save({ contact: v })} />
             <Switch label={t('set.bets')} hint={t('set.bets.d')} value={!!s.deadBets} onChange={(v) => save({ deadBets: v })} />
             <Switch label={t('set.surv')} hint={t('set.surv.d')} value={!!s.survivalBonus} onChange={(v) => save({ survivalBonus: v })} />
@@ -99,6 +104,7 @@ export default function Lobby({ code, game, pid }) {
           <div className="tiles">
             <div className="tile"><span>{t('set.roundLen')}</span><b>{s.roundMinutes || 10} min</b><small>{t(`mode.${mode}`)}</small></div>
             <div className="tile"><span>{t('lobby.shotDelay')}</span><b>{delayLabel}</b></div>
+            <div className="tile"><span>{t('set.bilingual')}</span><b>{s.bilingual ? t('yes') : t('no')}</b></div>
             <div className="tile"><span>{t('set.contact')}</span><b>{s.contact ? t('yes') : t('no')}</b></div>
             <div className="tile"><span>{t('set.bets')}</span><b>{s.deadBets ? t('yes') : t('no')}</b></div>
             <div className="tile"><span>{t('set.surv')}</span><b>{s.survivalBonus ? t('yes') : t('no')}</b></div>

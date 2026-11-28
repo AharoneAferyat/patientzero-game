@@ -294,16 +294,55 @@ const read = (k, d) => { try { return localStorage.getItem(k) ?? d } catch { ret
 const write = (k, v) => { try { localStorage.setItem(k, v) } catch { /* rien */ } }
 const guess = () => { try { return (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en' } catch { return 'fr' } }
 
+// ---------- Mode bilingue : chaque texte s'affiche dans les deux langues ----------
+// Un BiStr se comporte comme une chaîne (« fr / en ») partout où on attend du texte
+// (attributs, concaténation…) et s'affiche en React avec la 2e langue en dessous, plus discrète.
+const REACT_EL = Symbol.for('react.element')
+function BiView({ a, b, short }) {
+  return createElement('span', { className: `bi${short ? ' short' : ''}` },
+    createElement('span', { className: 'bi-1' }, a), createElement('span', { className: 'bi-2' }, b))
+}
+export class BiStr extends String {
+  constructor(v, first) {
+    const second = first === 'fr' ? 'en' : 'fr'
+    const a = v[first], b = v[second]
+    const short = a.length + b.length <= 44 && !a.includes('\n') && !b.includes('\n')
+    super(short ? `${a} / ${b}` : `${a}\n${b}`)
+    this.v = v; this.first = first
+    Object.assign(this, { $$typeof: REACT_EL, type: BiView, key: null, ref: null, props: { a, b, short }, _owner: null, _store: {} })
+  }
+}
+export const isBi = (x) => x instanceof BiStr
+// Les paramètres déjà bilingues sont remis dans la bonne langue (un seul niveau : les params de t())
+const pick1 = (x, l) => (x instanceof BiStr ? x.v[l] : x)
+const pick = (x, l) => {
+  if (x instanceof BiStr) return x.v[l]
+  if (x && typeof x === 'object' && x.constructor === Object && Object.values(x).some((y) => y instanceof BiStr)) return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, pick1(y, l)]))
+  return x
+}
+function biWrap(fr, en, first) {
+  return (...args) => {
+    const a = fr(...args.map((x) => pick(x, 'fr')))
+    const b = en(...args.map((x) => pick(x, 'en')))
+    if (typeof a !== 'string' || typeof b !== 'string' || a === b) return first === 'fr' ? a : b
+    return new BiStr({ fr: a, en: b }, first)
+  }
+}
+
 export function I18nProvider({ children }) {
   const [lang, setLangS] = useState(() => read('pz_lang', guess()))
   const [dual, setDualS] = useState(() => read('pz_dual', '0') === '1')
+  // Deux langues : choix de la personne ('1' / '0'), sinon réglage de la partie (partie bilingue)
+  const [bothPref, setBothPref] = useState(() => read('pz_both', ''))
+  const [gameBoth, setGameBoth] = useState(false)
   const setLang = (l) => { setLangS(l); write('pz_lang', l); document.documentElement.lang = l }
   const setDual = (v) => { setDualS(v); write('pz_dual', v ? '1' : '0') }
-  return createElement(I18nCtx.Provider, { value: { lang, setLang, dual, setDual } }, children)
+  const setBoth = (v) => { const x = v ? '1' : '0'; setBothPref(x); write('pz_both', x) }
+  const both = bothPref === '' ? gameBoth : bothPref === '1'
+  return createElement(I18nCtx.Provider, { value: { lang, setLang, dual, setDual, both, setBoth, setGameBoth } }, children)
 }
 
-export function useI18n() {
-  const { lang, setLang, dual, setDual } = useContext(I18nCtx)
+function makeFns(lang, dual) {
   const other = lang === 'fr' ? 'en' : 'fr'
   const t = (key, params) => translate(lang, key, { max: CURE_STEPS, fr: FANATIC_MAX_ROUND, ...(params || {}) })
   // Mot-clé avec traduction dans l'autre langue si l'option est activée
@@ -346,8 +385,20 @@ export function useI18n() {
     }
     return null
   }
+  return { t, kw, roleName, campName, msg, errText, placeName, missionText }
+}
+
+export function useI18n() {
+  const { lang, setLang, dual, setDual, both, setBoth, setGameBoth } = useContext(I18nCtx)
+  const other = lang === 'fr' ? 'en' : 'fr'
   const colon = lang === 'fr' ? '\u00a0: ' : ': '
-  return { placeName, colon, t, lang, setLang, dual, setDual, other, kw, roleName, campName, playerLabel, msg, errText, missionText }
+  const playerLabel = (game, id) => { const p = game?.players?.[id]; return p ? `${p.name} (n°${p.number})` : '?' }
+  let fns = makeFns(lang, dual && !both)
+  if (both) {
+    const f = makeFns('fr', false), e = makeFns('en', false)
+    fns = Object.fromEntries(Object.keys(f).map((k) => [k, biWrap(f[k], e[k], lang)]))
+  }
+  return { ...fns, colon, lang, setLang, dual, setDual, both, setBoth, setGameBoth, other, playerLabel }
 }
 
 // ---------- Comptes ----------
@@ -834,3 +885,34 @@ Object.assign(DICT.en, {
   'ex.e20.d': 'From 10 players, new roles arrive:\n• Doctor (vaccinates), Bodyguard (protects from shots), Witness (finds a shooter).\n• At 15+, an Accomplice helps the terrorists without knowing them at first.',
 })
 GLOSSARY.push([null, 'prise de contact', 'contact'], [null, 'allié(e)', 'ally'], [null, 'erreur permise', 'mistake allowed'])
+
+// ---------- v18 : retour arrière, nouveautés, mise en page stable ----------
+Object.assign(DICT.fr, {
+  'btn.cancelGame': 'Annuler la partie et revenir à l’accueil',
+  'news.btn': 'Nouveautés', 'news.title': 'Nouveautés', 'news.version': 'Version {v}',
+  'news.empty': 'Première version du jeu. Les nouveautés apparaîtront ici après les premières parties.',
+  'set.noMissions': 'aucune (5 min)', 'set.noMissions.d': 'En rounds de 5 min, il n’y a pas de missions : les pouvoirs s’utilisent directement.',
+  'set.noSpots.d': 'Les lieux du jeu arrivent avec les rounds de 15 min ou plus.',
+})
+Object.assign(DICT.en, {
+  'btn.cancelGame': 'Cancel the game and go back home',
+  'news.btn': 'What’s new', 'news.title': 'What’s new', 'news.version': 'Version {v}',
+  'news.empty': 'First version of the game. Updates will show up here after the first games.',
+  'set.noMissions': 'none (5 min)', 'set.noMissions.d': 'With 5-minute rounds there are no missions: powers are used directly.',
+  'set.noSpots.d': 'Game locations come with rounds of 15 min or more.',
+})
+Object.assign(DICT.fr, {
+  'set.bilingual': 'Partie bilingue (FR + EN)',
+  'set.bilingual.d': 'Tous les textes s’affichent en français et en anglais sur les téléphones et l’écran public. Chacun peut quand même garder une seule langue avec le bouton +EN / +FR en haut.',
+  'rules.h.lang': 'Langues',
+  'rules.lang.1': 'En haut de l’écran : FR ou EN pour choisir ta langue, et +EN / +FR pour afficher aussi l’autre langue en dessous.',
+  'rules.lang.2': 'Si l’hôte coche « Partie bilingue », tout le monde voit les deux langues par défaut. Chacun peut l’enlever sur son téléphone.',
+})
+Object.assign(DICT.en, {
+  'set.bilingual': 'Bilingual game (FR + EN)',
+  'set.bilingual.d': 'All texts appear in French and English on phones and the public screen. Everyone can still keep one language with the +EN / +FR button at the top.',
+  'rules.h.lang': 'Languages',
+  'rules.lang.1': 'At the top of the screen: FR or EN to pick your language, and +EN / +FR to also show the other language underneath.',
+  'rules.lang.2': 'If the host ticks “Bilingual game”, everyone sees both languages by default. Each person can turn it off on their phone.',
+})
+GLOSSARY.push([null, 'partie bilingue', 'bilingual game'])

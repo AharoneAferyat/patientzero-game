@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { configOk, api, useValue, useGame, login, createAccount, logout, useSession } from './firebase'
 import { I18nProvider, useI18n } from './i18n'
-import { TopBar } from './ui'
+import { TopBar, Modal } from './ui'
+import { CHANGELOG } from './changelog'
 import Lobby from './Lobby'
 import Game from './Game'
 import PublicScreen from './Public'
@@ -100,14 +101,41 @@ function AccountScreen({ onLogged }) {
         <div className="foot-links"><SupportLink type="pin" presetName={name} labelKey="acc.forgot" /></div>
       </form>
       {error && <p className="error">{error}</p>}
-      <AdminLink />
+      <Footer presetName={name} />
     </div>
   )
 }
 
-// Lien discret vers l'espace admin
-function AdminLink() {
-  return <div className="foot-links"><button type="button" className="link faint" onClick={() => { window.location.href = '?admin' }}>Admin</button></div>
+// Pied de page : contacter l'admin (connecté ou non), nouveautés, accès admin
+function Footer({ presetName = '' }) {
+  const { t } = useI18n()
+  const [news, setNews] = useState(false)
+  return (
+    <>
+      <div className="foot-links"><SupportLink type="contact" presetName={presetName} /></div>
+      <div className="foot-links">
+        <button type="button" className="link faint" onClick={() => setNews(true)}>{t('news.btn')}</button>
+        <button type="button" className="link faint" onClick={() => { window.location.href = '?admin' }}>Admin</button>
+      </div>
+      {news && <NewsModal onClose={() => setNews(false)} />}
+    </>
+  )
+}
+
+function NewsModal({ onClose }) {
+  const { t, lang } = useI18n()
+  return (
+    <Modal onClose={onClose}>
+      <h2>{t('news.title')}</h2>
+      {CHANGELOG.length === 0 && <p className="muted">{t('news.empty')}</p>}
+      {CHANGELOG.map((e) => (
+        <div key={e.v} className="news-entry">
+          <div className="news-head"><b>{t('news.version', { v: e.v })}</b>{e.date && <span className="muted small">{new Date(e.date).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span>}</div>
+          <ul>{(e[lang] || e.fr || []).map((x, i) => <li key={i}>{x}</li>)}</ul>
+        </div>
+      ))}
+    </Modal>
+  )
 }
 
 function Home({ account, onLogout }) {
@@ -140,16 +168,17 @@ function Home({ account, onLogout }) {
       </div>
       {error && <p className="error">{error}</p>}
       <Leaderboard global highlight={account.id} />
-      <div className="foot-links"><SupportLink type="contact" presetName={me?.name || account.name} /></div>
-      <AdminLink />
+      <Footer presetName={me?.name || account.name} />
     </div>
   )
 }
 
 function GameRouter({ code, account }) {
-  const { t, errText } = useI18n()
+  const { t, errText, setGameBoth } = useI18n()
   const uid = account.id
   const { loading, game } = useGame(code, uid)
+  // Partie bilingue : les deux langues par défaut (chacun peut changer avec le bouton +EN / +FR)
+  useEffect(() => { setGameBoth(!!game?.settings?.bilingual); return () => setGameBoth(false) }, [game?.settings?.bilingual]) // eslint-disable-line
   const [joinTried, setJoinTried] = useState(false)
   const [joinError, setJoinError] = useState(null)
   // Lien d'invitation (QR code) : on rejoint automatiquement si la partie est dans le salon
