@@ -3,14 +3,21 @@
     ".read": false,
     ".write": false,
     "games": {
-      "$code": { ".read": true, ".write": true }
-    },
-    "groups": {
-      "$group": { ".read": true, ".write": true }
+      "$code": {
+        "pub": { ".read": true },
+        "priv": {
+          "$uid": { ".read": "auth != null && auth.uid === $uid" }
+        }
+      }
     },
     "accounts": {
-      ".read": true,
-      "$id": { ".write": true }
+      ".read": true
+    },
+    "groups": {
+      ".read": true
+    },
+    "support": {
+      ".read": "auth != null && auth.token.admin === true"
     }
   }
 }

@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
-import { configOk, db, gameRef, get, set, mutateGame, getPid, setPid, newId, useValue, serverNow, login, createAccount, getSession, logout } from './firebase'
+import { configOk, api, useValue, useGame, login, createAccount, logout, useSession } from './firebase'
 import { I18nProvider, useI18n } from './i18n'
-import { GameError } from './engine'
 import { TopBar } from './ui'
 import Lobby from './Lobby'
 import Game from './Game'
 import PublicScreen from './Public'
 import End, { Leaderboard } from './End'
+import { SupportLink } from './Support'
+import Admin from './Admin'
 
 function readUrl() {
   const p = new URLSearchParams(window.location.search)
-  return { code: (p.get('g') || '').toUpperCase() || null, screen: p.get('ecran') === '1' }
+  return { code: (p.get('g') || '').toUpperCase() || null, screen: p.get('ecran') === '1', admin: p.has('admin') }
 }
 export function go(code, screen = false) {
   const url = code ? `?g=${code}${screen ? '&ecran=1' : ''}` : window.location.pathname
@@ -25,7 +26,7 @@ export default function App() {
 function Shell() {
   const { t } = useI18n()
   const [loc, setLoc] = useState(readUrl())
-  const [account, setAccount] = useState(getSession())
+  const [session, setAccount] = useSession()
   useEffect(() => { const f = () => setLoc(readUrl()); window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f) }, [])
 
   if (!configOk) return (
@@ -34,10 +35,13 @@ function Shell() {
       <div className="panel"><h3>{t('setup.title')}</h3><p>{t('setup.text')}</p></div>
     </div></div>
   )
+  const account = session.account
   let content
-  if (loc.code && loc.screen) content = <PublicScreen code={loc.code} />
+  if (loc.admin) content = <Admin />
+  else if (loc.code && loc.screen) content = <PublicScreen code={loc.code} />
+  else if (!session.ready) content = <div className="center-box"><p className="muted">{t('loading')}</p></div>
   else if (!account) content = <AccountScreen onLogged={setAccount} />
-  else if (!loc.code) content = <Home account={account} onLogout={() => { logout(); setAccount(null) }} />
+  else if (!loc.code) content = <Home account={account} onLogout={async () => { await logout(); setAccount(null) }} />
   else content = <GameRouter code={loc.code} account={account} />
   return <div className="app"><div className="hazard" /><TopBar />{content}</div>
 }
@@ -92,54 +96,16 @@ function AccountScreen({ onLogged }) {
           </>
         )}
         <button className="primary" type="submit" disabled={busy}>{creating ? t('acc.create') : t('acc.login')}</button>
-        <p className="muted small">{t('acc.forgot')}</p>
+        <div className="foot-links"><SupportLink type="pin" presetName={name} labelKey="acc.forgot" /></div>
       </form>
       {error && <p className="error">{error}</p>}
     </div>
   )
 }
 
-// ---------- Créer / rejoindre ----------
-const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
-async function createGame(account) {
-  let code
-  for (let i = 0; i < 10; i++) {
-    code = Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('')
-    const s = await get(gameRef(code))
-    if (!s.exists()) break
-  }
-  const pid = newId()
-  const now = serverNow()
-  await set(gameRef(code), {
-    code, hostId: pid, createdAt: now, status: 'lobby',
-    settings: { roundMinutes: 10, decoys: true, survivalBonus: false, deadBets: true, locations: ['la fenêtre', 'le canapé', 'la porte', 'la table'], group: '' },
-    players: { [pid]: { name: account.name, accountId: account.id, joinedAt: now } },
-  })
-  setPid(code, pid)
-  return code
-}
-
-async function joinGame(code, account) {
-  const s = await get(gameRef(code))
-  if (!s.exists()) throw new GameError('err.noGame')
-  const g0 = s.val()
-  // Déjà dans la partie avec ce compte (même depuis un autre appareil) → on reprend sa place
-  const mine = Object.entries(g0.players || {}).find(([, p]) => p.accountId === account.id)
-  if (mine) { setPid(code, mine[0]); return }
-  const pid = newId()
-  await mutateGame(code, (g) => {
-    g.players = g.players || {}
-    if (Object.values(g.players).some((p) => p.accountId === account.id)) return g
-    if (g.status !== 'lobby') throw new GameError('err.alreadyStarted')
-    g.players[pid] = { name: account.name, accountId: account.id, joinedAt: serverNow() }
-    return g
-  })
-  setPid(code, pid)
-}
-
-function Home({ account, onLogout, presetCode = '' }) {
+function Home({ account, onLogout }) {
   const { t, errText } = useI18n()
-  const [code, setCode] = useState(presetCode)
+  const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const { value: me } = useValue(`accounts/${account.id}`)
@@ -151,7 +117,7 @@ function Home({ account, onLogout, presetCode = '' }) {
       <div className="panel account-bar">
         <div>
           <div className="muted small">{t('acc.as', { name: '' })}</div>
-          <div className="acc-name">{account.name}</div>
+          <div className="acc-name">{me?.name || account.name}</div>
           <div className="acc-stats">{t('me.points', { n: st.points || 0 })} · {t('me.wins', { n: st.wins || 0 })} · {t('me.games', { n: st.games || 0 })}</div>
         </div>
         <button className="ghost" onClick={onLogout}>{t('acc.logout')}</button>
@@ -159,52 +125,45 @@ function Home({ account, onLogout, presetCode = '' }) {
       <div className="panel">
         <h3>{t('home.join')}</h3>
         <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))} placeholder={t('home.code')} className="code-input" />
-        <button disabled={busy || code.length !== 4} onClick={() => run(async () => { await joinGame(code, account); go(code) })}>{t('btn.join')}</button>
+        <button disabled={busy || code.length !== 4} onClick={() => run(async () => { await api('join', { code }); go(code) })}>{t('btn.join')}</button>
       </div>
-      {!presetCode && (
-        <div className="panel">
-          <h3>{t('home.or')}</h3>
-          <button className="primary red" disabled={busy} onClick={() => run(async () => { const c = await createGame(account); go(c) })}>{t('btn.create')}</button>
-        </div>
-      )}
+      <div className="panel">
+        <h3>{t('home.or')}</h3>
+        <button className="primary red" disabled={busy} onClick={() => run(async () => { const r = await api('create'); go(r.code) })}>{t('btn.create')}</button>
+      </div>
       {error && <p className="error">{error}</p>}
-      {!presetCode && <Leaderboard global highlight={account.id} />}
+      <Leaderboard global highlight={account.id} />
+      <div className="foot-links"><SupportLink type="contact" presetName={me?.name || account.name} /></div>
     </div>
   )
 }
 
 function GameRouter({ code, account }) {
-  const { t } = useI18n()
-  const { loading, value: game } = useValue(db ? `games/${code}` : null)
-  const [autoTried, setAutoTried] = useState(false)
-  let pid = getPid(code)
-  // Reprise automatique : ce compte est déjà dans la partie (autre appareil / navigateur)
-  if (game && (!pid || !game.players?.[pid])) {
-    const mine = Object.entries(game.players || {}).find(([, p]) => p.accountId === account.id)
-    if (mine) { pid = mine[0]; setPid(code, pid) }
-  }
+  const { t, errText } = useI18n()
+  const uid = account.id
+  const { loading, game } = useGame(code, uid)
+  const [joinTried, setJoinTried] = useState(false)
+  const [joinError, setJoinError] = useState(null)
   // Lien d'invitation (QR code) : on rejoint automatiquement si la partie est dans le salon
   useEffect(() => {
-    if (game && game.status === 'lobby' && !(pid && game.players?.[pid]) && !autoTried) {
-      setAutoTried(true)
-      joinGame(code, account).then(() => setLoc()).catch(() => {})
+    if (game && game.status === 'lobby' && !game.players?.[uid] && !joinTried) {
+      setJoinTried(true)
+      api('join', { code }).catch((e) => setJoinError(errText(e)))
     }
-  }, [game, pid, autoTried]) // eslint-disable-line
-  const [, force] = useState(0)
-  const setLoc = () => force((x) => x + 1)
+  }, [game, uid, joinTried]) // eslint-disable-line
 
   if (loading) return <div className="center-box"><p className="muted">{t('loading')}</p></div>
   if (!game) return (
     <div className="center-box"><div className="panel"><h3>{t('nf.title')}</h3><p>{t('nf.text', { code })}</p><button onClick={() => go(null)}>{t('btn.back')}</button></div></div>
   )
-  if (!pid || !game.players?.[pid]) {
+  if (!game.players?.[uid]) {
     if (game.status !== 'lobby') return (
       <div className="center-box"><div className="panel"><h3>{t('ip.title')}</h3><p>{t('ip.text')}</p>
         <div className="row"><button onClick={() => go(code, true)}>{t('btn.watchPublic')}</button><button onClick={() => go(null)}>{t('btn.back')}</button></div></div></div>
     )
-    return <div className="center-box"><p className="muted">{t('loading')}</p></div>
+    return <div className="center-box">{joinError ? <p className="error">{joinError}</p> : <p className="muted">{t('loading')}</p>}</div>
   }
-  if (game.status === 'lobby') return <Lobby code={code} game={game} pid={pid} />
-  if (game.status === 'playing') return <Game code={code} game={game} pid={pid} />
-  return <End code={code} game={game} pid={pid} />
+  if (game.status === 'lobby') return <Lobby code={code} game={game} pid={uid} />
+  if (game.status === 'playing') return <Game code={code} game={game} pid={uid} />
+  return <End code={code} game={game} pid={uid} />
 }

@@ -380,6 +380,6 @@ export function stopGame(g, now) { norm(g); if (g.status !== 'playing') return g
 
 export function resetToLobby(g) {
   const players = {}
-  for (const [id, p] of Object.entries(g.players || {})) players[id] = { name: p.name, joinedAt: p.joinedAt || 0 }
+  for (const [id, p] of Object.entries(g.players || {})) players[id] = { name: p.name, accountId: p.accountId || id, joinedAt: p.joinedAt || 0 }
   return { code: g.code, hostId: g.hostId, createdAt: g.createdAt, status: 'lobby', settings: g.settings || {}, players }
 }

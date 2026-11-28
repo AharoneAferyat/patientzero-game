@@ -10,7 +10,7 @@ const fr = {
   // Général
   'app.kicker': 'Jeu à rôles cachés',
   'app.tagline': 'Terroristes, virus et anticorps. Qui est vraiment de ton côté ?',
-  'btn.rules': 'Règles', 'btn.close': 'Fermer', 'btn.howto': 'Comment jouer (1 min)', 'btn.glossary': 'Lexique',
+  'btn.rules': 'Règles', 'btn.close': 'Fermer', 'btn.howto': 'Comment jouer (2 min 30)', 'btn.glossary': 'Lexique',
   'btn.join': 'Rejoindre', 'btn.create': 'Créer une partie', 'btn.back': 'Retour', 'btn.cancel': 'Annuler',
   'btn.confirm': 'Confirmer ?', 'btn.chooseTarget': 'Choisir une cible', 'btn.validate': 'Valider',
   'btn.missionDone': 'Mission faite — valider', 'btn.copyLink': 'Copier le lien', 'btn.linkCopied': 'Lien copié',
@@ -48,7 +48,7 @@ const fr = {
   'g.round': 'Round {n}', 'g.paused': 'PAUSE', 'g.dead': 'mort(e)', 'g.tapRole': 'Appuie pour voir ton rôle', 'g.secretly': '(en cachette !)',
   'g.tapHide': 'Appuie pour cacher', 'g.camp': 'Camp : {c}', 'g.goal': 'Objectif', 'g.allyT': 'Autres terroristes', 'g.allyR': 'Autres chercheurs',
   'g.actions': 'Mes actions', 'g.secret': 'Mes infos secrètes', 'g.secretEmpty': "Tes résultats d'actions apparaîtront ici. Personne d'autre ne les voit.",
-  'g.feed': 'Annonces', 'g.feedEmpty': "Rien pour l'instant.", 'g.circle': 'Le cercle', 'g.history': 'Historique', 'g.target': 'Cible',
+  'g.feed': 'Annonces', 'g.feedEmpty': "Rien pour l'instant.", 'g.circle': 'Le cercle (virtuel)', 'g.history': 'Historique', 'g.target': 'Cible',
   'g.mission': 'Mission', 'g.host': "Contrôles de l'hôte",
   'a.shootT': 'Tirer (effet immédiat)', 'a.shootE': 'Tirer (1 fois par round)', 'a.virus': 'Lancer le virus (équipe, 1 fois)',
   'a.virus.d': 'Effet à la fin du round. Ensuite le virus se propage aux voisins.', 'a.antidote': 'Antidote (1 fois)',
@@ -143,7 +143,7 @@ const fr = {
 const en = {
   'app.kicker': 'Hidden role game',
   'app.tagline': 'Terrorists, a virus and antibodies. Who is really on your side?',
-  'btn.rules': 'Rules', 'btn.close': 'Close', 'btn.howto': 'How to play (1 min)', 'btn.glossary': 'Glossary',
+  'btn.rules': 'Rules', 'btn.close': 'Close', 'btn.howto': 'How to play (2.5 min)', 'btn.glossary': 'Glossary',
   'btn.join': 'Join', 'btn.create': 'Create a game', 'btn.back': 'Back', 'btn.cancel': 'Cancel',
   'btn.confirm': 'Confirm?', 'btn.chooseTarget': 'Choose a target', 'btn.validate': 'Confirm',
   'btn.missionDone': 'Mission done — confirm', 'btn.copyLink': 'Copy link', 'btn.linkCopied': 'Link copied',
@@ -179,7 +179,7 @@ const en = {
   'g.round': 'Round {n}', 'g.paused': 'PAUSED', 'g.dead': 'dead', 'g.tapRole': 'Tap to see your role', 'g.secretly': '(secretly!)',
   'g.tapHide': 'Tap to hide', 'g.camp': 'Side: {c}', 'g.goal': 'Goal', 'g.allyT': 'Other terrorists', 'g.allyR': 'Other researchers',
   'g.actions': 'My actions', 'g.secret': 'My secret info', 'g.secretEmpty': 'Your action results will appear here. Nobody else can see them.',
-  'g.feed': 'Announcements', 'g.feedEmpty': 'Nothing yet.', 'g.circle': 'The circle', 'g.history': 'History', 'g.target': 'Target',
+  'g.feed': 'Announcements', 'g.feedEmpty': 'Nothing yet.', 'g.circle': 'The circle (virtual)', 'g.history': 'History', 'g.target': 'Target',
   'g.mission': 'Mission', 'g.host': 'Host controls',
   'a.shootT': 'Shoot (immediate)', 'a.shootE': 'Shoot (once per round)', 'a.virus': 'Release the virus (team, once)',
   'a.virus.d': 'Takes effect at the end of the round. Then the virus spreads to neighbours.', 'a.antidote': 'Antidote (once)',
@@ -352,7 +352,7 @@ Object.assign(DICT.fr, {
   'acc.name': 'Nom et prénom', 'acc.namePh': 'Ex : Aferyat Aharone', 'acc.pin': 'Code PIN (4 chiffres)',
   'acc.pin2': 'Confirme ton code PIN', 'acc.login': 'Se connecter', 'acc.create': 'Créer mon compte',
   'acc.new': 'Aucun compte à ce nom. Choisis un code PIN pour le créer.', 'acc.as': 'Connecté : {name}', 'acc.logout': 'Changer de compte',
-  'acc.forgot': 'Code oublié ? Demande à l’organisateur de supprimer ton compte dans Firebase.',
+  'acc.forgot': 'Code oublié ?',
   'err.nameShort': 'Entre ton nom et ton prénom.', 'err.pinFormat': 'Le code PIN doit faire 4 chiffres.', 'err.badPin': 'Code PIN incorrect.',
   'err.pinMismatch': 'Les deux codes PIN ne sont pas identiques.', 'err.accExists': 'Ce compte existe déjà.',
   'me.stats': 'Mes stats', 'me.points': '{n} points', 'me.games': '{n} parties', 'me.wins': '{n} victoires',
@@ -363,7 +363,7 @@ Object.assign(DICT.en, {
   'acc.name': 'Last name and first name', 'acc.namePh': 'E.g. Smith Sam', 'acc.pin': 'PIN code (4 digits)',
   'acc.pin2': 'Confirm your PIN', 'acc.login': 'Sign in', 'acc.create': 'Create my account',
   'acc.new': 'No account with this name. Choose a PIN to create it.', 'acc.as': 'Signed in: {name}', 'acc.logout': 'Switch account',
-  'acc.forgot': 'Forgot your PIN? Ask the organiser to delete your account in Firebase.',
+  'acc.forgot': 'Forgot your PIN?',
   'err.nameShort': 'Enter your last name and first name.', 'err.pinFormat': 'The PIN must be 4 digits.', 'err.badPin': 'Wrong PIN.',
   'err.pinMismatch': 'The two PINs do not match.', 'err.accExists': 'This account already exists.',
   'me.stats': 'My stats', 'me.points': '{n} points', 'me.games': '{n} games', 'me.wins': '{n} wins',
@@ -376,7 +376,8 @@ Object.assign(DICT.fr, {
   'rules.title': 'Règles de Patient Zéro',
   'rules.intro': 'Jeu à rôles cachés. On discute à voix haute, le site gère les actions secrètes. Pas de vote : on meurt seulement par balle ou par le virus.',
   'rules.h.flow': 'Déroulement',
-  'rules.flow.1': 'Chacun reçoit un numéro (public) et un rôle (secret). Les joueurs sont placés en cercle par numéro.',
+  'rules.flow.1': 'Chacun reçoit un numéro (public) et un rôle (secret). Les numéros forment un cercle virtuel : tes voisins sont les numéros juste avant et juste après le tien, pas les gens à côté de toi.',
+  'rules.flow.6': 'Dans la pièce, tout le monde bouge librement : on se déplace, on discute en petits groupes, on fait ses missions discrètement.',
   'rules.flow.2': 'La partie se joue en rounds chronométrés. Les tirs et les enquêtes ont un effet immédiat. Le virus, l’antidote et la recherche s’appliquent à la fin du round.',
   'rules.flow.3': 'Au début de chaque round : avancement du remède, morts du virus, nombre d’infectés.',
   'rules.flow.4': 'Un mort voit son rôle révélé (jamais s’il avait l’anticorps) et doit se taire.',
@@ -400,21 +401,13 @@ Object.assign(DICT.fr, {
   'rules.lang.1': 'Chaque joueur choisit FR ou EN en haut de l’écran. Le lexique donne les mots du jeu dans les deux langues.',
 
   'ex.title': 'Comment jouer', 'ex.replay': 'Revoir', 'ex.prev': 'Précédent', 'ex.next': 'Suivant', 'ex.pause': 'Pause', 'ex.play': 'Lecture',
-  'ex.s1.t': 'Un cercle de joueurs', 'ex.s1.d': 'Chacun reçoit un numéro. On s’assoit en cercle : tes voisins comptent.',
-  'ex.s2.t': 'Un rôle secret', 'ex.s2.d': 'Regarde ton rôle en cachette sur ton téléphone. Les autres ne doivent pas le voir.',
-  'ex.s3.t': 'Le virus est lâché', 'ex.s3.d': 'Les terroristes infectent un joueur. Personne ne sait qui.',
-  'ex.s4.t': 'Il se propage', 'ex.s4.d': 'À chaque fin de round, un infecté contamine ses deux voisins. Un round plus tard, il meurt.',
-  'ex.s5.t': 'L’antidote bloque', 'ex.s5.d': 'Un joueur soigné guérit et bloque la propagation de son côté.',
-  'ex.s6.t': 'Les tirs sont immédiats', 'ex.s6.d': 'Terroristes et enquêteur peuvent tirer. Le rôle du mort est révélé à tous.',
-  'ex.s7.t': 'Les civils gagnent…', 'ex.s7.d': '…si tous les terroristes meurent, ou si les chercheurs trouvent le porteur d’anticorps {max} rounds de suite.',
-  'ex.s8.t': 'Les terroristes gagnent…', 'ex.s8.d': '…s’il ne reste plus qu’eux. Les neutres jouent pour eux-mêmes.',
-  'ex.s9.t': 'À vous de jouer', 'ex.s9.d': 'On parle à voix haute, on agit en secret. Bluffe, accuse, survis.',
 })
 Object.assign(DICT.en, {
   'rules.title': 'Patient Zero rules',
   'rules.intro': 'A hidden role game. Talk out loud; the website handles secret actions. No voting: you only die from a bullet or the virus.',
   'rules.h.flow': 'How it works',
-  'rules.flow.1': 'Everyone gets a number (public) and a role (secret). Players sit in a circle by number.',
+  'rules.flow.1': 'Everyone gets a number (public) and a role (secret). Numbers form a virtual circle: your neighbours are the numbers just before and after yours, not the people standing next to you.',
+  'rules.flow.6': 'In the room, everyone moves around freely: walk around, talk in small groups, do your missions discreetly.',
   'rules.flow.2': 'The game is played in timed rounds. Shots and investigations take effect immediately. Virus, antidote and research apply at the end of the round.',
   'rules.flow.3': 'At the start of each round: cure progress, virus deaths, number of infected.',
   'rules.flow.4': 'A dead player has their role revealed (never whether they had the antibody) and must stay silent.',
@@ -438,16 +431,92 @@ Object.assign(DICT.en, {
   'rules.lang.1': 'Each player picks FR or EN at the top of the screen. The glossary gives the game words in both languages.',
 
   'ex.title': 'How to play', 'ex.replay': 'Replay', 'ex.prev': 'Previous', 'ex.next': 'Next', 'ex.pause': 'Pause', 'ex.play': 'Play',
-  'ex.s1.t': 'A circle of players', 'ex.s1.d': 'Everyone gets a number. Sit in a circle: your neighbours matter.',
-  'ex.s2.t': 'A secret role', 'ex.s2.d': 'Check your role secretly on your phone. Nobody else should see it.',
-  'ex.s3.t': 'The virus is released', 'ex.s3.d': 'The terrorists infect one player. Nobody knows who.',
-  'ex.s4.t': 'It spreads', 'ex.s4.d': 'At the end of each round, an infected player infects both neighbours. One round later, they die.',
-  'ex.s5.t': 'The antidote blocks it', 'ex.s5.d': 'A cured player heals and blocks the spread on their side.',
-  'ex.s6.t': 'Shots are immediate', 'ex.s6.d': 'Terrorists and the investigator can shoot. The dead player’s role is revealed to all.',
-  'ex.s7.t': 'Civilians win…', 'ex.s7.d': '…if all terrorists die, or if the researchers find the antibody carrier {max} rounds in a row.',
-  'ex.s8.t': 'Terrorists win…', 'ex.s8.d': '…if only they are left. Neutral roles play for themselves.',
-  'ex.s9.t': 'Your turn', 'ex.s9.d': 'Talk out loud, act in secret. Bluff, accuse, survive.',
 })
 
 Object.assign(DICT.fr, { 'f.type.death': 'Mort', 'f.type.info': 'Info', 'f.type.secret': 'Secret', 'f.type.action': 'Action', 'f.type.end': 'Fin' })
 Object.assign(DICT.en, { 'f.type.death': 'Death', 'f.type.info': 'Info', 'f.type.secret': 'Secret', 'f.type.action': 'Action', 'f.type.end': 'End' })
+
+// ---------- Vidéo d'explication (scènes) ----------
+// ⚠️ À METTRE À JOUR si une règle change. Une ligne qui commence par "• " devient une puce.
+Object.assign(DICT.fr, {
+  'ex.e1.t': 'Le principe', 'ex.e1.d': 'Des terroristes cachés parmi vous veulent contaminer tout le monde. Les civils doivent les démasquer ou fabriquer un remède.\n• Pas de vote : on meurt seulement par balle ou par le virus.',
+  'ex.e2.t': 'Un numéro, un cercle virtuel', 'ex.e2.d': 'Chaque joueur reçoit un numéro. Tes « voisins » sont les numéros juste avant et juste après le tien (le dernier touche le n°1).\n• Ce n’est pas ta place dans la pièce : tout le monde bouge librement.',
+  'ex.e3.t': 'Un rôle secret', 'ex.e3.d': 'Regarde ton rôle en cachette sur ton téléphone. Personne ne doit le voir.\n• Les terroristes se connaissent entre eux, les chercheurs aussi.',
+  'ex.e4.t': 'Des rounds chronométrés', 'ex.e4.d': 'Pendant le minuteur : on circule, on discute, on accuse, on agit en secret.\n• Tirs et enquêtes : effet immédiat.\n• Virus, antidote, recherche : appliqués à la fin du round.',
+  'ex.e5.t': 'Les terroristes', 'ex.e5.d': '• Chacun a 1 balle et 1 antidote (une seule fois dans la partie).\n• L’équipe a 1 virus à lancer une seule fois.\n• Ils gagnent s’il ne reste plus qu’eux (et éventuellement le porteur d’anticorps).',
+  'ex.e6.t': 'Le virus est lâché', 'ex.e6.d': 'Les terroristes choisissent un joueur à infecter. Personne n’est prévenu : l’infection démarre à la fin du round.',
+  'ex.e7.t': 'La propagation', 'ex.e7.d': '• À chaque fin de round, un infecté contamine ses deux voisins vivants (les numéros des morts sont sautés).\n• Un infecté meurt à la fin du round suivant son infection.',
+  'ex.e8.t': 'L’antidote', 'ex.e8.d': 'Un terroriste peut soigner un joueur (lui-même compris). Le joueur guérit et bloque la propagation de son côté pour ce round.',
+  'ex.e9.t': 'L’anticorps', 'ex.e9.d': 'Un civil porte l’anticorps sans le savoir. S’il est infecté, il guérit tout seul.\n• C’est lui que les chercheurs doivent trouver.',
+  'ex.e10.t': 'Les tirs', 'ex.e10.d': '• Terroriste : 1 balle dans toute la partie.\n• Enquêteur : 1 tir à chaque round.\n• La victime meurt tout de suite et son rôle est révélé à tous.',
+  'ex.e11.t': 'Le journaliste', 'ex.e11.d': 'À chaque round, il découvre le rôle d’un joueur, en secret et tout de suite.\n• Il ne voit pas qui porte l’anticorps.\n• À lui de décider ce qu’il dit… et à qui.',
+  'ex.e12.t': 'Les chercheurs', 'ex.e12.d': '• 1 recherche par round pour l’équipe, avec le joueur de leur choix (qui le saura).\n• Porteur d’anticorps {max} rounds de suite = remède = victoire des civils.\n• Si un chercheur meurt, le remède devient impossible.',
+  'ex.e13.t': 'Les rôles neutres', 'ex.e13.d': 'Ils jouent pour eux, peu importe le camp gagnant.\n• Enquêteur : doit tuer lui-même tous les terroristes.\n• Fanatique : veut mourir avant la fin du round {fr}… en se faisant passer pour un terroriste.',
+  'ex.e14.t': 'Annonces et test', 'ex.e14.d': 'Au début de chaque round : avancement du remède, morts du virus, nombre d’infectés.\n• Chacun peut faire 1 seul test d’infection dans la partie.',
+  'ex.e15.t': 'Les missions', 'ex.e15.d': 'En rounds longs ou moyens, chaque pouvoir demande un vrai geste avant de valider (viser avec les doigts, toucher son oreille…).\n• Les autres peuvent le voir : observe bien !\n• Les leurres donnent de fausses missions pour brouiller les pistes.',
+  'ex.e16.t': 'Les morts', 'ex.e16.d': 'Rôle révélé à tous (jamais l’anticorps). Un mort se tait jusqu’à la fin.\n• Option : il parie sur le camp gagnant, les terroristes et l’anticorps pour gagner des points.',
+  'ex.e17.t': 'Victoire et points', 'ex.e17.d': '• Civils : tous les terroristes morts OU remède prêt.\n• Terroristes : il ne reste plus qu’eux.\n• +1 point au camp gagnant, aux neutres qui réussissent, et par bon pari. Tout va dans ton classement.',
+  'ex.e18.t': 'À vous de jouer', 'ex.e18.d': 'On parle à voix haute, on agit en secret. Bluffe, accuse, survis.',
+})
+Object.assign(DICT.en, {
+  'ex.e1.t': 'The idea', 'ex.e1.d': 'Hidden terrorists among you want to infect everyone. Civilians must unmask them or make a cure.\n• No voting: you only die from a bullet or the virus.',
+  'ex.e2.t': 'A number, a virtual circle', 'ex.e2.d': 'Each player gets a number. Your “neighbours” are the numbers just before and after yours (the last one touches #1).\n• It is not your spot in the room: everyone moves around freely.',
+  'ex.e3.t': 'A secret role', 'ex.e3.d': 'Check your role secretly on your phone. Nobody should see it.\n• Terrorists know each other, and so do researchers.',
+  'ex.e4.t': 'Timed rounds', 'ex.e4.d': 'While the timer runs: walk around, talk, accuse, act in secret.\n• Shots and investigations: immediate.\n• Virus, antidote, research: applied at the end of the round.',
+  'ex.e5.t': 'The terrorists', 'ex.e5.d': '• Each has 1 bullet and 1 antidote (once per game).\n• The team has 1 virus to release once.\n• They win when only they are left (plus maybe the antibody carrier).',
+  'ex.e6.t': 'The virus is released', 'ex.e6.d': 'The terrorists choose a player to infect. Nobody is told: the infection starts at the end of the round.',
+  'ex.e7.t': 'The spread', 'ex.e7.d': '• At the end of each round, an infected player infects both living neighbours (dead numbers are skipped).\n• An infected player dies at the end of the round after their infection.',
+  'ex.e8.t': 'The antidote', 'ex.e8.d': 'A terrorist can cure a player (themselves included). The player heals and blocks the spread on their side for that round.',
+  'ex.e9.t': 'The antibody', 'ex.e9.d': 'One civilian carries the antibody without knowing it. If infected, they heal on their own.\n• The researchers must find them.',
+  'ex.e10.t': 'Shooting', 'ex.e10.d': '• Terrorist: 1 bullet for the whole game.\n• Investigator: 1 shot every round.\n• The victim dies immediately and their role is revealed to all.',
+  'ex.e11.t': 'The journalist', 'ex.e11.d': 'Every round, they secretly and instantly learn one player’s role.\n• They can’t see who carries the antibody.\n• Up to them what they reveal… and to whom.',
+  'ex.e12.t': 'The researchers', 'ex.e12.d': '• 1 research per round for the team, with a player of their choice (who will know).\n• Antibody carrier {max} rounds in a row = cure = civilians win.\n• If a researcher dies, the cure becomes impossible.',
+  'ex.e13.t': 'Neutral roles', 'ex.e13.d': 'They play for themselves, whichever side wins.\n• Investigator: must personally kill all terrorists.\n• Fanatic: wants to die before the end of round {fr}… by posing as a terrorist.',
+  'ex.e14.t': 'Announcements and test', 'ex.e14.d': 'At the start of each round: cure progress, virus deaths, number of infected.\n• Everyone can take just 1 infection test per game.',
+  'ex.e15.t': 'Missions', 'ex.e15.d': 'In long or medium rounds, each power requires a real gesture before confirming (finger gun, touching your ear…).\n• Others can see it: watch closely!\n• Decoys give fake missions to muddy the waters.',
+  'ex.e16.t': 'The dead', 'ex.e16.d': 'Role revealed to all (never the antibody). A dead player stays silent until the end.\n• Option: they bet on the winning side, the terrorists and the antibody to earn points.',
+  'ex.e17.t': 'Winning and points', 'ex.e17.d': '• Civilians: all terrorists dead OR cure ready.\n• Terrorists: only they are left.\n• +1 point to the winning side, to successful neutrals, and per correct bet. It all goes to your ranking.',
+  'ex.e18.t': 'Your turn', 'ex.e18.d': 'Talk out loud, act in secret. Bluff, accuse, survive.',
+})
+
+// ---------- Contacter l'admin ----------
+Object.assign(DICT.fr, {
+  'sup.title': 'Code oublié', 'sup.text': 'Pas de souci : écris à l’admin, il te redonnera un code.',
+  'sup.contactTitle': 'Contacter l’admin', 'sup.contactText': 'Une question, un souci ? Écris à l’admin, il te répondra ici.',
+  'sup.name': 'Nom et prénom du compte', 'sup.phone': 'Ton numéro de téléphone (facultatif)', 'sup.phonePh': '06 12 34 56 78',
+  'sup.msg': 'Ton message', 'sup.msgPin': 'J’ai oublié mon code PIN.', 'sup.send': 'Envoyer à l’admin',
+  'sup.chat': 'Discussion avec l’admin', 'sup.waiting': 'L’admin a reçu ta demande. Reviens sur cette page : sa réponse s’affichera ici.',
+  'sup.write': 'Écrire un message…', 'sup.sendBtn': 'Envoyer', 'sup.admin': 'Admin', 'sup.you': 'Toi',
+  'sup.resolved': 'Demande résolue.', 'sup.new': 'Nouvelle demande', 'sup.link': 'Contacter l’admin', 'sup.unread': 'Nouvelle réponse de l’admin',
+  'sup.needName': 'Indique le nom et prénom de ton compte.',
+})
+Object.assign(DICT.en, {
+  'sup.title': 'Forgot your PIN', 'sup.text': 'No worries: write to the admin, they will give you a new code.',
+  'sup.contactTitle': 'Contact the admin', 'sup.contactText': 'A question or a problem? Write to the admin, they will reply here.',
+  'sup.name': 'Account last name and first name', 'sup.phone': 'Your phone number (optional)', 'sup.phonePh': '+44 7700 900000',
+  'sup.msg': 'Your message', 'sup.msgPin': 'I forgot my PIN.', 'sup.send': 'Send to the admin',
+  'sup.chat': 'Chat with the admin', 'sup.waiting': 'The admin got your request. Come back to this page: their reply will show up here.',
+  'sup.write': 'Write a message…', 'sup.sendBtn': 'Send', 'sup.admin': 'Admin', 'sup.you': 'You',
+  'sup.resolved': 'Request resolved.', 'sup.new': 'New request', 'sup.link': 'Contact the admin', 'sup.unread': 'New reply from the admin',
+  'sup.needName': 'Enter the last name and first name of your account.',
+})
+
+// ---------- Messages du serveur ----------
+Object.assign(DICT.fr, {
+  'err.badPin': 'Code PIN incorrect ({left} essai(s) restant(s) avant blocage).',
+  'err.locked': 'Trop d’essais ratés : réessaie dans {min} min (ou demande à l’admin).',
+  'err.notInGame': 'Tu ne fais pas partie de cette partie.', 'err.notHost': 'Seul l’hôte peut faire ça.',
+  'err.needLogin': 'Reconnecte-toi.', 'err.notAdmin': 'Réservé à l’admin.', 'err.full': 'La partie est complète.',
+  'err.hostCantLeave': 'L’hôte ne peut pas quitter son salon.', 'err.notEnded': 'La partie n’est pas terminée.',
+  'err.network': 'Pas de connexion. Vérifie ton réseau et réessaie.', 'err.server': 'Le serveur ne répond pas. Réessaie dans un instant.',
+  'adm.short': 'Le code admin doit faire au moins 6 caractères.', 'adm.exists': 'Un code admin existe déjà.', 'adm.bad': 'Code admin incorrect.',
+})
+Object.assign(DICT.en, {
+  'err.badPin': 'Wrong PIN ({left} attempt(s) left before lock).',
+  'err.locked': 'Too many failed attempts: try again in {min} min (or ask the admin).',
+  'err.notInGame': 'You are not part of this game.', 'err.notHost': 'Only the host can do that.',
+  'err.needLogin': 'Please sign in again.', 'err.notAdmin': 'Admin only.', 'err.full': 'The game is full.',
+  'err.hostCantLeave': 'The host cannot leave their own lobby.', 'err.notEnded': 'The game is not over.',
+  'err.network': 'No connection. Check your network and try again.', 'err.server': 'The server is not responding. Try again shortly.',
+  'adm.short': 'The admin code must be at least 6 characters.', 'adm.exists': 'An admin code already exists.', 'adm.bad': 'Wrong admin code.',
+})

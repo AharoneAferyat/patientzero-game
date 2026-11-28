@@ -1,4 +1,4 @@
-import { db, useValue, useNow, useAutoResolve } from './firebase'
+import { useGame, useNow, useAutoResolve } from './firebase'
 import { ROLES, activeDistribution, ROLE_ORDER } from './engine'
 import { useI18n } from './i18n'
 import { Timer, Circle, Feed, QR } from './ui'
@@ -7,7 +7,7 @@ import End from './End'
 
 export default function PublicScreen({ code }) {
   const { t, roleName } = useI18n()
-  const { loading, value: game } = useValue(db ? `games/${code}` : null)
+  const { loading, game } = useGame(code, null)
   const now = useNow()
   useAutoResolve(code, game, now)
   if (loading) return <div className="center-box"><p className="muted">{t('loading')}</p></div>

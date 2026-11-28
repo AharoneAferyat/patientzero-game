@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
 import { ROLES, ROLE_ORDER, byNumber, sortedEntries } from './engine'
 import { useI18n, GLOSSARY, translate } from './i18n'
@@ -35,13 +36,15 @@ export function TopBar() {
 export function Modal({ onClose, children, wide = false }) {
   const { colon, t } = useI18n()
   useEffect(() => { const f = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) }, [onClose])
-  return (
+  // Affichée au-dessus de la page (portail), jamais à l'intérieur d'un formulaire
+  return createPortal(
     <div className="modal" onClick={onClose}>
       <div className={`modal-box ${wide ? 'wide' : ''}`} onClick={(e) => e.stopPropagation()}>
-        <button className="close" onClick={onClose}>{t('btn.close')}</button>
+        <button type="button" className="close" onClick={onClose}>{t('btn.close')}</button>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -154,7 +157,7 @@ export function Rules({ onClose }) {
     <Modal onClose={onClose}>
       <h2>{t('rules.title')}</h2>
       <p>{t('rules.intro')}</p>
-      <h3>{t('rules.h.flow')}</h3>{list('rules.flow', 5)}
+      <h3>{t('rules.h.flow')}</h3>{list('rules.flow', 6)}
       <h3>{t('rules.h.virus')}</h3>{list('rules.virus', 4)}
       <h3>{t('rules.h.win')}</h3>{list('rules.win', 3)}
       <h3>{t('rules.h.roles')}</h3>

@@ -1,52 +1,15 @@
-import { useEffect } from 'react'
-import { db, mutateGame, runTransaction, groupRef, accountRef, slugify, useValue } from './firebase'
-import { ROLES, byNumber, resetToLobby } from './engine'
+import { db, api, slugify, useValue } from './firebase'
+import { ROLES, byNumber } from './engine'
 import { useI18n } from './i18n'
 import { Feed } from './ui'
 import { go } from './App'
 
-// Enregistre les points : sur chaque compte (classement général) + dans le groupe (si nommé)
-async function writeScores(code, game) {
-  let claimed = false
-  await mutateGame(code, (g) => { if (g.scored) return undefined; claimed = true; g.scored = true; return g })
-  if (!claimed) return
-  const res = game.result || {}
-  const entries = Object.entries(game.players).map(([id, p]) => ({
-    key: p.accountId || slugify(p.name) || id, accountId: p.accountId, name: p.name,
-    pts: res.points?.[id] || 0, win: res.winner === ROLES[game.roles[id]]?.camp ? 1 : 0,
-  }))
-  for (const e of entries) {
-    if (!e.accountId) continue
-    await runTransaction(accountRef(e.accountId), (acc) => {
-      if (!acc) return acc
-      acc.stats = acc.stats || { points: 0, games: 0, wins: 0 }
-      acc.stats.points = (acc.stats.points || 0) + e.pts
-      acc.stats.games = (acc.stats.games || 0) + 1
-      acc.stats.wins = (acc.stats.wins || 0) + e.win
-      return acc
-    }).catch(() => {})
-  }
-  const slug = slugify(game.settings?.group)
-  if (!slug) return
-  await runTransaction(groupRef(slug), (grp) => {
-    grp = grp || {}
-    grp.name = game.settings.group
-    grp.players = grp.players || {}
-    for (const e of entries) {
-      const x = grp.players[e.key] || { name: e.name, points: 0, games: 0, wins: 0 }
-      x.name = e.name; x.points += e.pts; x.games += 1; x.wins += e.win
-      grp.players[e.key] = x
-    }
-    grp.updatedAt = res.at || 0
-    return grp
-  })
-}
+// Les points sont enregistrés par le serveur à la fin de la partie.
 
 export default function End({ code, game, pid, publicView = false }) {
   const { t, roleName, campName } = useI18n()
   const res = game.result || {}
   const isHost = game.hostId === pid
-  useEffect(() => { if (isHost && !game.scored) writeScores(code, game).catch(() => {}) }, [isHost, game.scored]) // eslint-disable-line
 
   const ids = byNumber(game).sort((a, b) => (res.points?.[b] || 0) - (res.points?.[a] || 0) || game.players[a].number - game.players[b].number)
   const winColor = res.winner === 'terroristes' ? 'var(--accent)' : res.winner === 'civils' ? 'var(--text)' : 'var(--muted)'
@@ -85,7 +48,7 @@ export default function End({ code, game, pid, publicView = false }) {
       <Feed game={game} titleKey="g.history" limit={200} />
       {!publicView && (
         <div className="row wrap">
-          {isHost && <button className="primary red" onClick={() => mutateGame(code, (g) => resetToLobby(g))}>{t('btn.replay')}</button>}
+          {isHost && <button className="primary red" onClick={() => api('host', { code, op: 'reset' }).catch(() => {})}>{t('btn.replay')}</button>}
           <button className="ghost" onClick={() => go(null)}>{t('btn.home')}</button>
         </div>
       )}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { mutateGame, serverNow, useNow, useAutoResolve } from './firebase'
-import { ROLES, byNumber, isAlive, applyShot, applyJournal, applyTest, setVirus, setAntidote, setResearch, setBet, pauseGame, resumeGame, stopGame, resolveRound } from './engine'
+import { api, useNow, useAutoResolve } from './firebase'
+import { ROLES, byNumber, isAlive } from './engine'
 import { useI18n } from './i18n'
 import { Timer, Circle, Feed, Notes, ConfirmButton } from './ui'
 
@@ -12,9 +12,10 @@ export default function Game({ code, game, pid }) {
   const me = game.players[pid]
   const isHost = game.hostId === pid
 
-  const act = async (fn) => {
+  // Toutes les actions passent par le serveur, qui vérifie les droits
+  const act = async (body, action = 'act') => {
     setMsg(null)
-    try { await mutateGame(code, (g) => fn(g, serverNow())); return true } catch (e) { setMsg(errText(e, game)); return false }
+    try { await api(action, { code, ...body }); return true } catch (e) { setMsg(errText(e, game)); return false }
   }
 
   return (
@@ -113,27 +114,27 @@ function Actions({ game, pid, act }) {
     const bulletUsed = !!used.bullet?.[pid]
     cards.push(<ActionCard key="tir" game={game} title={t('a.shootT')} mission={missionText(m.tir)}
       status={bulletUsed ? t('s.used') : t('s.oneBullet')} available={!bulletUsed} targets={targetsOf(game, pid)}
-      onConfirm={(x) => act((g, now) => applyShot(g, pid, x, now))} />)
+      onConfirm={(x) => act({ kind: 'shot', target: x })} />)
     const virusDone = !!used.virus || !!pend.virus
     cards.push(<ActionCard key="virus" game={game} title={t('a.virus')} mission={missionText(m.virus)} desc={t('a.virus.d')}
       status={used.virus ? t('s.launched') : pend.virus ? t('s.scheduled') : t('s.available')} available={!virusDone} targets={targetsOf(game, pid, { allowSelf: true })}
-      onConfirm={(x) => act((g, now) => setVirus(g, pid, x, now))} />)
+      onConfirm={(x) => act({ kind: 'virus', target: x })} />)
     const antiDone = !!used.antidote?.[pid] || !!pend.antidote?.[pid]
     cards.push(<ActionCard key="anti" game={game} title={t('a.antidote')} mission={missionText(m.antidote)} desc={t('a.antidote.d')}
       status={used.antidote?.[pid] ? t('s.used') : pend.antidote?.[pid] ? t('s.scheduled') : t('s.available')} available={!antiDone} targets={targetsOf(game, pid, { allowSelf: true })}
-      onConfirm={(x) => act((g, now) => setAntidote(g, pid, x, now))} />)
+      onConfirm={(x) => act({ kind: 'antidote', target: x })} />)
   }
   if (role === 'enqueteur') {
     const done = used.shotRound?.[pid] === r
     cards.push(<ActionCard key="tir" game={game} title={t('a.shootE')} mission={missionText(m.tir)}
       status={done ? t('s.shotDone') : t('s.available')} available={!done} targets={targetsOf(game, pid)}
-      onConfirm={(x) => act((g, now) => applyShot(g, pid, x, now))} />)
+      onConfirm={(x) => act({ kind: 'shot', target: x })} />)
   }
   if (role === 'journaliste') {
     const done = used.journalRound?.[pid] === r
     cards.push(<ActionCard key="enq" game={game} title={t('a.journal')} mission={missionText(m.enquete)} desc={t('a.journal.d')}
       status={done ? t('s.doneRound') : t('s.available')} available={!done} targets={targetsOf(game, pid)}
-      onConfirm={(x) => act((g, now) => applyJournal(g, pid, x, now))} />)
+      onConfirm={(x) => act({ kind: 'journal', target: x })} />)
   }
   if (role === 'chercheur') {
     const cure = game.cure || {}
@@ -141,7 +142,7 @@ function Actions({ game, pid, act }) {
     cards.push(<ActionCard key="rech" game={game} title={t('a.research')} mission={missionText(m.recherche)}
       desc={cure.impossible ? t('a.research.imp') : t('a.research.d', { n: cure.streak || 0 })}
       status={cure.impossible ? t('s.impossible') : done ? t('s.doneRound') : t('s.available')} available={!done && !cure.impossible} targets={targetsOf(game, pid)}
-      onConfirm={(x) => act((g, now) => setResearch(g, pid, x, now))} />)
+      onConfirm={(x) => act({ kind: 'research', target: x })} />)
   }
   if (role === 'civil' || role === 'fanatique') {
     cards.push(<p key="np" className="muted">{t('a.noPower')} {role === 'fanatique' ? t('a.noPowerF') : ''}</p>)
@@ -151,7 +152,7 @@ function Actions({ game, pid, act }) {
   const testUsed = !!used.test?.[pid]
   cards.push(<ActionCard key="test" game={game} title={t('a.test')} mission={missionText(m.test)}
     status={testUsed ? t('s.used') : t('s.available')} available={!testUsed} buttonLabel={t('btn.doTest')}
-    onConfirm={() => act((g, now) => applyTest(g, pid, now))} />)
+    onConfirm={() => act({ kind: 'test' })} />)
 
   return <div className="panel"><h3>{t('g.actions')}</h3>{cards}</div>
 }
@@ -206,7 +207,7 @@ function BetForm({ game, pid, act }) {
       </div>
       <button className="primary" disabled={!camp} onClick={() => {
         const x = {}; Object.keys(terr).forEach((k) => { if (terr[k]) x[k] = true })
-        act((g, now) => setBet(g, pid, { camp, terrorists: x, antibody: anti }, now))
+        act({ kind: 'bet', bet: { camp, terrorists: x, antibody: anti } })
       }}>{t('btn.validateBet')}</button>
     </div>
   )
@@ -235,10 +236,10 @@ function HostControls({ game, act }) {
       <h3>{t('g.host')}</h3>
       <div className="row wrap">
         {paused
-          ? <button onClick={() => act((g, now) => resumeGame(g, now))}>{t('btn.resume')}</button>
-          : <button onClick={() => act((g, now) => pauseGame(g, now))}>{t('btn.pause')}</button>}
-        <ConfirmButton onConfirm={() => act((g, now) => resolveRound(g, now, { force: true }))}>{t('btn.endRound')}</ConfirmButton>
-        <ConfirmButton onConfirm={() => act((g, now) => stopGame(g, now))}>{t('btn.stop')}</ConfirmButton>
+          ? <button onClick={() => act({ op: 'resume' }, 'host')}>{t('btn.resume')}</button>
+          : <button onClick={() => act({ op: 'pause' }, 'host')}>{t('btn.pause')}</button>}
+        <ConfirmButton onConfirm={() => act({ op: 'endRound' }, 'host')}>{t('btn.endRound')}</ConfirmButton>
+        <ConfirmButton onConfirm={() => act({ op: 'stop' }, 'host')}>{t('btn.stop')}</ConfirmButton>
       </div>
     </div>
   )

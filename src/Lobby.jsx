@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
-import { db, ref, update, set, mutateGame, serverNow, clearPid } from './firebase'
-import { ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, modeFor, startGame, RECOMMENDED_MIN, MIN_PLAYERS } from './engine'
+import { useState, useEffect, useRef } from 'react'
+import { api } from './firebase'
+import { ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, modeFor, RECOMMENDED_MIN, MIN_PLAYERS } from './engine'
 import { useI18n } from './i18n'
 import { QR } from './ui'
 import { go } from './App'
@@ -16,15 +16,19 @@ export default function Lobby({ code, game, pid }) {
   const [error, setError] = useState(null)
   const [copied, setCopied] = useState(false)
   const link = `${window.location.origin}${window.location.pathname}?g=${code}`
-  const save = (patch) => update(ref(db, `games/${code}/settings`), patch)
+  const save = (patch) => api('settings', { code, patch }).catch((e) => setError(errText(e, game)))
+  const [mins, setMins] = useState(s.roundMinutes || 10)
+  useEffect(() => setMins(s.roundMinutes || 10), [s.roundMinutes])
+  const minsTimer = useRef(null)
+  const changeMins = (v) => { setMins(v); clearTimeout(minsTimer.current); minsTimer.current = setTimeout(() => save({ roundMinutes: v }), 350) }
   const distErr = validateDistribution(dist, n)
 
   const start = async () => {
     setError(null)
-    try { await mutateGame(code, (g) => startGame(g, serverNow())) } catch (e) { setError(errText(e, game)) }
+    try { await api('start', { code }) } catch (e) { setError(errText(e, game)) }
   }
-  const kick = (id) => set(ref(db, `games/${code}/players/${id}`), null)
-  const leave = async () => { await set(ref(db, `games/${code}/players/${pid}`), null); clearPid(code); go(null) }
+  const kick = (id) => api('kick', { code, target: id }).catch((e) => setError(errText(e, game)))
+  const leave = async () => { try { await api('leave', { code }); go(null) } catch (e) { setError(errText(e, game)) } }
   const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* rien */ } }
 
   return (
@@ -62,7 +66,7 @@ export default function Lobby({ code, game, pid }) {
 
       <div className="panel">
         <h3>{t('lobby.roles')} {custom ? t('lobby.rolesCustom') : t('lobby.rolesAuto')}</h3>
-        {isHost ? <DistEditor code={code} dist={dist} n={n} custom={custom} /> : (
+        {isHost ? <DistEditor dist={dist} n={n} custom={custom} save={save} /> : (
           <ul className="dist">
             {ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <li key={r}><span className="swatch" style={{ background: ROLES[r].color }} />{dist[r]} × {roleName(r)}</li>)}
           </ul>
@@ -74,14 +78,14 @@ export default function Lobby({ code, game, pid }) {
         <h3>{t('lobby.settings')}</h3>
         {isHost ? (
           <>
-            <label>{t('lobby.duration', { n: s.roundMinutes || 10, mode: t(`mode.${mode}`) })}</label>
-            <input type="range" min={3} max={30} step={1} value={s.roundMinutes || 10} onChange={(e) => save({ roundMinutes: Number(e.target.value) })} />
+            <label>{t('lobby.duration', { n: mins, mode: t(`mode.${modeFor(mins)}`) })}</label>
+            <input type="range" min={3} max={30} step={1} value={mins} onChange={(e) => changeMins(Number(e.target.value))} />
             <p className="muted">{t(`mode.${mode}.d`)}</p>
             {mode !== 'court' && <Toggle label={t('lobby.decoys')} value={!!s.decoys} onChange={(v) => save({ decoys: v })} />}
-            {mode === 'long' && <Locations code={code} locations={s.locations} />}
+            {mode === 'long' && <Locations locations={s.locations} save={save} />}
             <Toggle label={t('lobby.survival')} value={!!s.survivalBonus} onChange={(v) => save({ survivalBonus: v })} />
             <Toggle label={t('lobby.bets')} value={!!s.deadBets} onChange={(v) => save({ deadBets: v })} />
-            <GroupInput code={code} value={s.group || ''} />
+            <GroupInput value={s.group || ''} save={save} />
           </>
         ) : (
           <ul className="dist">
@@ -108,9 +112,9 @@ function Toggle({ label, value, onChange }) {
   return <label className="toggle"><input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} /> {label}</label>
 }
 
-function DistEditor({ code, dist, n, custom }) {
+function DistEditor({ dist, n, custom, save }) {
   const { colon, t, roleName } = useI18n()
-  const setDist = (d) => set(ref(db, `games/${code}/settings/customDist`), d)
+  const setDist = (d) => save({ customDist: d })
   const change = (r, delta) => { const d = { ...defaultDistribution(n), ...dist }; d[r] = Math.max(0, (Number(d[r]) || 0) + delta); setDist(d) }
   return (
     <>
@@ -132,12 +136,12 @@ function DistEditor({ code, dist, n, custom }) {
   )
 }
 
-function Locations({ code, locations }) {
+function Locations({ locations, save }) {
   const { colon, t } = useI18n()
   const list = Array.isArray(locations) ? locations : Object.values(locations || {})
   const [local, setLocal] = useState(list.join('\n'))
   useEffect(() => { setLocal(list.join('\n')) }, [JSON.stringify(list)]) // eslint-disable-line
-  const saveLocs = () => set(ref(db, `games/${code}/settings/locations`), local.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 8))
+  const saveLocs = () => save({ locations: local.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 8) })
   return (
     <>
       <label>{t('lobby.locations')}</label>
@@ -146,14 +150,14 @@ function Locations({ code, locations }) {
   )
 }
 
-function GroupInput({ code, value }) {
+function GroupInput({ value, save }) {
   const { colon, t } = useI18n()
   const [v, setV] = useState(value)
   useEffect(() => setV(value), [value])
   return (
     <>
       <label>{t('lobby.group')}</label>
-      <input value={v} maxLength={30} placeholder={t('lobby.groupPh')} onChange={(e) => setV(e.target.value)} onBlur={() => set(ref(db, `games/${code}/settings/group`), v.trim())} />
+      <input value={v} maxLength={30} placeholder={t('lobby.groupPh')} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v.trim() !== value) save({ group: v.trim() }) }} />
     </>
   )
 }
