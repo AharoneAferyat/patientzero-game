@@ -43,7 +43,8 @@ function Shell() {
   else if (!account) content = <AccountScreen onLogged={setAccount} />
   else if (!loc.code) content = <Home account={account} onLogout={async () => { await logout(); setAccount(null) }} />
   else content = <GameRouter code={loc.code} account={account} />
-  return <div className="app"><div className="hazard" /><TopBar />{content}</div>
+  // Classement accessible seulement hors partie
+  return <div className="app"><div className="hazard" /><TopBar ranking={!loc.code && !loc.admin && !!account} />{content}</div>
 }
 
 export function Brand({ small = false }) {

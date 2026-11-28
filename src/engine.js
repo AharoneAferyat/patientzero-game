@@ -12,8 +12,21 @@ export const ROLES = {
   chercheur: { camp: 'civils', color: '#6fc29b' },
   civil: { camp: 'civils', color: '#e8e6e1' },
   fanatique: { camp: 'neutre', color: '#c58fd1' },
+  medecin: { camp: 'civils', color: '#8fd3d6' },
+  garde: { camp: 'civils', color: '#8da2cf' },
+  temoin: { camp: 'civils', color: '#d8c57d' },
+  complice: { camp: 'terroristes', color: '#b5495b' },
 }
-export const ROLE_ORDER = ['terroriste', 'enqueteur', 'journaliste', 'chercheur', 'fanatique', 'civil']
+export const ROLE_ORDER = ['terroriste', 'complice', 'enqueteur', 'journaliste', 'chercheur', 'medecin', 'garde', 'temoin', 'fanatique', 'civil']
+// Petits rôles donnés aux civils (chacun a quelque chose à faire)
+export const SUBS = ['sentinelle', 'infirmier', 'eclaireur', 'archiviste', 'messager', 'portebonheur', 'jumeau', 'ermite', 'confident', 'cobaye']
+// Petits rôles cochés par l'hôte (tous par défaut)
+export function subPoolOf(settings) {
+  const raw = settings?.subPool
+  const list = (Array.isArray(raw) ? raw : raw ? Object.values(raw) : SUBS).filter((x) => SUBS.includes(x))
+  return raw == null ? [...SUBS] : list
+}
+export const SUB_ACTIVE = { infirmier: 'target', eclaireur: 'three', archiviste: 'none', messager: 'text', cobaye: 'none' } // pouvoirs à usage unique
 export const MIN_PLAYERS = 6
 export const MAX_PLAYERS = 16
 export const RECOMMENDED_MIN = 6
@@ -21,6 +34,8 @@ export const GESTURE_COUNT = 16
 // Chiffres clés des règles (utilisés aussi par les règles et la vidéo d'explication)
 export const CURE_STEPS = 2          // recherches réussies d'affilée pour le remède
 export const FANATIC_MAX_ROUND = 3   // le fanatique doit mourir avant la fin de ce round
+export const SHOT_DELAYS = [0, 3, 5, 10] // délai possible entre le tir et l'impact (secondes)
+export const DEFAULT_SHOT_DELAY = 5
 
 export function modeFor(minutes) {
   if (minutes >= 20) return 'long'
@@ -36,15 +51,17 @@ const fail = (key, params) => { throw new GameError(key, params) }
 
 // ---------- Répartition des rôles ----------
 export function defaultDistribution(n) {
-  let t = 1, e = 1, j = 1, c = 1, f = 0
-  if (n < 6) { j = n >= 5 ? 1 : 0; c = 0 }
-  else if (n === 6) { t = 1; c = 1; f = 0 }
-  else if (n === 7) { t = 1; c = 1; f = 1 }
-  else if (n <= 9) { t = 1; c = 2; f = 1 }
-  else if (n <= 14) { t = 2; c = 2; f = 1 }
-  else { t = 3; c = 2; f = 1; j = 2 }
-  const civil = Math.max(n - (t + e + j + c + f), 0)
-  return { terroriste: t, enqueteur: e, journaliste: j, chercheur: c, fanatique: f, civil }
+  const d = { terroriste: 1, complice: 0, enqueteur: 1, journaliste: 1, chercheur: 1, medecin: 0, garde: 0, temoin: 0, fanatique: 0, civil: 0 }
+  if (n === 7) d.fanatique = 1
+  if (n >= 8) { d.chercheur = 2; d.fanatique = 1 }
+  if (n >= 10) { d.terroriste = 2; d.medecin = 1 }
+  if (n >= 13) d.garde = 1
+  if (n >= 14) d.temoin = 1
+  if (n >= 15) { d.terroriste = 3; d.complice = 1 }
+  if (n >= 16) d.journaliste = 2
+  const used = ROLE_ORDER.reduce((a, r) => a + (r === 'civil' ? 0 : d[r]), 0)
+  d.civil = Math.max(n - used, 0)
+  return d
 }
 export const distTotal = (d) => ROLE_ORDER.reduce((a, r) => a + (Number(d?.[r]) || 0), 0)
 export function validateDistribution(d, n) {
@@ -74,6 +91,10 @@ export function generateMissions(role, settings, rng = Math.random) {
   if (role === 'enqueteur') m.tir = { t: 'tir' }
   if (role === 'journaliste') m.enquete = geste()
   if (role === 'chercheur') { const l = loc(); m.recherche = l ? { t: 'recherche', loc: l } : { t: 'recherche' } }
+  if (role === 'medecin') m.vaccine = geste()
+  if (role === 'garde') m.guard = geste()
+  if (role === 'temoin') m.witness = geste()
+  if (role === 'civil') m.minor = geste() // utilisé si son petit rôle a un pouvoir actif
   const tl = loc(); if (tl) m.test = { t: 'test', loc: tl }
   if (settings?.decoys && (role === 'civil' || role === 'fanatique')) m.leurres = [geste(), geste()]
   return m
@@ -90,7 +111,8 @@ export function norm(g) {
   g.players = obj(g.players); g.roles = obj(g.roles); g.infection = obj(g.infection)
   g.pending = obj(g.pending); g.pending.antidote = obj(g.pending.antidote)
   g.used = obj(g.used)
-  for (const k of ['bullet', 'antidote', 'test', 'shotRound', 'journalRound']) g.used[k] = obj(g.used[k])
+  for (const k of ['bullet', 'antidote', 'test', 'shotRound', 'journalRound', 'vaccine', 'witness', 'minor', 'luck']) g.used[k] = obj(g.used[k])
+  g.subs = obj(g.subs); g.fakeSub = obj(g.fakeSub); g.vaccine = obj(g.vaccine); g.guard = obj(g.guard); g.pendingShots = obj(g.pendingShots)
   g.notes = obj(g.notes); g.feed = obj(g.feed); g.cure = obj(g.cure); g.bets = obj(g.bets)
   g.missions = obj(g.missions); g.settings = obj(g.settings)
   return g
@@ -105,6 +127,14 @@ export const sortedEntries = (o) => Object.entries(o || {}).sort((a, b) => (a[0]
 export const isAlive = (g, id) => !!(g.players?.[id] && g.players[id].alive)
 export const byNumber = (g) => Object.keys(g.players || {}).sort((a, b) => (g.players[a].number || 0) - (g.players[b].number || 0))
 export const isInfected = (g, id) => g.infection?.[id] != null && g.infection[id] <= g.round
+// Ce que les autres découvrent d'un joueur (à sa mort, ou via le journaliste) : { role, sub }
+export function shownIdentity(g, id, { forJournalist = false } = {}) {
+  const role = g.roles?.[id]
+  if (forJournalist && role === 'complice') return { role: 'civil', sub: g.fakeSub?.[id] || null }
+  return { role, sub: role === 'civil' ? (g.subs?.[id] || null) : null }
+}
+const vaccinated = (g, id, r) => (g.vaccine?.[id] ?? -1) >= r
+const terroristsAlive = (g) => Object.keys(g.players).filter((id) => g.roles[id] === 'terroriste' && isAlive(g, id))
 
 function assertPlaying(g) {
   if (g.status !== 'playing') fail('err.notPlaying')
@@ -143,6 +173,22 @@ export function startGame(g, now, rng = Math.random) {
   shuffle(ids, rng).forEach((id, i) => { g.roles[id] = rl[i] })
   const civils = ids.filter((id) => g.roles[id] === 'civil')
   g.antibody = civils[Math.floor(rng() * civils.length)]
+  // Petits rôles des civils (sans doublon ; les jumeaux vont par deux)
+  g.subs = {}
+  const chosen = subPoolOf(g.settings)
+  let pool = shuffle(chosen, rng)
+  const todo = shuffle(civils, rng)
+  let twinsDone = false, guard = 0
+  while (todo.length && chosen.length && guard++ < 200) {
+    if (!pool.length) pool = shuffle(chosen.filter((x) => x !== 'jumeau'), rng) // plus assez : on recommence (sauf jumeaux)
+    if (!pool.length) break
+    const sub = pool.shift()
+    if (sub === 'jumeau') { if (!twinsDone && todo.length >= 2) { g.subs[todo.shift()] = 'jumeau'; g.subs[todo.shift()] = 'jumeau'; twinsDone = true } continue }
+    g.subs[todo.shift()] = sub
+  }
+  // Le complice se fait passer pour un civil auprès du journaliste
+  g.fakeSub = {}
+  for (const id of ids) if (g.roles[id] === 'complice') g.fakeSub[id] = SUBS.filter((x) => x !== 'jumeau')[Math.floor(rng() * (SUBS.length - 1))]
   g.missions = {}
   for (const id of ids) g.missions[id] = generateMissions(g.roles[id], g.settings, rng)
 
@@ -151,8 +197,15 @@ export function startGame(g, now, rng = Math.random) {
   g.pausedRemaining = null
   g.cure = { streak: 0, impossible: !ids.some((id) => g.roles[id] === 'chercheur') }
   g.infection = {}; g.pending = {}; g.used = {}; g.notes = {}; g.feed = {}; g.bets = {}
+  g.vaccine = {}; g.guard = {}; g.pendingShots = {}
   g.result = null; g.scored = null
   norm(g)
+  // Confident : un joueur garanti « pas terroriste »
+  for (const id of ids) {
+    if (g.subs[id] !== 'confident') continue
+    const ok = shuffle(ids.filter((o) => o !== id && g.roles[o] !== 'terroriste'), rng)[0]
+    if (ok) addNote(g, id, now, 'n.confident', { target: ok }, 'secret')
+  }
   addFeed(g, now, 'f.start')
   addFeed(g, now, 'f.round', { n: 1 }, 'round')
   return g
@@ -169,9 +222,16 @@ export function applyShot(g, shooter, target, now) {
     if (g.used.shotRound[shooter] === g.round) fail('err.shotThisRound')
     g.used.shotRound[shooter] = g.round
   } else fail('err.noWeapon')
-  kill(g, target, 'balle', shooter)
-  addFeed(g, now, 'f.shot', { target, role: g.roles[target] }, 'death')
-  addNote(g, shooter, now, 'n.youShot', { target, role: g.roles[target] }, 'action')
+  const delay = SHOT_DELAYS.includes(Number(g.settings.shotDelay)) ? Number(g.settings.shotDelay) : DEFAULT_SHOT_DELAY
+  if (delay > 0) {
+    // Le tir part : tout le monde l'entend, l'impact arrive dans quelques secondes
+    const resolveAt = now + delay * 1000
+    g.pendingShots[key(now)] = { shooter, target, resolveAt }
+    addFeed(g, now, 'f.shotFired', { resolveAt }, 'shot')
+    addNote(g, shooter, now, 'n.shotAway', { target, s: delay }, 'action')
+    return g
+  }
+  hitTarget(g, shooter, target, now, false)
   checkWin(g, now)
   return g
 }
@@ -181,7 +241,7 @@ export function applyJournal(g, pid, target, now) {
   if (g.roles[pid] !== 'journaliste') fail('err.notRole')
   if (g.used.journalRound[pid] === g.round) fail('err.investigatedThisRound')
   g.used.journalRound[pid] = g.round
-  addNote(g, pid, now, 'n.journal', { target, role: g.roles[target] }, 'secret')
+  addNote(g, pid, now, 'n.journal', { target, ...shownIdentity(g, target, { forJournalist: true }) }, 'secret')
   return g
 }
 
@@ -190,6 +250,104 @@ export function applyTest(g, pid, now) {
   if (g.used.test[pid]) fail('err.testUsed')
   g.used.test[pid] = true
   addNote(g, pid, now, isInfected(g, pid) ? 'n.testPos' : 'n.testNeg', {}, 'secret')
+  return g
+}
+
+// Impact d'un tir (garde du corps, porte-bonheur, sinon mort)
+function hitTarget(g, shooter, target, now, announced) {
+  if (!isAlive(g, target)) { addNote(g, shooter, now, 'n.shotMissed', { target }, 'action'); if (announced) addFeed(g, now, 'f.shotNoVictim', {}, 'shot'); return }
+  const guard = Object.keys(g.guard).find((gid) => isAlive(g, gid) && g.guard[gid]?.round === g.round && g.guard[gid]?.target === target)
+  if (guard) {
+    addNote(g, shooter, now, 'n.shotMissed', { target }, 'action')
+    addNote(g, guard, now, 'n.guardSaved', { target }, 'secret')
+    if (announced) addFeed(g, now, 'f.shotNoVictim', {}, 'shot')
+    return
+  }
+  if (g.subs[target] === 'portebonheur' && !g.used.luck[target]) {
+    g.used.luck[target] = true
+    addNote(g, shooter, now, 'n.shotMissed', { target }, 'action')
+    addNote(g, target, now, 'n.luckSaved', {}, 'secret')
+    if (announced) addFeed(g, now, 'f.shotNoVictim', {}, 'shot')
+    return
+  }
+  kill(g, target, 'balle', shooter)
+  addFeed(g, now, 'f.shot', { target, ...shownIdentity(g, target) }, 'death')
+  addNote(g, shooter, now, 'n.youShot', { target, ...shownIdentity(g, target) }, 'action')
+}
+// Résout les tirs dont le délai est écoulé (ou tous si force). Renvoie true si quelque chose a changé.
+export function resolveShots(g, now, { force = false } = {}) {
+  norm(g)
+  if (g.status !== 'playing') return false
+  const due = Object.entries(g.pendingShots).filter(([, s]) => force || s.resolveAt <= now).sort((a, b) => (a[0] < b[0] ? -1 : 1))
+  for (const [k, s] of due) {
+    delete g.pendingShots[k]
+    if (g.status !== 'playing') break
+    hitTarget(g, s.shooter, s.target, now, true)
+    checkWin(g, now)
+  }
+  return due.length > 0
+}
+
+// Médecin : vaccine un joueur (ne peut pas être infecté ce round ni le suivant)
+export function applyVaccine(g, pid, target, now) {
+  norm(g); assertPlaying(g); assertAliveActor(g, pid); assertTarget(g, target, { allowSelf: true })
+  if (g.roles[pid] !== 'medecin') fail('err.notRole')
+  if (g.used.vaccine[pid]) fail('err.oneShotUsed')
+  g.used.vaccine[pid] = true
+  g.vaccine[target] = g.round + 1
+  addNote(g, pid, now, 'n.vaccine', { target, n: g.round + 1 }, 'action')
+  return g
+}
+// Garde du corps : protège un joueur contre les tirs pendant ce round
+export function setGuard(g, pid, target, now) {
+  norm(g); assertPlaying(g); assertAliveActor(g, pid); assertTarget(g, target, { self: pid })
+  if (g.roles[pid] !== 'garde') fail('err.notRole')
+  if (g.guard[pid]?.round === g.round) fail('err.guardDone')
+  g.guard[pid] = { round: g.round, target }
+  addNote(g, pid, now, 'n.guard', { target }, 'action')
+  return g
+}
+// Témoin : découvre qui a tiré sur une victime
+export function applyWitness(g, pid, target, now) {
+  norm(g); assertPlaying(g); assertAliveActor(g, pid)
+  if (g.roles[pid] !== 'temoin') fail('err.notRole')
+  if (g.used.witness[pid]) fail('err.oneShotUsed')
+  const v = g.players[target]
+  if (!v || v.alive || v.deathCause !== 'balle' || !v.killedBy) fail('err.notShot')
+  g.used.witness[pid] = true
+  addNote(g, pid, now, 'n.witness', { target, by: v.killedBy }, 'secret')
+  return g
+}
+// Petits rôles civils à usage unique
+export function applyMinor(g, pid, { target, targets, text } = {}, now) {
+  norm(g); assertPlaying(g); assertAliveActor(g, pid)
+  const sub = g.roles[pid] === 'civil' ? g.subs[pid] : null
+  if (!sub || !SUB_ACTIVE[sub]) fail('err.notRole')
+  if (g.used.minor[pid]) fail('err.oneShotUsed')
+  if (sub === 'infirmier') {
+    assertTarget(g, target, { self: pid })
+    addNote(g, pid, now, isInfected(g, target) ? 'n.nursePos' : 'n.nurseNeg', { target }, 'secret')
+  } else if (sub === 'eclaireur') {
+    if (g.round < 2) fail('err.fromRound2')
+    const list = [...new Set(Array.isArray(targets) ? targets : [])]
+    if (list.length !== 3) fail('err.pickThree')
+    list.forEach((t) => assertTarget(g, t, { self: pid }))
+    const yes = list.some((t) => g.roles[t] === 'terroriste')
+    addNote(g, pid, now, yes ? 'n.scoutYes' : 'n.scoutNo', { a: list[0], b: list[1], c: list[2] }, 'secret')
+  } else if (sub === 'archiviste') {
+    addNote(g, pid, now, 'n.archivist', { n: terroristsAlive(g).length }, 'secret')
+  } else if (sub === 'messager') {
+    const msg = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 120)
+    if (msg.length < 2) fail('err.msgEmpty')
+    addFeed(g, now, 'f.anon', { text: msg }, 'anon')
+    addNote(g, pid, now, 'n.messageSent', {}, 'action')
+  } else if (sub === 'cobaye') { // « Généticien » : l'anticorps est-il l'un de mes deux voisins ?
+    const ring = byNumber(g).filter((id) => isAlive(g, id))
+    const i = ring.indexOf(pid), L = ring.length
+    const nbs = [...new Set([ring[(i + 1) % L], ring[(i - 1 + L) % L]])].filter((x) => x !== pid)
+    addNote(g, pid, now, nbs.includes(g.antibody) ? 'n.guineaYes' : 'n.guineaNo', {}, 'secret')
+  }
+  g.used.minor[pid] = true
   return g
 }
 
@@ -246,6 +404,8 @@ export function resolveRound(g, now, { force = false } = {}) {
   norm(g)
   if (g.status !== 'playing') { const e = new GameError('silent'); e.silent = true; throw e }
   if (!force && (g.pausedRemaining != null || now < g.roundEndsAt)) { const e = new GameError('silent'); e.silent = true; throw e }
+  resolveShots(g, now, { force: true })
+  if (g.status !== 'playing') return g
   const r = g.round
   const inf = g.infection
   const pend = g.pending
@@ -255,7 +415,7 @@ export function resolveRound(g, now, { force = false } = {}) {
   if (pend.virus) {
     g.used.virus = true
     const t = pend.virus.target
-    if (alive(t) && inf[t] == null) inf[t] = r
+    if (alive(t) && inf[t] == null && !vaccinated(g, t, r)) inf[t] = r
   }
   // 2. Antidotes (guérit + bloque la propagation ce round)
   const walls = {}
@@ -272,7 +432,7 @@ export function resolveRound(g, now, { force = false } = {}) {
     const i = ring.indexOf(s)
     for (const dir of [1, -1]) {
       const nb = ring[(i + dir + len) % len]
-      if (nb !== s && inf[nb] == null && !walls[nb]) newly.add(nb)
+      if (nb !== s && inf[nb] == null && !walls[nb] && !vaccinated(g, nb, r) && g.subs[nb] !== 'ermite') newly.add(nb)
     }
   }
   newly.forEach((id) => { inf[id] = r + 1 })
@@ -297,7 +457,7 @@ export function resolveRound(g, now, { force = false } = {}) {
   g.pending = {}
   norm(g)
 
-  const postDeaths = () => { for (const id of virusDeaths) addFeed(g, now, 'f.virusDeath', { target: id, role: g.roles[id] }, 'death') }
+  const postDeaths = () => { for (const id of virusDeaths) addFeed(g, now, 'f.virusDeath', { target: id, ...shownIdentity(g, id) }, 'death') }
   if (cureDone) { postDeaths(); return endGame(g, now, 'civils', 'r.cure') }
   const ws = winState(g)
   if (ws) { postDeaths(); return endGame(g, now, ws.winner, ws.reason) }
@@ -311,6 +471,14 @@ export function resolveRound(g, now, { force = false } = {}) {
   if (!virusDeaths.length) addFeed(g, now, 'f.noVirusDeath')
   const nInf = Object.keys(g.players).filter((id) => alive(id) && isInfected(g, id)).length
   addFeed(g, now, 'f.infected', { n: nInf })
+  // Sentinelle : un de mes voisins est-il infecté ?
+  const ring2 = byNumber(g).filter(alive)
+  for (const id of ring2) {
+    if (g.subs[id] !== 'sentinelle' || g.roles[id] !== 'civil') continue
+    const i = ring2.indexOf(id), L = ring2.length
+    const nbs = [...new Set([ring2[(i + 1) % L], ring2[(i - 1 + L) % L]])].filter((x) => x !== id)
+    addNote(g, id, now, nbs.some((x) => isInfected(g, x)) ? 'n.sentinelYes' : 'n.sentinelNo', {}, 'secret')
+  }
   return g
 }
 
@@ -319,7 +487,7 @@ export function winState(g) {
   const ids = Object.keys(g.players)
   const terrAlive = ids.filter((id) => g.roles[id] === 'terroriste' && isAlive(g, id))
   if (terrAlive.length === 0) return { winner: 'civils', reason: 'r.allTerroDead' }
-  const others = ids.filter((id) => isAlive(g, id) && g.roles[id] !== 'terroriste' && id !== g.antibody)
+  const others = ids.filter((id) => isAlive(g, id) && g.roles[id] !== 'terroriste' && g.roles[id] !== 'complice' && id !== g.antibody)
   if (others.length === 0) return { winner: 'terroristes', reason: 'r.onlyTerro' }
   return null
 }

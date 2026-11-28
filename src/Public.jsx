@@ -2,6 +2,7 @@ import { useGame, useNow, useAutoResolve } from './firebase'
 import { ROLES, activeDistribution, ROLE_ORDER } from './engine'
 import { useI18n } from './i18n'
 import { Timer, Circle, Feed, QR } from './ui'
+import { BigAnnouncer, ShotBanner } from './Fx'
 import { Brand } from './App'
 import End from './End'
 
@@ -32,10 +33,12 @@ export default function PublicScreen({ code }) {
       </div>
     )
   }
-  if (game.status === 'ended') return <End code={code} game={game} pid={null} publicView />
+  if (game.status === 'ended') return <><BigAnnouncer game={game} now={now} /><End code={code} game={game} pid={null} publicView /></>
   return (
     <div className="public">
+      <BigAnnouncer game={game} now={now} />
       <Timer game={game} now={now} big />
+      <ShotBanner game={game} now={now} />
       <div className="public-grid">
         <div className="panel"><Circle game={game} size={520} /></div>
         <Feed game={game} limit={14} />

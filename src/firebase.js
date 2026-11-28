@@ -101,6 +101,9 @@ export function composeGame(pub, priv, uid) {
   const P = priv || {}
   g.roles = { ...(pub.deadRoles || {}), ...(pub.result?.roles || {}) }
   if (P.role && uid) { g.roles[uid] = P.role; (P.allies || []).forEach((a) => { g.roles[a] = P.role }) }
+  g.subs = { ...(pub.deadSubs || {}), ...(pub.result?.subs || {}) }
+  if (P.sub && uid) g.subs[uid] = P.sub
+  ;(P.twins || []).forEach((tw) => { g.roles[tw] = 'civil'; g.subs[tw] = 'jumeau' })
   g.antibody = pub.result?.antibody || null
   const u = P.used || {}
   g.missions = uid ? { [uid]: P.missions || {} } : {}
@@ -108,7 +111,9 @@ export function composeGame(pub, priv, uid) {
   g.used = uid ? {
     bullet: { [uid]: u.bullet }, antidote: { [uid]: u.antidote }, test: { [uid]: u.test },
     shotRound: { [uid]: u.shotRound }, journalRound: { [uid]: u.journalRound }, virus: u.virus,
+    vaccine: { [uid]: u.vaccine }, witness: { [uid]: u.witness }, minor: { [uid]: u.minor }, luck: { [uid]: u.luck },
   } : {}
+  g.guard = uid && u.guardRound != null ? { [uid]: { round: u.guardRound, target: u.guardTarget } } : {}
   g.pending = { virus: P.pendingVirus || null, antidote: uid ? { [uid]: P.pendingAntidote || null } : {}, research: P.research || null }
   g.bets = P.bet && uid ? { [uid]: P.bet } : {}
   return g
@@ -122,13 +127,17 @@ export function useGame(code, uid) {
 
 // ---------- Fin de round automatique quand le minuteur arrive à 0 ----------
 export function useAutoResolve(code, game, now) {
-  const tried = useRef(null)
+  const tried = useRef({})
   useEffect(() => {
-    if (!game || game.status !== 'playing' || game.pausedRemaining != null) return
-    if (now >= game.roundEndsAt + 300 && tried.current !== game.round) {
-      tried.current = game.round
-      const delay = Math.random() * 800 // évite que tous les téléphones demandent en même temps
-      setTimeout(() => { api('tick', { code }).catch(() => {}).finally(() => { setTimeout(() => { tried.current = null }, 2500) }) }, delay)
-    }
+    if (!game || game.status !== 'playing') return
+    // le prochain événement à résoudre : un tir qui arrive à l'impact, ou la fin du round
+    const due = []
+    for (const at of game.pendingShots || []) if (now >= at + 250) due.push(`s${at}`)
+    if (game.pausedRemaining == null && now >= game.roundEndsAt + 300) due.push(`r${game.round}`)
+    const k = due.find((x) => !tried.current[x])
+    if (!k) return
+    tried.current[k] = true
+    const delay = Math.random() * 600 // évite que tous les téléphones demandent en même temps
+    setTimeout(() => { api('tick', { code }).catch(() => {}).finally(() => { setTimeout(() => { delete tried.current[k] }, 2500) }) }, delay)
   }, [now, game, code])
 }

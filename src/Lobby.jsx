@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from './firebase'
-import { ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, modeFor, MIN_PLAYERS, MAX_PLAYERS } from './engine'
+import { SUBS, subPoolOf, SHOT_DELAYS, DEFAULT_SHOT_DELAY, ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, modeFor, MIN_PLAYERS, MAX_PLAYERS } from './engine'
 import { useI18n } from './i18n'
 import { QR } from './ui'
 import { go } from './App'
@@ -83,17 +83,23 @@ export default function Lobby({ code, game, pid }) {
             <p className="muted">{t(`mode.${mode}.d`)}</p>
             {mode !== 'court' && <Toggle label={t('lobby.decoys')} value={!!s.decoys} onChange={(v) => save({ decoys: v })} />}
             {mode === 'long' && <Locations locations={s.locations} save={save} />}
+            <label>{t('lobby.shotDelay')}</label>
+            <div className="row wrap">{SHOT_DELAYS.map((d) => <button key={d} className={(s.shotDelay ?? DEFAULT_SHOT_DELAY) === d ? 'sel' : ''} onClick={() => save({ shotDelay: d })}>{d === 0 ? t('lobby.instant') : `${d} s`}</button>)}</div>
+            <p className="muted small">{t('lobby.shotDelay.d')}</p>
             <Toggle label={t('lobby.survival')} value={!!s.survivalBonus} onChange={(v) => save({ survivalBonus: v })} />
             <Toggle label={t('lobby.bets')} value={!!s.deadBets} onChange={(v) => save({ deadBets: v })} />
             <GroupInput value={s.group || ''} save={save} />
+            <SubPool settings={s} save={save} />
           </>
         ) : (
           <ul className="dist">
             <li>{t('lobby.sRounds', { n: s.roundMinutes || 10, mode: t(`mode.${mode}`) })}</li>
             {mode !== 'court' && <li>{t('lobby.sDecoys')}{colon}{s.decoys ? t('yes') : t('no')}</li>}
+            <li>{t('lobby.shotDelay')}{colon}{(s.shotDelay ?? DEFAULT_SHOT_DELAY) === 0 ? t('lobby.instant') : `${s.shotDelay ?? DEFAULT_SHOT_DELAY} s`}</li>
             <li>{t('lobby.sSurvival')}{colon}{s.survivalBonus ? t('yes') : t('no')}</li>
             <li>{t('lobby.sBets')}{colon}{s.deadBets ? t('yes') : t('no')}</li>
             {s.group && <li>{t('lobby.sGroup', { g: s.group })}</li>}
+            <li>{t('lobby.subs')}{colon}{subPoolOf(s).map((x) => t(`sub.${x}`)).join(', ') || '—'}</li>
           </ul>
         )}
       </div>
@@ -105,6 +111,24 @@ export default function Lobby({ code, game, pid }) {
         </>
       ) : <p className="muted center">{t('lobby.wait')}</p>}
     </div>
+  )
+}
+
+// Petits rôles des civils : l'hôte coche ceux qui peuvent sortir
+function SubPool({ settings, save }) {
+  const { t } = useI18n()
+  const pool = subPoolOf(settings)
+  const toggle = (x) => save({ subPool: pool.includes(x) ? pool.filter((y) => y !== x) : [...pool, x] })
+  return (
+    <>
+      <label>{t('lobby.subs')}</label>
+      <p className="muted small">{t('lobby.subs.d')}</p>
+      <div className="sub-pool">
+        {SUBS.map((x) => (
+          <label key={x} className="toggle" title={t(`sub.${x}.p`)}><input type="checkbox" checked={pool.includes(x)} onChange={() => toggle(x)} /> {t(`sub.${x}`)}</label>
+        ))}
+      </div>
+    </>
   )
 }
 

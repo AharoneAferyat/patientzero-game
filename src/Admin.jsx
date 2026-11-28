@@ -105,6 +105,7 @@ function DemoSetup({ onCreated }) {
   const [minutes, setMinutes] = useState(10)
   const [decoys, setDecoys] = useState(true)
   const [deadBets, setDeadBets] = useState(true)
+  const [shotDelay, setShotDelay] = useState(5)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(null)
   const dist = defaultDistribution(n)
@@ -119,9 +120,11 @@ function DemoSetup({ onCreated }) {
       <input type="range" min={3} max={30} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />
       <label className="toggle"><input type="checkbox" checked={decoys} onChange={(e) => setDecoys(e.target.checked)} /> Leurres</label>
       <label className="toggle"><input type="checkbox" checked={deadBets} onChange={(e) => setDeadBets(e.target.checked)} /> Paris des morts</label>
+      <label>Délai des tirs</label>
+      <div className="row wrap">{[0, 3, 5, 10].map((d) => <button key={d} className={shotDelay === d ? 'sel' : ''} onClick={() => setShotDelay(d)}>{d === 0 ? 'Immédiat' : `${d} s`}</button>)}</div>
       <button className="primary red" disabled={busy} onClick={async () => {
         setBusy(true); setErr(null)
-        try { const r = await api('adminDemoCreate', { n, minutes, decoys, deadBets }, A); onCreated(r.code) } catch (e) { setErr(e.key || 'Erreur') } finally { setBusy(false) }
+        try { const r = await api('adminDemoCreate', { n, minutes, decoys, deadBets, shotDelay }, A); onCreated(r.code) } catch (e) { setErr(e.key || 'Erreur') } finally { setBusy(false) }
       }}>Lancer une partie démo</button>
       {err && <p className="error">{err}</p>}
     </div>
@@ -171,7 +174,7 @@ function DemoRun({ code, onNew }) {
             return (
               <tr key={id} className={id === viewer ? 'me' : ''}>
                 <td>{p.number}</td><td>{p.name}</td>
-                <td><span className="swatch" style={{ background: ROLES[role]?.color }} />{t(`role.${role}`)}{id === secret.antibody ? <span className="tag">anticorps</span> : null}</td>
+                <td><span className="swatch" style={{ background: ROLES[role]?.color }} />{secret.subs?.[id] ? t(`sub.${secret.subs[id]}`) : t(`role.${role}`)}{id === secret.antibody ? <span className="tag">anticorps</span> : null}</td>
                 <td>{p.alive ? 'Vivant' : `Mort R${p.deathRound}`} {p.alive && inf(id) ? <span className="inf">· infecté</span> : null}</td>
               </tr>
             )

@@ -32,7 +32,7 @@ export default function End({ code, game, pid, publicView = false }) {
                 <tr key={id} className={id === pid ? 'me' : ''}>
                   <td>{p.number}</td>
                   <td>{p.name}</td>
-                  <td><span className="swatch" style={{ background: ROLES[role]?.color }} />{roleName(role)}{id === game.antibody ? <span className="tag">{t('end.antibody')}</span> : null}</td>
+                  <td><span className="swatch" style={{ background: ROLES[role]?.color }} />{roleName(role, game.subs?.[id])}{id === game.antibody ? <span className="tag">{t('end.antibody')}</span> : null}</td>
                   <td>{p.alive ? t('end.alive') : t('end.deadAt', { n: p.deathRound, c: t(`cause.${p.deathCause}`) })}</td>
                   <td title={detail(id)}><b>{res.points?.[id] || 0}</b></td>
                 </tr>
@@ -56,23 +56,5 @@ export default function End({ code, game, pid, publicView = false }) {
   )
 }
 
-export function Leaderboard({ group, global = false, highlight = null, limit = 20 }) {
-  const { t } = useI18n()
-  const slug = slugify(group)
-  const { value } = useValue(db ? (global ? 'accounts' : slug ? `groups/${slug}` : null) : null)
-  const rows = global
-    ? Object.entries(value || {}).map(([id, a]) => ({ id, name: a.name, ...(a.stats || {}) })).filter((e) => (e.games || 0) > 0)
-    : Object.entries(value?.players || {}).map(([id, e]) => ({ id, ...e }))
-  const list = rows.sort((a, b) => (b.points || 0) - (a.points || 0) || (b.wins || 0) - (a.wins || 0)).slice(0, limit)
-  return (
-    <div className="panel">
-      <h3>{global ? t('lb.global') : t('lb.title', { g: group })}</h3>
-      {list.length === 0 ? <p className="muted">{t('lb.empty')}</p> : (
-        <table className="results">
-          <thead><tr><th>#</th><th>{t('end.colPlayer')}</th><th>{t('lb.pts')}</th><th>{t('lb.wins')}</th><th>{t('lb.games')}</th></tr></thead>
-          <tbody>{list.map((e, i) => <tr key={e.id} className={e.id === highlight ? 'me' : ''}><td>{i + 1}</td><td>{e.name}</td><td><b>{e.points || 0}</b></td><td>{e.wins || 0}</td><td>{e.games || 0}</td></tr>)}</tbody>
-        </table>
-      )}
-    </div>
-  )
-}
+import { Leaderboard } from './Leaderboard'
+export { Leaderboard }

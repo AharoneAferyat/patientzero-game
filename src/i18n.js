@@ -10,7 +10,7 @@ const fr = {
   // Général
   'app.kicker': 'Jeu à rôles cachés',
   'app.tagline': 'Terroristes, virus et anticorps. Qui est vraiment de ton côté ?',
-  'btn.rules': 'Règles', 'btn.close': 'Fermer', 'btn.howto': 'Comment jouer (2 min 30)', 'btn.glossary': 'Lexique',
+  'btn.rules': 'Règles', 'btn.close': 'Fermer', 'btn.howto': 'Comment jouer (3 min)', 'btn.glossary': 'Lexique',
   'btn.join': 'Rejoindre', 'btn.create': 'Créer une partie', 'btn.back': 'Retour', 'btn.cancel': 'Annuler',
   'btn.confirm': 'Confirmer ?', 'btn.chooseTarget': 'Choisir une cible', 'btn.validate': 'Valider',
   'btn.missionDone': 'Mission faite — valider', 'btn.copyLink': 'Copier le lien', 'btn.linkCopied': 'Lien copié',
@@ -143,7 +143,7 @@ const fr = {
 const en = {
   'app.kicker': 'Hidden role game',
   'app.tagline': 'Terrorists, a virus and antibodies. Who is really on your side?',
-  'btn.rules': 'Rules', 'btn.close': 'Close', 'btn.howto': 'How to play (2.5 min)', 'btn.glossary': 'Glossary',
+  'btn.rules': 'Rules', 'btn.close': 'Close', 'btn.howto': 'How to play (3 min)', 'btn.glossary': 'Glossary',
   'btn.join': 'Join', 'btn.create': 'Create a game', 'btn.back': 'Back', 'btn.cancel': 'Cancel',
   'btn.confirm': 'Confirm?', 'btn.chooseTarget': 'Choose a target', 'btn.validate': 'Confirm',
   'btn.missionDone': 'Mission done — confirm', 'btn.copyLink': 'Copy link', 'btn.linkCopied': 'Link copied',
@@ -308,7 +308,7 @@ export function useI18n() {
   const t = (key, params) => translate(lang, key, { max: CURE_STEPS, fr: FANATIC_MAX_ROUND, ...(params || {}) })
   // Mot-clé avec traduction dans l'autre langue si l'option est activée
   const kw = (key) => (dual ? `${t(key)} (${translate(other, key)})` : t(key))
-  const roleName = (role) => kw(`role.${role}`)
+  const roleName = (role, sub) => (sub ? kw(`sub.${sub}`) : kw(`role.${role}`))
   const campName = (camp) => kw(`camp.${camp}`)
   const playerLabel = (game, id) => { const p = game?.players?.[id]; return p ? `${p.name} (n°${p.number})` : '?' }
   // Traduit un message du moteur { k, p }
@@ -316,8 +316,8 @@ export function useI18n() {
     if (!m) return ''
     if (m.text) return m.text // anciens messages
     const p = { ...(m.p || {}) }
-    for (const k of ['target', 'by']) if (p[k]) p[k] = playerLabel(game, p[k])
-    if (p.role) p.role = roleName(p.role)
+    for (const k of ['target', 'by', 'a', 'b', 'c']) if (p[k]) p[k] = playerLabel(game, p[k])
+    if (p.role) p.role = roleName(p.role, p.sub)
     if (p.winner) p.winner = t(`w.${p.winner}`)
     if (p.reason) p.reason = t(p.reason)
     return t(m.k, p)
@@ -520,3 +520,94 @@ Object.assign(DICT.en, {
   'err.network': 'No connection. Check your network and try again.', 'err.server': 'The server is not responding. Try again shortly.',
   'adm.short': 'The admin code must be at least 6 characters.', 'adm.exists': 'An admin code already exists.', 'adm.bad': 'Wrong admin code.',
 })
+
+// ---------- v9 : nouveaux rôles, petits rôles civils, tirs différés, effets ----------
+Object.assign(DICT.fr, {
+  'btn.ranking': 'Classement', 'btn.next': 'Suivant', 'btn.use': 'Utiliser', 'btn.write': 'Écrire le message',
+  'role.civil.p': 'Tu es civil. L’un des civils porte l’anticorps sans le savoir : s’il est infecté, il guérit tout seul.',
+  'role.medecin': 'Médecin', 'role.medecin.p': 'Une fois dans la partie, tu vaccines quelqu’un (toi compris) : il ne peut pas être infecté pendant ce round et le suivant.', 'role.medecin.o': 'Éliminer tous les terroristes ou faire développer le remède.',
+  'role.garde': 'Garde du corps', 'role.garde.p': 'À chaque round, tu protèges un joueur (pas toi). Si on lui tire dessus, la balle est perdue et personne ne meurt. Toi seul le sais.', 'role.garde.o': 'Éliminer tous les terroristes ou faire développer le remède.',
+  'role.temoin': 'Témoin', 'role.temoin.p': 'Une fois dans la partie, tu choisis une victime d’un tir et tu découvres qui a tiré.', 'role.temoin.o': 'Éliminer tous les terroristes ou faire développer le remède.',
+  'role.complice': 'Complice', 'role.complice.p': 'Pas de pouvoir. Tu joues pour les terroristes, mais tu ne sais pas qui ils sont (et eux non plus pour toi). Le journaliste te voit comme un civil.', 'role.complice.o': 'Faire gagner les terroristes : semer le doute, protéger les suspects à l’oral.',
+  'sub.sentinelle': 'Sentinelle', 'sub.sentinelle.p': 'Au début de chaque round, tu apprends si au moins un de tes deux voisins (numéros) est infecté.',
+  'sub.infirmier': 'Infirmier', 'sub.infirmier.p': 'Une fois : tu fais le test d’infection de quelqu’un d’autre (résultat secret).', 'sub.infirmier.a': 'Tester quelqu’un (1 fois)',
+  'sub.eclaireur': 'Éclaireur', 'sub.eclaireur.p': 'Une fois, à partir du round 2 : tu choisis 3 joueurs et tu apprends si au moins l’un d’eux est terroriste.', 'sub.eclaireur.a': 'Éclairer 3 joueurs (1 fois)',
+  'sub.archiviste': 'Archiviste', 'sub.archiviste.p': 'Une fois : tu apprends combien de terroristes sont encore en vie.', 'sub.archiviste.a': 'Consulter les archives (1 fois)',
+  'sub.messager': 'Messager', 'sub.messager.p': 'Une fois : tu envoies un message anonyme qui s’affiche chez tout le monde.', 'sub.messager.a': 'Message anonyme (1 fois)',
+  'sub.portebonheur': 'Porte-bonheur', 'sub.portebonheur.p': 'Passif : la première balle qui te vise te rate.',
+  'sub.jumeau': 'Jumeau', 'sub.jumeau.p': 'Tu as un jumeau : vous savez tous les deux que l’autre est civil.',
+  'sub.ermite': 'Ermite', 'sub.ermite.p': 'Passif : le virus ne se propage pas jusqu’à toi (seule une infection directe peut t’atteindre).',
+  'sub.confident': 'Confident', 'sub.confident.p': 'Au début de la partie, on te montre un joueur qui n’est pas terroriste.',
+  'sub.cobaye': 'Généticien', 'sub.cobaye.p': 'Une fois : tu apprends si le porteur d’anticorps est l’un de tes deux voisins (sans savoir lequel).', 'sub.cobaye.a': 'Analyser mes voisins (1 fois)',
+  'g.twin': 'Ton jumeau', 'g.targets': 'Cibles',
+  'a.vaccine': 'Vacciner (1 fois)', 'a.vaccine.d': 'Le joueur ne peut pas être infecté pendant ce round et le suivant.',
+  'a.guard': 'Protéger (1 fois par round)', 'a.guard.d': 'Si on tire sur ce joueur ce round, la balle est perdue.', 'a.guard.on': 'Ce round, tu protèges {target}.',
+  'a.witness': 'Témoigner (1 fois)', 'a.witness.d': 'Choisis une victime d’un tir : tu découvres qui a tiré.',
+  'a.noPowerC': 'Défends les suspects, accuse les innocents…', 'a.msgPh': 'Ton message (120 caractères max)', 'a.pickN': 'Choisis {n} joueurs ({k}/{n}).', 'a.noTarget': 'Aucune cible possible pour l’instant.',
+  's.passive': 'passif',
+  'n.confident': '{target} n’est pas terroriste.', 'n.shotMissed': 'Ton tir sur {target} n’a fait aucune victime.', 'n.guardSaved': 'Tu as sauvé {target} d’un tir !',
+  'n.luckSaved': 'Une balle t’a raté de peu… Ta chance est épuisée.', 'n.vaccine': '{target} est vacciné(e) jusqu’à la fin du round {n}.', 'n.guard': 'Tu protèges {target} pendant ce round.',
+  'n.witness': '{target} a été abattu(e) par {by}.', 'n.nursePos': '{target} est infecté(e).', 'n.nurseNeg': '{target} n’est pas infecté(e).',
+  'n.scoutYes': 'Au moins un terroriste parmi {a}, {b} et {c}.', 'n.scoutNo': 'Aucun terroriste parmi {a}, {b} et {c}.', 'n.archivist': 'Terroristes encore en vie : {n}.',
+  'n.messageSent': 'Ton message anonyme a été envoyé.', 'n.guineaYes': 'Le porteur d’anticorps est l’un de tes deux voisins.', 'n.guineaNo': 'Le porteur d’anticorps n’est pas l’un de tes voisins.',
+  'n.sentinelYes': 'Au moins un de tes voisins est infecté.', 'n.sentinelNo': 'Aucun de tes voisins n’est infecté.', 'n.shotAway': 'Tir parti sur {target}… impact dans {s} s.',
+  'f.anon': 'Message anonyme : « {text} »', 'f.shotFired': 'Un coup de feu a été tiré…', 'f.shotNoVictim': 'Le coup de feu n’a fait aucune victime.',
+  'f.type.anon': 'Anonyme', 'f.type.shot': 'Tir',
+  'err.oneShotUsed': 'Tu as déjà utilisé ce pouvoir.', 'err.guardDone': 'Tu protèges déjà quelqu’un ce round.', 'err.notShot': 'Cette personne n’a pas été abattue.',
+  'err.pickThree': 'Choisis exactement 3 joueurs.', 'err.msgEmpty': 'Écris un message.', 'err.fromRound2': 'Utilisable à partir du round 2.',
+  'lobby.subs': 'Petits rôles des civils', 'lobby.subs.d': 'Chaque civil reçoit un petit rôle tiré au sort parmi ceux cochés.',
+  'lobby.shotDelay': 'Délai des tirs', 'lobby.shotDelay.d': 'Temps entre le tir et l’impact : tout le monde entend le coup de feu, et le garde du corps peut encore sauver la cible.', 'lobby.instant': 'Immédiat',
+  'fx.shot': 'Abattu(e)', 'fx.virus': 'Contaminé(e)', 'fx.youWere': 'Tu étais', 'fx.continue': 'Continuer',
+  'big.shot': 'Coup de feu', 'big.impact': 'Impact dans', 'big.noVictim': 'Aucune victime', 'big.killed': 'Abattu(e)', 'big.virusDeath': 'Mort(e) du virus', 'big.anon': 'Message anonyme',
+  'rules.flow.7': 'Un tir n’est pas instantané : tout le monde entend « coup de feu », et la cible tombe quelques secondes plus tard (délai réglé par l’hôte).',
+  'rules.h.subs': 'Petits rôles des civils', 'rules.subs.intro': 'Chaque civil reçoit en plus un petit rôle (tiré au sort parmi ceux cochés par l’hôte) :',
+  'ex.e10.d': '• Terroriste : 1 balle dans toute la partie. Enquêteur : 1 tir par round.\n• Tout le monde entend « coup de feu », la cible tombe quelques secondes après (le garde du corps peut encore la sauver).\n• Le rôle de la victime est révélé à tous.',
+  'ex.e19.t': 'Tout le monde a un rôle', 'ex.e19.d': 'Chaque civil reçoit un petit rôle : Sentinelle, Infirmier, Éclaireur, Archiviste, Messager, Porte-bonheur, Jumeaux, Ermite, Confident, Généticien…\n• Pas très forts seuls, mais précieux à l’oral.',
+  'ex.e20.t': 'Les grandes parties', 'ex.e20.d': 'À partir de 10 joueurs, de nouveaux rôles arrivent :\n• Médecin (vaccine), Garde du corps (protège des tirs), Témoin (découvre un tireur).\n• À 15+, un Complice aide les terroristes sans les connaître.',
+})
+Object.assign(DICT.en, {
+  'btn.ranking': 'Ranking', 'btn.next': 'Next', 'btn.use': 'Use', 'btn.write': 'Write the message',
+  'role.civil.p': 'You are a civilian. One civilian carries the antibody without knowing it: if infected, they heal on their own.',
+  'role.medecin': 'Doctor', 'role.medecin.p': 'Once per game, you vaccinate someone (yourself included): they cannot be infected this round and the next.', 'role.medecin.o': 'Eliminate all terrorists or get the cure developed.',
+  'role.garde': 'Bodyguard', 'role.garde.p': 'Every round, you protect a player (not yourself). If they get shot, the bullet is wasted and nobody dies. Only you know.', 'role.garde.o': 'Eliminate all terrorists or get the cure developed.',
+  'role.temoin': 'Witness', 'role.temoin.p': 'Once per game, you pick a shooting victim and learn who shot them.', 'role.temoin.o': 'Eliminate all terrorists or get the cure developed.',
+  'role.complice': 'Accomplice', 'role.complice.p': 'No power. You play for the terrorists, but you don’t know who they are (and they don’t know you). The journalist sees you as a civilian.', 'role.complice.o': 'Make the terrorists win: sow doubt, defend suspects out loud.',
+  'sub.sentinelle': 'Sentinel', 'sub.sentinelle.p': 'At the start of each round, you learn whether at least one of your two neighbours (numbers) is infected.',
+  'sub.infirmier': 'Nurse', 'sub.infirmier.p': 'Once: you take someone else’s infection test (secret result).', 'sub.infirmier.a': 'Test someone (once)',
+  'sub.eclaireur': 'Scout', 'sub.eclaireur.p': 'Once, from round 2: pick 3 players and learn whether at least one of them is a terrorist.', 'sub.eclaireur.a': 'Scout 3 players (once)',
+  'sub.archiviste': 'Archivist', 'sub.archiviste.p': 'Once: you learn how many terrorists are still alive.', 'sub.archiviste.a': 'Check the archives (once)',
+  'sub.messager': 'Messenger', 'sub.messager.p': 'Once: you send an anonymous message shown to everyone.', 'sub.messager.a': 'Anonymous message (once)',
+  'sub.portebonheur': 'Lucky charm', 'sub.portebonheur.p': 'Passive: the first bullet aimed at you misses.',
+  'sub.jumeau': 'Twin', 'sub.jumeau.p': 'You have a twin: you both know the other one is a civilian.',
+  'sub.ermite': 'Hermit', 'sub.ermite.p': 'Passive: the virus never spreads to you (only a direct infection can reach you).',
+  'sub.confident': 'Confidant', 'sub.confident.p': 'At the start, you are shown one player who is not a terrorist.',
+  'sub.cobaye': 'Geneticist', 'sub.cobaye.p': 'Once: you learn whether the antibody carrier is one of your two neighbours (not which one).', 'sub.cobaye.a': 'Analyse my neighbours (once)',
+  'g.twin': 'Your twin', 'g.targets': 'Targets',
+  'a.vaccine': 'Vaccinate (once)', 'a.vaccine.d': 'The player cannot be infected this round and the next.',
+  'a.guard': 'Protect (once per round)', 'a.guard.d': 'If this player gets shot this round, the bullet is wasted.', 'a.guard.on': 'This round, you protect {target}.',
+  'a.witness': 'Testify (once)', 'a.witness.d': 'Pick a shooting victim: you learn who shot them.',
+  'a.noPowerC': 'Defend suspects, accuse innocents…', 'a.msgPh': 'Your message (120 characters max)', 'a.pickN': 'Pick {n} players ({k}/{n}).', 'a.noTarget': 'No possible target right now.',
+  's.passive': 'passive',
+  'n.confident': '{target} is not a terrorist.', 'n.shotMissed': 'Your shot at {target} made no victim.', 'n.guardSaved': 'You saved {target} from a shot!',
+  'n.luckSaved': 'A bullet just missed you… Your luck has run out.', 'n.vaccine': '{target} is vaccinated until the end of round {n}.', 'n.guard': 'You protect {target} this round.',
+  'n.witness': '{target} was shot by {by}.', 'n.nursePos': '{target} is infected.', 'n.nurseNeg': '{target} is not infected.',
+  'n.scoutYes': 'At least one terrorist among {a}, {b} and {c}.', 'n.scoutNo': 'No terrorist among {a}, {b} and {c}.', 'n.archivist': 'Terrorists still alive: {n}.',
+  'n.messageSent': 'Your anonymous message was sent.', 'n.guineaYes': 'The antibody carrier is one of your two neighbours.', 'n.guineaNo': 'The antibody carrier is not one of your neighbours.',
+  'n.sentinelYes': 'At least one of your neighbours is infected.', 'n.sentinelNo': 'None of your neighbours is infected.', 'n.shotAway': 'Shot fired at {target}… impact in {s} s.',
+  'f.anon': 'Anonymous message: “{text}”', 'f.shotFired': 'A gunshot was fired…', 'f.shotNoVictim': 'The gunshot made no victim.',
+  'f.type.anon': 'Anonymous', 'f.type.shot': 'Shot',
+  'err.oneShotUsed': 'You already used this power.', 'err.guardDone': 'You are already protecting someone this round.', 'err.notShot': 'This person was not shot.',
+  'err.pickThree': 'Pick exactly 3 players.', 'err.msgEmpty': 'Write a message.', 'err.fromRound2': 'Usable from round 2.',
+  'lobby.subs': 'Civilian mini-roles', 'lobby.subs.d': 'Each civilian gets a mini-role drawn from the ticked ones.',
+  'lobby.shotDelay': 'Shot delay', 'lobby.shotDelay.d': 'Time between the shot and the impact: everyone hears the gunshot, and the bodyguard can still save the target.', 'lobby.instant': 'Instant',
+  'fx.shot': 'Shot down', 'fx.virus': 'Infected', 'fx.youWere': 'You were', 'fx.continue': 'Continue',
+  'big.shot': 'Gunshot', 'big.impact': 'Impact in', 'big.noVictim': 'No victim', 'big.killed': 'Shot down', 'big.virusDeath': 'Died from the virus', 'big.anon': 'Anonymous message',
+  'rules.flow.7': 'A shot is not instant: everyone hears “gunshot”, and the target falls a few seconds later (delay set by the host).',
+  'rules.h.subs': 'Civilian mini-roles', 'rules.subs.intro': 'Each civilian also gets a mini-role (drawn from those ticked by the host):',
+  'ex.e10.d': '• Terrorist: 1 bullet for the whole game. Investigator: 1 shot per round.\n• Everyone hears “gunshot”, the target falls a few seconds later (the bodyguard can still save them).\n• The victim’s role is revealed to all.',
+  'ex.e19.t': 'Everyone has a role', 'ex.e19.d': 'Each civilian gets a mini-role: Sentinel, Nurse, Scout, Archivist, Messenger, Lucky charm, Twins, Hermit, Confidant, Geneticist…\n• Not strong alone, but precious in discussion.',
+  'ex.e20.t': 'Bigger games', 'ex.e20.d': 'From 10 players, new roles arrive:\n• Doctor (vaccinates), Bodyguard (protects from shots), Witness (finds a shooter).\n• At 15+, an Accomplice helps the terrorists without knowing them.',
+})
+GLOSSARY.push(['role.medecin'], ['role.garde'], ['role.temoin'], ['role.complice'],
+  ['sub.sentinelle'], ['sub.infirmier'], ['sub.eclaireur'], ['sub.archiviste'], ['sub.messager'], ['sub.portebonheur'], ['sub.jumeau'], ['sub.ermite'], ['sub.confident'], ['sub.cobaye'],
+  [null, 'vaccin / vacciner', 'vaccine / to vaccinate'], [null, 'protéger', 'to protect'], [null, 'coup de feu', 'gunshot'], [null, 'petit rôle', 'mini-role'], [null, 'message anonyme', 'anonymous message'])

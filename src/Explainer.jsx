@@ -26,6 +26,8 @@ const SCENES = [
   { key: 'e11', frames: [[0, { 1: 'me' }], [1400, { 1: 'me', 6: 'target' }], [2800, { 1: 'me', 6: 'reveal' }]], label: { 6: 'role.terroriste' } },
   { key: 'e12', frames: [[0, { 1: 'research', 2: 'research' }], [1600, { 1: 'research', 2: 'research', 7: 'target' }], [3000, { 1: 'research', 2: 'research', 5: 'anti' }]] },
   { key: 'e13', frames: [[0, {}], [1200, { 4: 'neutral' }], [2200, { 4: 'neutral', 7: 'neutral' }]] },
+  { key: 'e19', frames: [[0, {}], [800, { 1: 'neutral', 3: 'neutral', 5: 'neutral', 7: 'neutral' }], [1800, { 1: 'neutral', 2: 'neutral', 3: 'neutral', 4: 'neutral', 5: 'neutral', 6: 'neutral', 7: 'neutral', 8: 'neutral' }]] },
+  { key: 'e20', frames: [[0, {}], [1200, { 2: 'shield' }], [2400, { 2: 'shield', 6: 'target' }], [3600, { 2: 'shield', 6: 'idle' }]] },
   { key: 'e14', frames: [[0, {}]], center: 'test' },
   { key: 'e15', frames: [[0, {}], [1500, { 2: 'target' }]], center: 'mission' },
   { key: 'e16', frames: [[0, {}], [1000, { 3: 'dead' }]], label: { 3: 'role.chercheur' }, center: 'silence' },

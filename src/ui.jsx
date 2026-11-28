@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
-import { ROLES, ROLE_ORDER, byNumber, sortedEntries } from './engine'
+import { ROLES, ROLE_ORDER, SUBS, byNumber, sortedEntries } from './engine'
 import { useI18n, GLOSSARY, translate } from './i18n'
 import Explainer from './Explainer'
+import { Leaderboard } from './Leaderboard'
+import { auth } from './firebase'
 
 export function fmtTime(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000))
@@ -11,7 +13,7 @@ export function fmtTime(ms) {
 }
 
 // ---------- Barre du haut : langue, lexique, règles, vidéo ----------
-export function TopBar() {
+export function TopBar({ ranking = false }) {
   const { colon, t, lang, setLang } = useI18n()
   const [open, setOpen] = useState(null)
   return (
@@ -22,6 +24,7 @@ export function TopBar() {
         </div>
         <div className="topbar-right">
           <button onClick={() => setOpen('video')}>▶ {t('btn.howto')}</button>
+          {ranking && <button onClick={() => setOpen('ranking')}>{t('btn.ranking')}</button>}
           <button onClick={() => setOpen('glossary')}>{t('btn.glossary')}</button>
           <button onClick={() => setOpen('rules')}>{t('btn.rules')}</button>
         </div>
@@ -29,6 +32,7 @@ export function TopBar() {
       {open === 'rules' && <Rules onClose={() => setOpen(null)} />}
       {open === 'glossary' && <Glossary onClose={() => setOpen(null)} />}
       {open === 'video' && <Explainer onClose={() => setOpen(null)} />}
+      {open === 'ranking' && <Modal onClose={() => setOpen(null)}><Leaderboard global bare highlight={auth?.currentUser?.uid || null} limit={50} /></Modal>}
     </>
   )
 }
@@ -83,13 +87,14 @@ export function Circle({ game, me, size = 320 }) {
         const x = c + R * Math.cos(a), y = c + R * Math.sin(a)
         const dead = !p.alive
         const role = game.roles?.[id]
+        const sub = game.subs?.[id]
         return (
           <g key={id} className={`node ${dead ? 'dead' : ''} ${id === me ? 'me' : ''}`}>
             <circle cx={x} cy={y} r={17} />
             {dead && <path d={`M${x - 9} ${y - 9} L${x + 9} ${y + 9} M${x + 9} ${y - 9} L${x - 9} ${y + 9}`} className="cross" />}
             {!dead && <text x={x} y={y + 5} textAnchor="middle" className="num">{p.number}</text>}
             <text x={x} y={y + 31} textAnchor="middle" className="nm">{p.name.split(' ').slice(-1)[0].slice(0, 12)}</text>
-            {dead && role && <text x={x} y={y - 23} textAnchor="middle" className="rl">{roleName(role).split(' (')[0]}</text>}
+            {dead && role && <text x={x} y={y - 23} textAnchor="middle" className="rl">{roleName(role, sub).split(' (')[0]}</text>}
           </g>
         )
       })}
@@ -97,7 +102,7 @@ export function Circle({ game, me, size = 320 }) {
   )
 }
 
-const FTYPE = { death: 'f.type.death', info: 'f.type.info', secret: 'f.type.secret', action: 'f.type.action', end: 'f.type.end' }
+const FTYPE = { death: 'f.type.death', info: 'f.type.info', secret: 'f.type.secret', action: 'f.type.action', end: 'f.type.end', anon: 'f.type.anon', shot: 'f.type.shot' }
 
 export function Feed({ game, limit = 50, titleKey = 'g.feed' }) {
   const { colon, t, msg } = useI18n()
@@ -157,7 +162,7 @@ export function Rules({ onClose }) {
     <Modal onClose={onClose}>
       <h2>{t('rules.title')}</h2>
       <p>{t('rules.intro')}</p>
-      <h3>{t('rules.h.flow')}</h3>{list('rules.flow', 6)}
+      <h3>{t('rules.h.flow')}</h3>{list('rules.flow', 7)}
       <h3>{t('rules.h.virus')}</h3>{list('rules.virus', 4)}
       <h3>{t('rules.h.win')}</h3>{list('rules.win', 3)}
       <h3>{t('rules.h.roles')}</h3>
@@ -170,6 +175,9 @@ export function Rules({ onClose }) {
           </li>
         ))}
       </ul>
+      <h3>{t('rules.h.subs')}</h3>
+      <p>{t('rules.subs.intro')}</p>
+      <ul className="rules-roles">{SUBS.map((x) => <li key={x} style={{ '--rc': ROLES.civil.color }}><b>{t(`sub.${x}`)}</b><div>{t(`sub.${x}.p`)}</div></li>)}</ul>
       <h3>{t('rules.h.missions')}</h3>
       <ul>{['long', 'moyen', 'court'].map((m) => <li key={m}><b>{t(`mode.${m}`)}</b>{colon}{t(`mode.${m}.d`)}</li>)}</ul>
       <p className="muted">{t('rules.missions.note')}</p>

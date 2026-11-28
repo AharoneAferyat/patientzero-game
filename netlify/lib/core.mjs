@@ -49,15 +49,19 @@ export function publicView(g) {
   for (const [id, p] of Object.entries(g.players || {})) {
     players[id] = { name: p.name, accountId: p.accountId || id, joinedAt: p.joinedAt || 0, number: p.number ?? null, alive: p.alive ?? null, deathRound: p.deathRound ?? null, deathCause: p.deathCause ?? null }
   }
-  const deadRoles = {}
-  for (const [id, p] of Object.entries(g.players || {})) if (p.alive === false && g.roles?.[id]) deadRoles[id] = g.roles[id]
+  const deadRoles = {}, deadSubs = {}
+  for (const [id, p] of Object.entries(g.players || {})) {
+    if (p.alive === false && g.roles?.[id]) { const s = E.shownIdentity(g, id); deadRoles[id] = s.role; if (s.sub) deadSubs[id] = s.sub }
+  }
   const pub = {
     code: g.code, hostId: g.hostId, status: g.status, createdAt: g.createdAt || 0, v: g.v || 0,
-    settings: g.settings || {}, players, deadRoles,
+    settings: g.settings || {}, players, deadRoles, deadSubs,
     round: g.round ?? null, roundEndsAt: g.roundEndsAt ?? null, pausedRemaining: g.pausedRemaining ?? null,
     feed: g.feed || {}, cure: g.cure || {}, scored: g.scored || null, demo: !!g.demo,
+    // tirs en cours : seulement l'heure d'impact (ni tireur ni cible)
+    pendingShots: Object.values(g.pendingShots || {}).map((x) => x.resolveAt).sort(),
   }
-  if (g.status === 'ended' && g.result) pub.result = { ...g.result, roles: g.roles || {}, antibody: g.antibody || null }
+  if (g.status === 'ended' && g.result) pub.result = { ...g.result, roles: g.roles || {}, subs: g.subs || {}, antibody: g.antibody || null }
   return clean(pub)
 }
 
@@ -68,15 +72,19 @@ export function privateViews(g) {
     const role = g.roles?.[id]
     if (!role) { out[id] = { joined: true }; continue }
     const isT = role === 'terroriste', isR = role === 'chercheur'
+    const sub = role === 'civil' ? (g.subs?.[id] || null) : null
     const u = g.used || {}
     out[id] = {
-      role,
+      role, sub,
+      twins: sub === 'jumeau' ? ids.filter((o) => o !== id && g.roles[o] === 'civil' && g.subs?.[o] === 'jumeau') : [],
       missions: g.missions?.[id] || {},
       notes: g.notes?.[id] || {},
       allies: (isT || isR) ? ids.filter((o) => o !== id && g.roles[o] === role) : [],
       used: {
         bullet: !!u.bullet?.[id], antidote: !!u.antidote?.[id], test: !!u.test?.[id],
         shotRound: u.shotRound?.[id] ?? null, journalRound: u.journalRound?.[id] ?? null, virus: isT ? !!u.virus : null,
+        vaccine: !!u.vaccine?.[id], witness: !!u.witness?.[id], minor: !!u.minor?.[id], luck: !!u.luck?.[id],
+        guardRound: g.guard?.[id]?.round ?? null, guardTarget: g.guard?.[id]?.target ?? null,
       },
       pendingVirus: isT ? (g.pending?.virus || null) : null,
       pendingAntidote: g.pending?.antidote?.[id] || null,
@@ -183,7 +191,7 @@ export function makeApi(ctx) {
   async function tokenFor(uid, claims) { return ctx.auth.createCustomToken(uid, claims) }
 
   // Action d'un joueur (utilisée par les vrais joueurs et par la démo admin)
-  function doAct(g, uid, { kind, target, bet }) {
+  function doAct(g, uid, { kind, target, bet, ...extra }) {
     memberOf(g, uid)
     const t = now()
     switch (kind) {
@@ -193,6 +201,10 @@ export function makeApi(ctx) {
       case 'virus': return E.setVirus(g, uid, target, t)
       case 'antidote': return E.setAntidote(g, uid, target, t)
       case 'research': return E.setResearch(g, uid, target, t)
+      case 'vaccine': return E.applyVaccine(g, uid, target, t)
+      case 'guard': return E.setGuard(g, uid, target, t)
+      case 'witness': return E.applyWitness(g, uid, target, t)
+      case 'minor': return E.applyMinor(g, uid, { target, targets: Array.isArray(extra?.targets) ? extra.targets.slice(0, 3).map(String) : [], text: String(extra?.text || '').slice(0, 200) }, t)
       case 'bet': {
         const b = bet || {}
         const terrorists = {}
@@ -275,7 +287,7 @@ export function makeApi(ctx) {
       const t = now()
       const g = {
         code, hostId: uid, createdAt: t, status: 'lobby', v: 1,
-        settings: { roundMinutes: 10, decoys: true, survivalBonus: false, deadBets: true, locations: ['la fenêtre', 'le canapé', 'la porte', 'la table'], group: '' },
+        settings: { roundMinutes: 10, decoys: true, survivalBonus: false, deadBets: true, locations: ['la fenêtre', 'le canapé', 'la porte', 'la table'], group: '', shotDelay: E.DEFAULT_SHOT_DELAY },
         players: { [uid]: { name, accountId: uid, joinedAt: t } },
       }
       await db.ref(`games/${code}`).set(clean({ state: g, pub: publicView(g), priv: privateViews(g) }))
@@ -330,6 +342,8 @@ export function makeApi(ctx) {
         for (const k of ['decoys', 'survivalBonus', 'deadBets']) if (k in p) s[k] = !!p[k]
         if ('locations' in p) s.locations = (Array.isArray(p.locations) ? p.locations : []).map((l) => String(l).trim().slice(0, 40)).filter(Boolean).slice(0, 8)
         if ('group' in p) s.group = String(p.group || '').trim().slice(0, 30)
+        if ('shotDelay' in p) s.shotDelay = E.SHOT_DELAYS.includes(Number(p.shotDelay)) ? Number(p.shotDelay) : E.DEFAULT_SHOT_DELAY
+        if ('subPool' in p) s.subPool = p.subPool == null ? null : (Array.isArray(p.subPool) ? p.subPool : []).filter((x) => E.SUBS.includes(x))
         if ('customDist' in p) {
           if (!p.customDist) s.customDist = null
           else { const d = {}; for (const r of E.ROLE_ORDER) d[r] = Math.max(0, Math.min(30, Math.round(Number(p.customDist[r]) || 0))); s.customDist = d }
@@ -346,15 +360,23 @@ export function makeApi(ctx) {
       return {}
     },
 
-    async act({ code, kind, target, bet }, uid) {
+    async act({ code, kind, target, bet, targets, text }, uid) {
       needUser(uid)
-      await mutate(code, (g) => { if (g.demo) fail('err.notInGame', {}, 403); return doAct(g, uid, { kind, target, bet }) })
+      await mutate(code, (g) => { if (g.demo) fail('err.notInGame', {}, 403); return doAct(g, uid, { kind, target, bet, targets, text }) })
       return {}
     },
 
     // Fin de round quand le minuteur est écoulé (n'importe qui peut le demander, le serveur vérifie l'heure)
     async tick({ code }) {
-      try { await mutate(code, (g) => E.resolveRound(g, now())) } catch (e) { if (!e.silent) throw e }
+      try {
+        await mutate(code, (g) => {
+          const t = now()
+          const shots = E.resolveShots(g, t)
+          if (g.status === 'playing' && g.pausedRemaining == null && t >= g.roundEndsAt) return E.resolveRound(g, t)
+          if (!shots) { const e = new Error('silent'); e.silent = true; throw e }
+          return g
+        })
+      } catch (e) { if (!e.silent) throw e }
       return {}
     },
 
@@ -457,7 +479,7 @@ export function makeApi(ctx) {
       fail('err.generic')
     },
     // ----- Partie de démonstration (admin) -----
-    async adminDemoCreate({ n, minutes, decoys, deadBets, survivalBonus }, uid, claims) {
+    async adminDemoCreate({ n, minutes, decoys, deadBets, survivalBonus, shotDelay }, uid, claims) {
       needAdmin(claims)
       const count = Math.max(E.MIN_PLAYERS, Math.min(E.MAX_PLAYERS, Math.round(Number(n) || 8)))
       const code = await newCode()
@@ -466,7 +488,7 @@ export function makeApi(ctx) {
       for (let i = 1; i <= count; i++) players[`demo-${i}`] = { name: DEMO_NAMES[i - 1] || `Joueur ${i}`, accountId: `demo-${i}`, joinedAt: t + i }
       const g = {
         code, hostId: 'admin', createdAt: t, status: 'lobby', demo: true, v: 1, players,
-        settings: { roundMinutes: Math.max(3, Math.min(30, Math.round(Number(minutes) || 10))), decoys: !!decoys, survivalBonus: !!survivalBonus, deadBets: deadBets !== false, locations: ['la fenêtre', 'le canapé', 'la porte', 'la table'], group: '' },
+        settings: { roundMinutes: Math.max(3, Math.min(30, Math.round(Number(minutes) || 10))), decoys: !!decoys, survivalBonus: !!survivalBonus, deadBets: deadBets !== false, locations: ['la fenêtre', 'le canapé', 'la porte', 'la table'], group: '', shotDelay: E.SHOT_DELAYS.includes(Number(shotDelay)) ? Number(shotDelay) : E.DEFAULT_SHOT_DELAY },
       }
       E.startGame(g, t, rng)
       g.demo = true
@@ -478,14 +500,14 @@ export function makeApi(ctx) {
       const cur = await read(`games/${code}`)
       if (!cur?.state?.demo) fail('err.noGame', {}, 404)
       const g = cur.state
-      return { pub: cur.pub, priv: cur.priv || {}, secret: { roles: g.roles || {}, antibody: g.antibody || null, infection: g.infection || {}, pending: g.pending || {}, used: g.used || {} } }
+      return { pub: cur.pub, priv: cur.priv || {}, secret: { roles: g.roles || {}, subs: g.subs || {}, vaccine: g.vaccine || {}, guard: g.guard || {}, pendingShots: g.pendingShots || {}, antibody: g.antibody || null, infection: g.infection || {}, pending: g.pending || {}, used: g.used || {} } }
     },
-    async adminDemo({ code, as, sub, op, kind, target, bet }, uid, claims) {
+    async adminDemo({ code, as, sub, op, kind, target, bet, targets, text }, uid, claims) {
       needAdmin(claims)
       await mutate(code, (g) => {
         if (!g.demo) fail('err.notInGame', {}, 403)
         if (sub === 'host') return doHost(g, op)
-        return doAct(g, String(as || ''), { kind, target, bet })
+        return doAct(g, String(as || ''), { kind, target, bet, targets, text })
       })
       return {}
     },
