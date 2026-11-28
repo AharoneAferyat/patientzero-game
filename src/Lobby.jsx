@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { api } from './firebase'
 import { GESTURE_COUNT, MAX_MISSIONS_PER_POWER, gesturePool, SPOTS, activeSpots, SUBS, subPoolOf, SHOT_DELAYS, DEFAULT_SHOT_DELAY, ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, modeFor, MIN_PLAYERS, MAX_PLAYERS } from './engine'
 import { useI18n } from './i18n'
-import { QR, RolesSheetButton } from './ui'
+import { QR, RolesSheetButton, Section, Switch, Segmented } from './ui'
 import { go } from './App'
 
 export default function Lobby({ code, game, pid }) {
@@ -17,11 +17,8 @@ export default function Lobby({ code, game, pid }) {
   const [copied, setCopied] = useState(false)
   const link = `${window.location.origin}${window.location.pathname}?g=${code}`
   const save = (patch) => api('settings', { code, patch }).catch((e) => setError(errText(e, game)))
-  const [mins, setMins] = useState(s.roundMinutes || 10)
-  useEffect(() => setMins(s.roundMinutes || 10), [s.roundMinutes])
-  const minsTimer = useRef(null)
-  const changeMins = (v) => { setMins(v); clearTimeout(minsTimer.current); minsTimer.current = setTimeout(() => save({ roundMinutes: v }), 350) }
   const distErr = validateDistribution(dist, n)
+  const delayLabel = (s.shotDelay ?? DEFAULT_SHOT_DELAY) === 0 ? t('lobby.instant') : `${s.shotDelay ?? DEFAULT_SHOT_DELAY} s`
 
   const start = async () => {
     setError(null)
@@ -64,49 +61,52 @@ export default function Lobby({ code, game, pid }) {
         {!isHost && <button className="ghost" onClick={leave}>{t('btn.leave')}</button>}
       </div>
 
-      <div className="panel">
-        <h3>{t('lobby.roles')} {custom ? t('lobby.rolesCustom') : t('lobby.rolesAuto')}</h3>
-        {isHost ? <DistEditor dist={dist} n={n} custom={custom} save={save} /> : (
-          <ul className="dist">
-            {ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <li key={r}><span className="swatch" style={{ background: ROLES[r].color }} />{dist[r]} × {roleName(r)}</li>)}
-          </ul>
-        )}
-        {distErr && n >= MIN_PLAYERS && <p className="warn">{t(distErr.key, distErr.params)}</p>}
-        <RolesSheetButton game={game} />
-      </div>
-
-      <div className="panel">
-        <h3>{t('lobby.settings')}</h3>
-        {isHost ? (
-          <>
-            <label>{t('lobby.duration', { n: mins, mode: t(`mode.${modeFor(mins)}`) })}</label>
-            <input type="range" min={3} max={30} step={1} value={mins} onChange={(e) => changeMins(Number(e.target.value))} />
-            <p className="muted">{t(`mode.${mode}.d`)}</p>
-            {mode !== 'court' && <Toggle label={t('lobby.decoys')} value={!!s.decoys} onChange={(v) => save({ decoys: v })} />}
-            {mode === 'long' && <SpotsEditor spots={s.spots} save={save} />}
-            {mode !== 'court' && <MissionsEditor settings={s} save={save} />}
-            <label>{t('lobby.shotDelay')}</label>
-            <div className="row wrap">{SHOT_DELAYS.map((d) => <button key={d} className={(s.shotDelay ?? DEFAULT_SHOT_DELAY) === d ? 'sel' : ''} onClick={() => save({ shotDelay: d })}>{d === 0 ? t('lobby.instant') : `${d} s`}</button>)}</div>
+      {isHost ? (
+        <div className="panel settings-panel">
+          <h3>{t('lobby.settings')}</h3>
+          <Section open title={t('set.rhythm')} summary={`${s.roundMinutes || 10} min · ${t(`mode.${mode}`)} · ${delayLabel}`}>
+            <div className="field-label">{t('set.roundLen')}</div>
+            <Segmented value={s.roundMinutes || 10} onChange={(v) => save({ roundMinutes: v })} options={ROUND_PRESETS.map((m) => [m, `${m} min`])} />
+            <p className="muted small">{t(`mode.${mode}`)} — {t(`mode.${mode}.d`)}</p>
+            <div className="field-label">{t('lobby.shotDelay')}</div>
+            <Segmented value={s.shotDelay ?? DEFAULT_SHOT_DELAY} onChange={(v) => save({ shotDelay: v })} options={SHOT_DELAYS.map((d) => [d, d === 0 ? t('lobby.instant') : `${d} s`])} />
             <p className="muted small">{t('lobby.shotDelay.d')}</p>
-            <Toggle label={t('lobby.survival')} value={!!s.survivalBonus} onChange={(v) => save({ survivalBonus: v })} />
-            <Toggle label={t('lobby.bets')} value={!!s.deadBets} onChange={(v) => save({ deadBets: v })} />
-            <GroupInput value={s.group || ''} save={save} />
+          </Section>
+          <Section title={t('lobby.roles')} summary={`${n} · ${custom ? t('set.custom') : t('set.auto')}`}>
+            <RoleChips dist={dist} />
+            <DistEditor dist={dist} n={n} custom={custom} save={save} />
             <SubPool settings={s} save={save} />
-          </>
-        ) : (
-          <ul className="dist">
-            <li>{t('lobby.sRounds', { n: s.roundMinutes || 10, mode: t(`mode.${mode}`) })}</li>
-            {mode !== 'court' && <li>{t('lobby.sDecoys')}{colon}{s.decoys ? t('yes') : t('no')}</li>}
-            <li>{t('lobby.shotDelay')}{colon}{(s.shotDelay ?? DEFAULT_SHOT_DELAY) === 0 ? t('lobby.instant') : `${s.shotDelay ?? DEFAULT_SHOT_DELAY} s`}</li>
-            <li>{t('lobby.sSurvival')}{colon}{s.survivalBonus ? t('yes') : t('no')}</li>
-            <li>{t('lobby.sBets')}{colon}{s.deadBets ? t('yes') : t('no')}</li>
-            {s.group && <li>{t('lobby.sGroup', { g: s.group })}</li>}
-            {mode === 'long' && activeSpots(s).map((k) => <li key={k}>{t(`spotN.${k}`)} = {s.spots[k]}</li>)}
-            {mode !== 'court' && <li>{t('lobby.perPower')}{colon}{s.missionsPerPower || 1} · {t('lobby.gestCount', { n: gesturePool(s).length })}</li>}
-            <li>{t('lobby.subs')}{colon}{subPoolOf(s).map((x) => t(`sub.${x}`)).join(', ') || '—'}</li>
-          </ul>
-        )}
-      </div>
+          </Section>
+          {mode !== 'court' && (
+            <Section title={t('set.missions')} summary={`${t('lobby.gestCount', { n: gesturePool(s).length })} · ${s.missionsPerPower || 1}/${t('set.power')}${mode === 'long' ? ` · ${t('set.spotsN', { n: activeSpots(s).length })}` : ''}`}>
+              {mode === 'long' && <SpotsEditor spots={s.spots} save={save} />}
+              <MissionsEditor settings={s} save={save} />
+            </Section>
+          )}
+          <Section title={t('set.options')} summary={[s.deadBets && t('set.betsShort'), s.survivalBonus && t('set.survShort'), mode !== 'court' && s.decoys && t('set.decoysShort')].filter(Boolean).join(' · ') || '—'}>
+            {mode !== 'court' && <Switch label={t('set.decoys')} hint={t('set.decoys.d')} value={!!s.decoys} onChange={(v) => save({ decoys: v })} />}
+            <Switch label={t('set.bets')} hint={t('set.bets.d')} value={!!s.deadBets} onChange={(v) => save({ deadBets: v })} />
+            <Switch label={t('set.surv')} hint={t('set.surv.d')} value={!!s.survivalBonus} onChange={(v) => save({ survivalBonus: v })} />
+            <GroupInput value={s.group || ''} save={save} />
+          </Section>
+          {distErr && n >= MIN_PLAYERS && <p className="warn">{t(distErr.key, distErr.params)}</p>}
+          <RolesSheetButton game={game} />
+        </div>
+      ) : (
+        <div className="panel">
+          <h3>{t('lobby.settings')}</h3>
+          <div className="tiles">
+            <div className="tile"><span>{t('set.roundLen')}</span><b>{s.roundMinutes || 10} min</b><small>{t(`mode.${mode}`)}</small></div>
+            <div className="tile"><span>{t('lobby.shotDelay')}</span><b>{delayLabel}</b></div>
+            <div className="tile"><span>{t('set.bets')}</span><b>{s.deadBets ? t('yes') : t('no')}</b></div>
+            <div className="tile"><span>{t('set.surv')}</span><b>{s.survivalBonus ? t('yes') : t('no')}</b></div>
+          </div>
+          <RoleChips dist={dist} />
+          {mode === 'long' && activeSpots(s).length > 0 && <div className="chips">{activeSpots(s).map((k) => <span key={k} className="chip-s"><b>{t(`spotN.${k}`)}</b> {s.spots[k]}</span>)}</div>}
+          {s.group && <p className="muted small">{t('lobby.sGroup', { g: s.group })}</p>}
+          <RolesSheetButton game={game} />
+        </div>
+      )}
 
       {isHost ? (
         <>
@@ -125,7 +125,7 @@ function SubPool({ settings, save }) {
   const toggle = (x) => save({ subPool: pool.includes(x) ? pool.filter((y) => y !== x) : [...pool, x] })
   return (
     <>
-      <label>{t('lobby.subs')}</label>
+      <div className="field-label">{t('lobby.subs')}</div>
       <p className="muted small">{t('lobby.subs.d')}</p>
       <div className="sub-pool">
         {SUBS.map((x) => (
@@ -136,6 +136,13 @@ function SubPool({ settings, save }) {
   )
 }
 
+const ROUND_PRESETS = [5, 10, 15, 20, 30]
+// Rôles en jeu sous forme d'étiquettes colorées
+function RoleChips({ dist }) {
+  const { roleName } = useI18n()
+  return <div className="chips">{ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <span key={r} className="chip-s" style={{ '--rc': ROLES[r].color }}><span className="swatch" style={{ background: ROLES[r].color }} />{dist[r]} × {roleName(r)}</span>)}</div>
+}
+
 function Toggle({ label, value, onChange }) {
   return <label className="toggle"><input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} /> {label}</label>
 }
@@ -144,8 +151,11 @@ function DistEditor({ dist, n, custom, save }) {
   const { colon, t, roleName } = useI18n()
   const setDist = (d) => save({ customDist: d })
   const change = (r, delta) => { const d = { ...defaultDistribution(n), ...dist }; d[r] = Math.max(0, (Number(d[r]) || 0) + delta); setDist(d) }
+  const [open, setOpen] = useState(custom)
+  if (!open) return <button type="button" className="ghost" onClick={() => setOpen(true)}>{t('set.customize')}</button>
   return (
     <>
+      <div className="field-label">{t('set.customize')}</div>
       <ul className="dist-edit">
         {ROLE_ORDER.map((r) => (
           <li key={r}>
@@ -175,8 +185,8 @@ function MissionsEditor({ settings, save }) {
   const per = settings.missionsPerPower || 1
   return (
     <>
-      <label>{t('lobby.perPower')}</label>
-      <div className="row wrap">{Array.from({ length: MAX_MISSIONS_PER_POWER }, (_, i) => i + 1).map((n) => <button key={n} className={per === n ? 'sel' : ''} onClick={() => save({ missionsPerPower: n })}>{n}</button>)}</div>
+      <div className="field-label">{t('lobby.perPower')}</div>
+      <Segmented value={per} onChange={(v) => save({ missionsPerPower: v })} options={Array.from({ length: MAX_MISSIONS_PER_POWER }, (_, i) => [i + 1, String(i + 1)])} />
       <p className="muted small">{t('lobby.perPower.d')}</p>
       <button className="ghost" onClick={() => setOpen(!open)}>{t('lobby.gestures')} ({t('lobby.gestCount', { n: gesturePool(settings).length })}) {open ? '▲' : '▼'}</button>
       {open && (
@@ -206,7 +216,7 @@ function SpotsEditor({ spots, save }) {
   useEffect(() => setLocal(spots || {}), [JSON.stringify(spots || {})]) // eslint-disable-line
   return (
     <>
-      <label>{t('lobby.spots')}</label>
+      <div className="field-label">{t('lobby.spots')}</div>
       <p className="muted small">{t('lobby.spots.d')}</p>
       <div className="spots-edit">
         {SPOTS.map((k) => (

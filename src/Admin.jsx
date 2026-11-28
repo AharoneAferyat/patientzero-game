@@ -7,7 +7,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { signInWithCustomToken, signOut, onAuthStateChanged } from 'firebase/auth'
 import { adminAuth, adminDb, api, useValue, composeGame } from './firebase'
 import { ChatThread } from './Support'
-import { ConfirmButton } from './ui'
+import { ConfirmButton, Section, Switch, Segmented } from './ui'
 import { ROLES, ROLE_ORDER, byNumber, defaultDistribution, MIN_PLAYERS, MAX_PLAYERS } from './engine'
 import Game from './Game'
 import End from './End'
@@ -100,7 +100,7 @@ function Demo() {
 }
 
 function DemoSetup({ onCreated }) {
-  const { t } = useI18n()
+  const { t, roleName } = useI18n()
   const [n, setN] = useState(8)
   const [minutes, setMinutes] = useState(10)
   const [decoys, setDecoys] = useState(true)
@@ -110,22 +110,30 @@ function DemoSetup({ onCreated }) {
   const [err, setErr] = useState(null)
   const dist = defaultDistribution(n)
   return (
-    <div className="panel">
+    <div className="panel settings-panel">
       <h3>Partie de démonstration</h3>
-      <p className="muted">Crée une partie avec de faux joueurs pour montrer comment ça se passe. Tu peux voir l’écran de chaque joueur et jouer à sa place. Elle ne compte pas dans le classement.</p>
-      <label>Nombre de joueurs : <b>{n}</b></label>
-      <input type="range" min={MIN_PLAYERS} max={MAX_PLAYERS} value={n} onChange={(e) => setN(Number(e.target.value))} />
-      <div className="dist-preview">{ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <span key={r}><span className="swatch" style={{ background: ROLES[r].color }} />{dist[r]} × {t(`role.${r}`)}</span>)}</div>
-      <label>Durée d’un round : <b>{minutes} min</b></label>
-      <input type="range" min={3} max={30} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />
-      <label className="toggle"><input type="checkbox" checked={decoys} onChange={(e) => setDecoys(e.target.checked)} /> Leurres</label>
-      <label className="toggle"><input type="checkbox" checked={deadBets} onChange={(e) => setDeadBets(e.target.checked)} /> Paris des morts</label>
-      <label>Délai des tirs</label>
-      <div className="row wrap">{[0, 3, 5, 10].map((d) => <button key={d} className={shotDelay === d ? 'sel' : ''} onClick={() => setShotDelay(d)}>{d === 0 ? 'Immédiat' : `${d} s`}</button>)}</div>
-      <button className="primary red" disabled={busy} onClick={async () => {
+      <p className="muted small">{t('demo.text')}</p>
+      <div className="field-label">{t('demo.players')}</div>
+      <div className="stepper-big">
+        <button type="button" disabled={n <= MIN_PLAYERS} onClick={() => setN(n - 1)}>−</button>
+        <b>{n}</b>
+        <button type="button" disabled={n >= MAX_PLAYERS} onClick={() => setN(n + 1)}>+</button>
+      </div>
+      <div className="chips">{ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <span key={r} className="chip-s"><span className="swatch" style={{ background: ROLES[r].color }} />{dist[r]} × {roleName(r)}</span>)}</div>
+      <Section open title={t('set.rhythm')} summary={`${minutes} min · ${shotDelay === 0 ? t('lobby.instant') : `${shotDelay} s`}`}>
+        <div className="field-label">{t('set.roundLen')}</div>
+        <Segmented value={minutes} onChange={setMinutes} options={[5, 10, 15, 20, 30].map((m) => [m, `${m} min`])} />
+        <div className="field-label">{t('lobby.shotDelay')}</div>
+        <Segmented value={shotDelay} onChange={setShotDelay} options={[0, 3, 5, 10].map((d) => [d, d === 0 ? t('lobby.instant') : `${d} s`])} />
+      </Section>
+      <Section title={t('set.options')} summary={[decoys && t('set.decoysShort'), deadBets && t('set.betsShort')].filter(Boolean).join(' · ') || '—'}>
+        <Switch label={t('set.decoys')} hint={t('set.decoys.d')} value={decoys} onChange={setDecoys} />
+        <Switch label={t('set.bets')} hint={t('set.bets.d')} value={deadBets} onChange={setDeadBets} />
+      </Section>
+      <button className="primary red big" disabled={busy} onClick={async () => {
         setBusy(true); setErr(null)
         try { const r = await api('adminDemoCreate', { n, minutes, decoys, deadBets, shotDelay }, A); onCreated(r.code) } catch (e) { setErr(e.key || 'Erreur') } finally { setBusy(false) }
-      }}>Lancer une partie démo</button>
+      }}>{t('demo.launch')}</button>
       {err && <p className="error">{err}</p>}
     </div>
   )

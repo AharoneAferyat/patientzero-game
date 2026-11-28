@@ -735,3 +735,23 @@ Object.assign(DICT.en, {
   'rules.missions.note': 'In Long or Medium mode, each power requires a real random gesture (from the basic ones and those added by the host) that others can see. Depending on the setting, a power used several times changes gesture at each use. In Long mode you also go to a game location (tests at the Testing centre, research at the Lab), linked by the host to a real spot. Shooting (finger gun) and research (holding hands) always stay the same. Do the mission, then confirm on your phone: it works on trust.',
   'ex.e15.d': 'In long or medium rounds, each power requires a real gesture before confirming (finger gun, touching your ear, or a gesture invented by the host…).\n• In Long mode, you also go to a game location (Lab = the kitchen, for example).\n• Others can see it: watch closely! Decoys muddy the waters.',
 })
+Object.assign(DICT.fr, { 'sheet.showMine': 'Afficher mon rôle', 'sheet.hideMine': 'Cacher mon rôle', 'sheet.you': 'Toi' })
+Object.assign(DICT.en, { 'sheet.showMine': 'Show my role', 'sheet.hideMine': 'Hide my role', 'sheet.you': 'You' })
+Object.assign(DICT.fr, {
+  'set.rhythm': 'Rythme', 'set.roundLen': 'Durée d’un round', 'set.custom': 'personnalisés', 'set.auto': 'auto', 'set.customize': 'Personnaliser la répartition',
+  'set.missions': 'Missions', 'set.power': 'pouvoir', 'set.spotsN': '{n} lieux', 'set.options': 'Options',
+  'set.betsShort': 'paris', 'set.survShort': 'bonus survie', 'set.decoysShort': 'leurres',
+  'set.decoys': 'Leurres', 'set.decoys.d': 'Les civils et le fanatique ont aussi de fausses missions.',
+  'set.bets': 'Paris des morts', 'set.bets.d': 'Les morts parient pour gagner des points.',
+  'set.surv': 'Bonus survivant', 'set.surv.d': '+1 point si vivant à la fin.',
+  'demo.players': 'Joueurs', 'demo.text': 'Une partie avec de faux joueurs : tu vois l’écran de chacun et tu joues à sa place. Elle ne compte pas dans le classement.', 'demo.launch': 'Lancer la démo',
+})
+Object.assign(DICT.en, {
+  'set.rhythm': 'Pace', 'set.roundLen': 'Round length', 'set.custom': 'custom', 'set.auto': 'auto', 'set.customize': 'Customise the roles',
+  'set.missions': 'Missions', 'set.power': 'power', 'set.spotsN': '{n} locations', 'set.options': 'Options',
+  'set.betsShort': 'bets', 'set.survShort': 'survivor bonus', 'set.decoysShort': 'decoys',
+  'set.decoys': 'Decoys', 'set.decoys.d': 'Civilians and the fanatic get fake missions too.',
+  'set.bets': 'Dead bets', 'set.bets.d': 'Dead players bet to earn points.',
+  'set.surv': 'Survivor bonus', 'set.surv.d': '+1 point if alive at the end.',
+  'demo.players': 'Players', 'demo.text': 'A game with fake players: you see everyone’s screen and play for them. It doesn’t count in the ranking.', 'demo.launch': 'Start the demo',
+})

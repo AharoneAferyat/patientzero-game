@@ -154,19 +154,51 @@ export function QR({ text, size = 180 }) {
   return <div className="qr" style={{ width: size, height: size }} dangerouslySetInnerHTML={{ __html: svg }} />
 }
 
+// ---------- Éléments de réglages : bloc repliable, interrupteur, choix segmenté ----------
+export function Section({ title, summary, open: openInit = false, children }) {
+  const [open, setOpen] = useState(openInit)
+  return (
+    <div className={`section ${open ? 'open' : ''}`}>
+      <button type="button" className="section-head" onClick={() => setOpen(!open)}>
+        <span className="section-title">{title}</span>
+        <span className="section-summary">{summary}</span>
+        <span className="section-chev">{open ? '−' : '+'}</span>
+      </button>
+      {open && <div className="section-body">{children}</div>}
+    </div>
+  )
+}
+export function Switch({ label, hint, value, onChange }) {
+  return (
+    <button type="button" className={`switch-row ${value ? 'on' : ''}`} onClick={() => onChange(!value)}>
+      <span className="switch-text"><span>{label}</span>{hint && <small>{hint}</small>}</span>
+      <span className="switch"><span /></span>
+    </button>
+  )
+}
+export function Segmented({ options, value, onChange }) {
+  return (
+    <div className="segmented">
+      {options.map(([v, l]) => <button type="button" key={String(v)} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>{l}</button>)}
+    </div>
+  )
+}
+
 // ---------- Liste des rôles de la partie (comme la feuille de script de BotC) ----------
-export function RolesSheetButton({ game, className = '' }) {
+export function RolesSheetButton({ game, mine = null, className = '' }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   return (
     <>
       <button className={`sheet-btn ${className}`} onClick={() => setOpen(true)}>{t('btn.rolesSheet')}</button>
-      {open && <RolesSheet game={game} onClose={() => setOpen(false)} />}
+      {open && <RolesSheet game={game} mine={mine} onClose={() => setOpen(false)} />}
     </>
   )
 }
-export function RolesSheet({ game, onClose }) {
+export function RolesSheet({ game, mine = null, onClose }) {
   const { t, roleName } = useI18n()
+  const [show, setShow] = useState(false) // mon rôle : caché par défaut (pour montrer la liste aux autres)
+  const me = show && mine?.role ? mine : null
   const { dist } = activeDistribution(game)
   const camps = ['terroristes', 'civils', 'neutre']
   const pool = subPoolOf(game.settings)
@@ -174,6 +206,7 @@ export function RolesSheet({ game, onClose }) {
     <Modal onClose={onClose}>
       <h2>{t('sheet.title')}</h2>
       <p className="muted">{t('sheet.text')}</p>
+      {mine?.role && <button type="button" className={`reveal-btn ${show ? 'on' : ''}`} onClick={() => setShow(!show)}>{show ? t('sheet.hideMine') : t('sheet.showMine')}</button>}
       {camps.map((camp) => {
         const roles = ROLE_ORDER.filter((r) => ROLES[r].camp === camp && (dist[r] || 0) > 0)
         if (!roles.length) return null
@@ -181,14 +214,14 @@ export function RolesSheet({ game, onClose }) {
           <div key={camp} className="sheet-camp" style={{ '--cc': CAMP_COLORS[camp] }}>
             <div className="sheet-camp-head"><b>{t(`camp.${camp}`)}</b><span>{t(`camp.${camp}.goal`)}</span></div>
             {roles.map((r) => (
-              <div key={r} className="sheet-role" style={{ '--rc': ROLES[r].color }}>
-                <div className="sheet-role-name"><span className="swatch" style={{ background: ROLES[r].color }} />{roleName(r)} <span className="sheet-count">×{dist[r]}</span></div>
+              <div key={r} className={`sheet-role ${me?.role === r ? 'mine' : ''}`} style={{ '--rc': ROLES[r].color }}>
+                <div className="sheet-role-name"><span className="swatch" style={{ background: ROLES[r].color }} />{roleName(r)} <span className="sheet-count">×{dist[r]}</span>{me?.role === r && <span className="you-tag">{t('sheet.you')}</span>}</div>
                 <div className="sheet-role-text">{t(`role.${r}.p`)}</div>
                 <div className="sheet-role-when">{t(`when.${r}`)}</div>
                 {r === 'civil' && pool.length > 0 && (
                   <div className="sheet-subs">
                     <div className="sheet-subs-title">{t('sheet.subs')}</div>
-                    {pool.map((x) => <div key={x} className="sheet-sub"><b>{t(`sub.${x}`)}</b> — {t(`sub.${x}.p`)}</div>)}
+                    {pool.map((x) => <div key={x} className={`sheet-sub ${me?.sub === x ? 'mine' : ''}`}><b>{t(`sub.${x}`)}</b>{me?.sub === x && <span className="you-tag">{t('sheet.you')}</span>} — {t(`sub.${x}.p`)}</div>)}
                   </div>
                 )}
               </div>
@@ -234,13 +267,15 @@ export function Rules({ onClose }) {
 }
 
 // ---------- Lexique FR ⇄ EN ----------
+// Pour chercher sans se soucier des accents, majuscules, apostrophes ou tirets
+const fold = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`´\-_.]/g, ' ').replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/\s+/g, ' ').trim()
 export function Glossary({ onClose }) {
   const { colon, t, lang, other, dual, setDual } = useI18n()
   const [q, setQ] = useState('')
   const rows = GLOSSARY.map(([key, fr, en]) => {
     const pair = key ? { fr: translate('fr', key), en: translate('en', key) } : { fr, en }
     return [pair[lang], pair[other]]
-  }).filter(([a, b]) => !q || `${a} ${b}`.toLowerCase().includes(q.toLowerCase()))
+  }).filter(([a, b]) => !q || fold(`${a} ${b}`).includes(fold(q)))
   return (
     <Modal onClose={onClose}>
       <h2>{t('gl.title')}</h2>

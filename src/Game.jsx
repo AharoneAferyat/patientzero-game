@@ -29,7 +29,7 @@ export default function Game({ code, game, pid, actFn = null }) {
       </div>
       <DeathOverlay game={game} pid={pid} storageKey={`pz_dead_${code}_${game.createdAt}_${pid}`} contained={!!actFn} />
       <RoleCard game={game} pid={pid} />
-      <RolesSheetButton game={game} />
+      <RolesSheetButton game={game} mine={{ role: game.roles?.[pid], sub: game.roles?.[pid] === 'civil' ? game.subs?.[pid] : null }} />
       <SpotsBox game={game} />
       {msg && <p className="error" onClick={() => setMsg(null)}>{msg}</p>}
       {me.alive ? <Actions game={game} pid={pid} act={act} /> : <DeadPanel game={game} pid={pid} act={act} />}
