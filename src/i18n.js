@@ -4,7 +4,7 @@
 //  Pour ajouter une langue : copier le bloc "en" et traduire.
 // ============================================================
 import { createContext, useContext, useState, createElement } from 'react'
-import { CURE_STEPS, FANATIC_MAX_ROUND } from './engine'
+import { CURE_STEPS, FANATIC_MAX_ROUND, SPOTS } from './engine'
 
 const fr = {
   // Général
@@ -125,7 +125,7 @@ const fr = {
 
   // Missions
   'm.tir': 'Vise ta cible avec un pistolet de doigts pendant 3 secondes.',
-  'm.recherche': 'Tiens la main de ta cible pendant 5 secondes.', 'm.rechercheLoc': 'Tiens la main de ta cible pendant 5 secondes (vers {loc}).',
+  'm.recherche': 'Tiens la main de ta cible pendant 5 secondes.', 'm.rechercheLoc': 'Va vers {loc} et tiens la main de ta cible pendant 5 secondes.',
   'm.test': 'Va vers {loc} pour faire ton test.', 'm.goTo': 'Va vers {loc}, puis : {g}',
   'gest.0': 'touche ton oreille gauche pendant 3 secondes.', 'gest.1': 'croise les bras pendant 10 secondes.', 'gest.2': 'tape deux fois sur une table.',
   'gest.3': 'fais semblant de passer un appel pendant 5 secondes.', 'gest.4': 'frotte-toi les mains pendant 5 secondes.', 'gest.5': 'lève-toi et étire-toi.',
@@ -251,7 +251,7 @@ const en = {
   'err.generic': 'Something went wrong.',
 
   'm.tir': 'Aim at your target with a finger gun for 3 seconds.',
-  'm.recherche': "Hold your target's hand for 5 seconds.", 'm.rechercheLoc': "Hold your target's hand for 5 seconds (near {loc}).",
+  'm.recherche': "Hold your target's hand for 5 seconds.", 'm.rechercheLoc': "Go to {loc} and hold your target's hand for 5 seconds.",
   'm.test': 'Go to {loc} to take your test.', 'm.goTo': 'Go to {loc}, then: {g}',
   'gest.0': 'touch your left ear for 3 seconds.', 'gest.1': 'cross your arms for 10 seconds.', 'gest.2': 'tap a table twice.',
   'gest.3': 'pretend to make a phone call for 5 seconds.', 'gest.4': 'rub your hands together for 5 seconds.', 'gest.5': 'stand up and stretch.',
@@ -331,19 +331,23 @@ export function useI18n() {
     if (e?.message && DICT.fr[e.message]) return t(e.message)
     return e?.message || t('err.generic')
   }
-  const missionText = (m) => {
-    if (!m) return null
+  // Lieu : lieu du jeu (+ endroit réel choisi par l'hôte) ou ancien lieu écrit à la main
+  const placeName = (loc, settings) => (SPOTS.includes(loc) ? (settings?.spots?.[loc] ? `${t(`spot.${loc}`)} (${settings.spots[loc]})` : t(`spot.${loc}`)) : loc)
+  const missionText = (m00, settings, uses = 0) => {
+    if (!m00) return null
+    const m0 = Array.isArray(m00.seq) && m00.seq.length ? { t: m00.t, ...m00.seq[uses % m00.seq.length] } : m00
+    const m = m0.loc ? { ...m0, loc: placeName(m0.loc, settings) } : m0
     if (m.t === 'tir') return t('m.tir')
     if (m.t === 'recherche') return m.loc ? t('m.rechercheLoc', { loc: m.loc }) : t('m.recherche')
     if (m.t === 'test') return t('m.test', { loc: m.loc })
     if (m.t === 'geste') {
-      const g = t(`gest.${m.g}`)
+      const g = m.c != null ? String(m.c).replace(/\.?$/, '.') : t(`gest.${m.g}`)
       return m.loc ? t('m.goTo', { loc: m.loc, g }) : g.charAt(0).toUpperCase() + g.slice(1)
     }
     return null
   }
   const colon = lang === 'fr' ? '\u00a0: ' : ': '
-  return { colon, t, lang, setLang, dual, setDual, other, kw, roleName, campName, playerLabel, msg, errText, missionText }
+  return { placeName, colon, t, lang, setLang, dual, setDual, other, kw, roleName, campName, playerLabel, msg, errText, missionText }
 }
 
 // ---------- Comptes ----------
@@ -626,4 +630,108 @@ Object.assign(DICT.en, {
   'ex.e5.d': '• Each has 1 bullet and 1 antidote (once per game).\n• The team has 1 virus to release once.\n• They win when only they are left (plus maybe the antibody carrier).\n• With 15+ players, an Accomplice helps them without knowing them.',
   'ex.e7.d': '• At the end of each round, an infected player infects both living neighbours (dead numbers are skipped).\n• An infected player dies at the end of the round after their infection.\n• A vaccinated player (Doctor) or the Hermit stops the spread.',
   'ex.e17.d': '• Civilians: all terrorists dead OR cure ready.\n• Terrorists (and Accomplice): only they are left.\n• +1 point to the winning side, to successful neutrals, and per correct bet. It all goes to your ranking.',
+})
+
+// ---------- v13 : explications par rôle, liste des rôles de la partie ----------
+Object.assign(DICT.fr, {
+  'btn.rolesSheet': 'Rôles de la partie', 'sheet.title': 'Rôles de cette partie', 'sheet.text': 'Les rôles en jeu et ce qu’ils peuvent faire. Personne ne sait qui a quoi.',
+  'sheet.subs': 'Petits rôles possibles pour les civils', 'sheet.goal': 'But du camp', 'g.howto': 'Comment jouer ton rôle', 'g.when': 'Quand agir',
+  'camp.civils.goal': 'Éliminer tous les terroristes ou développer le remède.', 'camp.terroristes.goal': 'Qu’il ne reste plus qu’eux (et éventuellement le porteur d’anticorps).', 'camp.neutre.goal': 'Chacun son objectif personnel.',
+  'tip.terroriste': 'Lancez le virus tôt sur un joueur entouré de civils, et gardez l’antidote pour vous si le virus approche. Votre balle est unique : visez un rôle gênant (journaliste, chercheur). Coordonnez-vous discrètement.',
+  'when.terroriste': 'Tir : immédiat (après le délai). Virus et antidote : appliqués à la fin du round.',
+  'tip.complice': 'Tu ne connais pas les terroristes : écoute qui semble accusé à tort et défends-le, détourne les soupçons vers des civils. Si le journaliste enquête sur toi, il verra un civil.',
+  'when.complice': 'Aucune action : tout se joue à l’oral.',
+  'tip.enqueteur': 'Tu peux tirer à chaque round, mais tu ne gagnes que si c’est toi qui élimines tous les terroristes. Tirer trop vite sur un innocent aide les terroristes… et le fanatique adore être ta cible.',
+  'when.enqueteur': 'Tir : 1 par round, effet immédiat (après le délai).',
+  'tip.fanatique': 'Joue le suspect : fais des gestes bizarres, sois évasif, laisse croire que tu es terroriste pour qu’on te tire dessus avant la fin du round {fr}.',
+  'when.fanatique': 'Aucune action : ton jeu, c’est ton comportement.',
+  'tip.journaliste': 'Enquête chaque round. Choisis bien à qui tu révèles tes infos : si les terroristes comprennent que tu es journaliste, tu deviens leur cible n°1.',
+  'when.journaliste': 'Enquête : 1 par round, résultat immédiat.',
+  'tip.chercheur': 'Trouvez le porteur d’anticorps : c’est un civil, il ne le sait pas. Il faut tomber sur lui {max} rounds de suite. Évitez de mourir : un chercheur mort = remède impossible.',
+  'when.chercheur': 'Recherche : 1 par round pour l’équipe, résultat annoncé au round suivant.',
+  'tip.medecin': 'Garde ton vaccin pour un moment clé : un joueur qui risque d’être contaminé (voisin d’un infecté) ou un rôle important comme un chercheur.',
+  'when.medecin': 'Vaccin : 1 fois, effet immédiat pendant ce round et le suivant.',
+  'tip.garde': 'Change de protégé selon les soupçons : le journaliste ou un chercheur qui s’est dévoilé sont de bons choix. Avec le délai des tirs, tu peux encore protéger quelqu’un juste après un coup de feu !',
+  'when.garde': 'Protection : 1 par round, valable jusqu’à la fin du round.',
+  'tip.temoin': 'Attends qu’une personne importante soit abattue pour découvrir le tireur : c’est souvent un terroriste… ou l’enquêteur.',
+  'when.temoin': 'Témoignage : 1 fois, sur une victime d’un tir, résultat immédiat.',
+  'tip.civil': 'Observe les gestes des autres, écoute, pose des questions. Fais ton test d’infection au bon moment.',
+  'when.civil': 'Test d’infection : 1 fois dans la partie.',
+  'tip.sub.sentinelle': 'Si un voisin est infecté, préviens-le (ou pas) : il pourrait demander l’antidote… ou être un terroriste.', 'tip.sub.infirmier': 'Teste quelqu’un de suspect ou d’important : savoir qui est infecté aide à suivre le virus.',
+  'tip.sub.eclaireur': 'Choisis 3 suspects à partir du round 2 : un « non » innocente 3 personnes d’un coup.', 'tip.sub.archiviste': 'Utilise-le après quelques morts : savoir combien de terroristes restent change tout.',
+  'tip.sub.messager': 'Un message anonyme peut accuser, rassurer ou semer le chaos. Personne ne sait qu’il vient de toi.', 'tip.sub.portebonheur': 'Tu peux prendre plus de risques à l’oral : la première balle ne t’aura pas.',
+  'tip.sub.jumeau': 'Ton jumeau est un allié sûr : défendez-vous mutuellement.', 'tip.sub.ermite': 'Le virus ne te touchera pas par propagation : tu es un bon « mur » dans le cercle.',
+  'tip.sub.confident': 'Tu as un joueur de confiance… mais attention, ça peut être le complice !', 'tip.sub.cobaye': 'Si l’anticorps est un de tes voisins, dis-le aux chercheurs : ça réduit leur recherche à 2 personnes.',
+})
+Object.assign(DICT.en, {
+  'btn.rolesSheet': 'Roles in this game', 'sheet.title': 'Roles in this game', 'sheet.text': 'Roles in play and what they can do. Nobody knows who has what.',
+  'sheet.subs': 'Possible civilian mini-roles', 'sheet.goal': 'Side goal', 'g.howto': 'How to play your role', 'g.when': 'When to act',
+  'camp.civils.goal': 'Eliminate all terrorists or develop the cure.', 'camp.terroristes.goal': 'Be the only ones left (plus maybe the antibody carrier).', 'camp.neutre.goal': 'Each has a personal goal.',
+  'tip.terroriste': 'Release the virus early on a player surrounded by civilians, and keep the antidote for yourselves if the virus gets close. Your bullet is unique: aim at an annoying role (journalist, researcher). Coordinate discreetly.',
+  'when.terroriste': 'Shot: immediate (after the delay). Virus and antidote: applied at the end of the round.',
+  'tip.complice': 'You don’t know the terrorists: listen for who seems wrongly accused and defend them, steer suspicion towards civilians. If the journalist investigates you, they see a civilian.',
+  'when.complice': 'No actions: it all happens in conversation.',
+  'tip.enqueteur': 'You can shoot every round, but you only win if you personally eliminate all terrorists. Shooting an innocent too fast helps the terrorists… and the fanatic loves being your target.',
+  'when.enqueteur': 'Shot: once per round, immediate (after the delay).',
+  'tip.fanatique': 'Play the suspect: odd gestures, evasive answers, make people think you are a terrorist so they shoot you before the end of round {fr}.',
+  'when.fanatique': 'No actions: your behaviour is your game.',
+  'tip.journaliste': 'Investigate every round. Choose carefully who you share info with: if the terrorists figure out you are the journalist, you become target #1.',
+  'when.journaliste': 'Investigation: once per round, instant result.',
+  'tip.chercheur': 'Find the antibody carrier: a civilian who doesn’t know it. You must pick them {max} rounds in a row. Don’t die: a dead researcher = no cure.',
+  'when.chercheur': 'Research: once per round for the team, result announced next round.',
+  'tip.medecin': 'Save your vaccine for a key moment: a player about to be infected (next to an infected one) or an important role like a researcher.',
+  'when.medecin': 'Vaccine: once, effective this round and the next.',
+  'tip.garde': 'Switch who you protect based on suspicion: the journalist or a revealed researcher are good choices. With the shot delay, you can still protect someone right after a gunshot!',
+  'when.garde': 'Protection: once per round, lasts until the end of the round.',
+  'tip.temoin': 'Wait for an important player to be shot to find the shooter: often a terrorist… or the investigator.',
+  'when.temoin': 'Testimony: once, on a shooting victim, instant result.',
+  'tip.civil': 'Watch people’s gestures, listen, ask questions. Take your infection test at the right moment.',
+  'when.civil': 'Infection test: once per game.',
+  'tip.sub.sentinelle': 'If a neighbour is infected, warn them (or not): they might ask for the antidote… or be a terrorist.', 'tip.sub.infirmier': 'Test someone suspicious or important: knowing who is infected helps track the virus.',
+  'tip.sub.eclaireur': 'Pick 3 suspects from round 2: a “no” clears 3 people at once.', 'tip.sub.archiviste': 'Use it after a few deaths: knowing how many terrorists remain changes everything.',
+  'tip.sub.messager': 'An anonymous message can accuse, reassure or cause chaos. Nobody knows it came from you.', 'tip.sub.portebonheur': 'You can take more risks in discussion: the first bullet won’t get you.',
+  'tip.sub.jumeau': 'Your twin is a safe ally: defend each other.', 'tip.sub.ermite': 'The spread won’t reach you: you are a good “wall” in the circle.',
+  'tip.sub.confident': 'You have a trusted player… but careful, it could be the accomplice!', 'tip.sub.cobaye': 'If the antibody is one of your neighbours, tell the researchers: it narrows their search to 2 people.',
+})
+
+// ---------- v14 : lieux du jeu ----------
+Object.assign(DICT.fr, {
+  'spot.depistage': 'le Centre de dépistage', 'spot.labo': 'le Laboratoire', 'spot.radio': 'le Poste radio', 'spot.armurerie': 'l’Armurerie', 'spot.quarantaine': 'la Quarantaine', 'spot.archives': 'les Archives',
+  'spotN.depistage': 'Centre de dépistage', 'spotN.labo': 'Laboratoire', 'spotN.radio': 'Poste radio', 'spotN.armurerie': 'Armurerie', 'spotN.quarantaine': 'Quarantaine', 'spotN.archives': 'Archives',
+  'spotU.depistage': 'tests d’infection', 'spotU.labo': 'recherches', 'spotU.radio': 'missions', 'spotU.armurerie': 'missions', 'spotU.quarantaine': 'missions', 'spotU.archives': 'missions',
+  'lobby.spots': 'Lieux du jeu', 'lobby.spots.d': 'Associe chaque lieu du jeu à un endroit réel, là où vous jouez (chez toi, au bar, dehors…). Un lieu laissé vide n’est pas utilisé.', 'lobby.spotPh': 'ex : la cuisine, le comptoir…', 'lobby.noSpot': 'pas utilisé',
+  'g.spots': 'Lieux de la partie',
+  'mode.long.d': 'Missions physiques dans des lieux du jeu (Laboratoire, Quarantaine…) que vous associez à des endroits réels (chez vous, au bar, dehors…). Leurres possibles.',
+  'rules.missions.note': 'En mode Long ou Moyen, chaque pouvoir demande un geste réel tiré au sort, que les autres peuvent voir. En mode Long, il faut aussi aller dans un lieu du jeu (le test se fait au Centre de dépistage, les recherches au Laboratoire), que l’hôte a associé à un endroit réel. Tu fais la mission, puis tu valides sur ton téléphone : ça marche à la confiance.',
+  'ex.e15.d': 'En rounds longs ou moyens, chaque pouvoir demande un vrai geste avant de valider (viser avec les doigts, toucher son oreille…).\n• En mode Long, il faut aussi aller dans un lieu du jeu (Laboratoire = la cuisine, par exemple).\n• Les autres peuvent le voir : observe bien ! Les leurres brouillent les pistes.',
+})
+Object.assign(DICT.en, {
+  'spot.depistage': 'the Testing centre', 'spot.labo': 'the Lab', 'spot.radio': 'the Radio post', 'spot.armurerie': 'the Armoury', 'spot.quarantaine': 'Quarantine', 'spot.archives': 'the Archives',
+  'spotN.depistage': 'Testing centre', 'spotN.labo': 'Lab', 'spotN.radio': 'Radio post', 'spotN.armurerie': 'Armoury', 'spotN.quarantaine': 'Quarantine', 'spotN.archives': 'Archives',
+  'spotU.depistage': 'infection tests', 'spotU.labo': 'research', 'spotU.radio': 'missions', 'spotU.armurerie': 'missions', 'spotU.quarantaine': 'missions', 'spotU.archives': 'missions',
+  'lobby.spots': 'Game locations', 'lobby.spots.d': 'Link each game location to a real spot wherever you play (home, a bar, outside…). Leave empty to skip it.', 'lobby.spotPh': 'e.g. the kitchen, the bar counter…', 'lobby.noSpot': 'not used',
+  'g.spots': 'Locations in this game',
+  'mode.long.d': 'Physical missions in game locations (Lab, Quarantine…) that you link to real spots (home, a bar, outside…). Decoys available.',
+  'rules.missions.note': 'In Long or Medium mode, each power requires a real random gesture that others can see. In Long mode you also go to a game location (tests at the Testing centre, research at the Lab), linked by the host to a real spot. Do the mission, then confirm on your phone: it works on trust.',
+  'ex.e15.d': 'In long or medium rounds, each power requires a real gesture before confirming (finger gun, touching your ear…).\n• In Long mode, you also go to a game location (Lab = the kitchen, for example).\n• Others can see it: watch closely! Decoys muddy the waters.',
+})
+
+// ---------- v15 : gestes des missions ----------
+Object.assign(DICT.fr, {
+  'lobby.perPower': 'Missions par pouvoir', 'lobby.perPower.d': 'Pour les pouvoirs utilisés plusieurs fois (enquête, protection, fausses missions), la mission change à chaque utilisation, l’une après l’autre, puis recommence. À 1, toujours la même. Le tir et la recherche restent fixes.',
+  'lobby.gestures': 'Gestes des missions', 'lobby.gestCount': '{n} gestes', 'lobby.gestures.d': 'Décoche les gestes que vous ne voulez pas, et ajoute les vôtres.',
+  'lobby.gestCustom': 'Gestes ajoutés', 'lobby.gestPh': 'Ex : fais un clin d’œil à quelqu’un', 'lobby.gestAdd': 'Ajouter',
+})
+Object.assign(DICT.en, {
+  'lobby.perPower': 'Missions per power', 'lobby.perPower.d': 'For powers used several times (investigation, protection, fake missions), the mission changes at each use, one after another, then starts over. At 1, always the same. Shooting and research stay fixed.',
+  'lobby.gestures': 'Mission gestures', 'lobby.gestCount': '{n} gestures', 'lobby.gestures.d': 'Untick the gestures you don’t want, and add your own.',
+  'lobby.gestCustom': 'Added gestures', 'lobby.gestPh': 'E.g. wink at someone', 'lobby.gestAdd': 'Add',
+})
+Object.assign(DICT.fr, {
+  'rules.missions.note': 'En mode Long ou Moyen, chaque pouvoir demande un geste réel tiré au sort (parmi les gestes de base et ceux ajoutés par l’hôte), que les autres peuvent voir. Selon le réglage, un pouvoir utilisé plusieurs fois change de geste à chaque utilisation. En mode Long, il faut aussi aller dans un lieu du jeu (le test se fait au Centre de dépistage, les recherches au Laboratoire), que l’hôte a associé à un endroit réel. Le tir (pistolet avec les doigts) et la recherche (tenir la main) restent toujours les mêmes. Tu fais la mission, puis tu valides sur ton téléphone : ça marche à la confiance.',
+  'ex.e15.d': 'En rounds longs ou moyens, chaque pouvoir demande un vrai geste avant de valider (viser avec les doigts, toucher son oreille, ou un geste inventé par l’hôte…).\n• En mode Long, il faut aussi aller dans un lieu du jeu (Laboratoire = la cuisine, par exemple).\n• Les autres peuvent le voir : observe bien ! Les leurres brouillent les pistes.',
+})
+Object.assign(DICT.en, {
+  'rules.missions.note': 'In Long or Medium mode, each power requires a real random gesture (from the basic ones and those added by the host) that others can see. Depending on the setting, a power used several times changes gesture at each use. In Long mode you also go to a game location (tests at the Testing centre, research at the Lab), linked by the host to a real spot. Shooting (finger gun) and research (holding hands) always stay the same. Do the mission, then confirm on your phone: it works on trust.',
+  'ex.e15.d': 'In long or medium rounds, each power requires a real gesture before confirming (finger gun, touching your ear, or a gesture invented by the host…).\n• In Long mode, you also go to a game location (Lab = the kitchen, for example).\n• Others can see it: watch closely! Decoys muddy the waters.',
 })

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { api, useNow, useAutoResolve } from './firebase'
-import { ROLES, SUB_ACTIVE, byNumber, isAlive } from './engine'
+import { ROLES, SUB_ACTIVE, byNumber, isAlive, activeSpots, modeFor } from './engine'
 import { useI18n } from './i18n'
-import { Timer, Circle, Feed, Notes, ConfirmButton } from './ui'
+import { Timer, Circle, Feed, Notes, ConfirmButton, RolesSheetButton } from './ui'
 import { ShotBanner, DeathOverlay } from './Fx'
 
 // actFn : utilisé par la démo admin pour jouer à la place d'un faux joueur
@@ -29,12 +29,28 @@ export default function Game({ code, game, pid, actFn = null }) {
       </div>
       <DeathOverlay game={game} pid={pid} storageKey={`pz_dead_${code}_${game.createdAt}_${pid}`} contained={!!actFn} />
       <RoleCard game={game} pid={pid} />
+      <RolesSheetButton game={game} />
+      <SpotsBox game={game} />
       {msg && <p className="error" onClick={() => setMsg(null)}>{msg}</p>}
       {me.alive ? <Actions game={game} pid={pid} act={act} /> : <DeadPanel game={game} pid={pid} act={act} />}
       <Notes game={game} pid={pid} />
       <Feed game={game} />
       <div className="panel"><h3>{t('g.circle')}</h3><Circle game={game} me={pid} /></div>
       {isHost && !actFn && <HostControls game={game} act={act} />}
+    </div>
+  )
+}
+
+// Rappel des lieux du jeu (mode Long)
+function SpotsBox({ game }) {
+  const { t } = useI18n()
+  const s = game.settings || {}
+  const list = activeSpots(s)
+  if (modeFor(Number(s.roundMinutes) || 10) !== 'long' || !list.length) return null
+  return (
+    <div className="panel spots-box">
+      <h3>{t('g.spots')}</h3>
+      <ul>{list.map((k) => <li key={k}><b>{t(`spotN.${k}`)}</b><span>{s.spots[k]}</span></li>)}</ul>
     </div>
   )
 }
@@ -60,6 +76,11 @@ function RoleCard({ game, pid }) {
             <p><b>{t('g.goal')}</b>{colon}{t(`role.${role}.o`)}</p>
             {allies.length > 0 && <p><b>{role === 'terroriste' ? t('g.allyT') : t('g.allyR')}</b>{colon}{allies.map((id) => playerLabel(game, id)).join(', ')}</p>}
             {twins.length > 0 && <p><b>{t('g.twin')}</b>{colon}{twins.map((id) => playerLabel(game, id)).join(', ')}</p>}
+            <div className="howto">
+              <div className="howto-title">{t('g.howto')}</div>
+              <p>{sub ? t(`tip.sub.${sub}`) : t(`tip.${role}`)}</p>
+              <p className="howto-when"><b>{t('g.when')}</b>{colon}{t(`when.${role}`)}</p>
+            </div>
             <p className="muted center">{t('g.tapHide')}</p>
           </div>
         </>
@@ -89,7 +110,7 @@ function ActionCard({ game, title, desc, mission, status, targets, onConfirm, bu
       {available && step === 'idle' && <button onClick={start}>{buttonLabel || t('btn.chooseTarget')}</button>}
       {step === 'target' && textInput && (
         <>
-          <textarea rows={2} maxLength={120} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('a.msgPh')} />
+          <textarea id="pz-game-1" name="pz-game-1" rows={2} maxLength={120} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('a.msgPh')} />
           <div className="row"><button className="primary" disabled={text.trim().length < 2} onClick={() => setStep('confirm')}>{t('btn.next')}</button><button className="ghost" onClick={reset}>{t('btn.cancel')}</button></div>
         </>
       )}
@@ -130,7 +151,9 @@ function ActionCard({ game, title, desc, mission, status, targets, onConfirm, bu
 }
 
 function Actions({ game, pid, act }) {
-  const { colon, t, missionText, playerLabel } = useI18n()
+  const { colon, t, missionText: mt0, playerLabel } = useI18n()
+  const uses = game.missionUses?.[pid] || {}
+  const missionText = (x, k) => mt0(x, game.settings, k ? (uses[k] || 0) : 0)
   const role = game.roles[pid]
   const sub = role === 'civil' ? game.subs?.[pid] : null
   const m = game.missions?.[pid] || {}
@@ -161,7 +184,7 @@ function Actions({ game, pid, act }) {
   }
   if (role === 'journaliste') {
     const done = used.journalRound?.[pid] === r
-    cards.push(<ActionCard key="enq" game={game} title={t('a.journal')} mission={missionText(m.enquete)} desc={t('a.journal.d')}
+    cards.push(<ActionCard key="enq" game={game} title={t('a.journal')} mission={missionText(m.enquete, 'enquete')} desc={t('a.journal.d')}
       status={done ? t('s.doneRound') : t('s.available')} available={!done} targets={targetsOf(game, pid)}
       onConfirm={(x) => act({ kind: 'journal', target: x })} />)
   }
@@ -182,7 +205,7 @@ function Actions({ game, pid, act }) {
   if (role === 'garde') {
     const gd = game.guard?.[pid]
     const done = gd?.round === r
-    cards.push(<ActionCard key="guard" game={game} title={t('a.guard')} mission={missionText(m.guard)} desc={done ? t('a.guard.on', { target: playerLabel(game, gd.target) }) : t('a.guard.d')}
+    cards.push(<ActionCard key="guard" game={game} title={t('a.guard')} mission={missionText(m.guard, 'guard')} desc={done ? t('a.guard.on', { target: playerLabel(game, gd.target) }) : t('a.guard.d')}
       status={done ? t('s.doneRound') : t('s.available')} available={!done} targets={targetsOf(game, pid)}
       onConfirm={(x) => act({ kind: 'guard', target: x })} />)
   }
@@ -208,7 +231,7 @@ function Actions({ game, pid, act }) {
   if (role === 'fanatique' || role === 'complice' || (role === 'civil' && !sub)) {
     cards.push(<p key="np" className="muted">{t('a.noPower')} {role === 'fanatique' ? t('a.noPowerF') : role === 'complice' ? t('a.noPowerC') : ''}</p>)
   }
-  if (Array.isArray(m.leurres)) cards.push(<Decoys key="leurres" list={m.leurres.map(missionText)} round={r} />)
+  if (Array.isArray(m.leurres)) cards.push(<Decoys key="leurres" list={m.leurres.map((x) => mt0(x, game.settings, r - 1))} round={r} />)
 
   const testUsed = !!used.test?.[pid]
   cards.push(<ActionCard key="test" game={game} title={t('a.test')} mission={missionText(m.test)}

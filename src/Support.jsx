@@ -22,7 +22,7 @@ export function ChatThread({ ticket, side, onSend, labels }) {
         <div ref={end} />
       </div>
       <form className="chat-input" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (txt.trim()) { onSend(txt); setTxt('') } }}>
-        <input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={labels.placeholder} maxLength={500} />
+        <input id="pz-support-1" name="pz-support-1" value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={labels.placeholder} maxLength={500} />
         <button className="primary" type="submit" disabled={!txt.trim()}>{labels.send}</button>
       </form>
     </div>
@@ -74,12 +74,12 @@ export function SupportModal({ onClose, type = 'pin', presetName = '' }) {
           catch { setError(t('err.generic')) } finally { setBusy(false) }
         }}>
           <p className="muted">{type === 'pin' ? t('sup.text') : t('sup.contactText')}</p>
-          <label>{t('sup.name')}</label>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={t('acc.namePh')} />
-          <label>{t('sup.phone')}</label>
-          <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t('sup.phonePh')} maxLength={30} />
-          <label>{t('sup.msg')}</label>
-          <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} />
+          <label htmlFor="pz-support-2">{t('sup.name')}</label>
+          <input id="pz-support-2" name="pz-support-2" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={t('acc.namePh')} />
+          <label htmlFor="pz-support-3">{t('sup.phone')}</label>
+          <input id="pz-support-3" name="pz-support-3" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t('sup.phonePh')} maxLength={30} />
+          <label htmlFor="pz-support-4">{t('sup.msg')}</label>
+          <textarea id="pz-support-4" name="pz-support-4" rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} />
           {error && <p className="error">{error}</p>}
           <button className="primary red" type="submit" disabled={busy} style={{ width: '100%', marginTop: 12 }}>{t('sup.send')}</button>
         </form>

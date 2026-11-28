@@ -90,6 +90,7 @@ export function privateViews(g) {
       pendingAntidote: g.pending?.antidote?.[id] || null,
       research: isR ? (g.pending?.research || null) : null,
       bet: g.bets?.[id] || null,
+      missionUses: g.missionUses?.[id] || {},
     }
   }
   return clean(out)
@@ -287,7 +288,7 @@ export function makeApi(ctx) {
       const t = now()
       const g = {
         code, hostId: uid, createdAt: t, status: 'lobby', v: 1,
-        settings: { roundMinutes: 10, decoys: true, survivalBonus: false, deadBets: true, locations: ['la fenêtre', 'le canapé', 'la porte', 'la table'], group: '', shotDelay: E.DEFAULT_SHOT_DELAY },
+        settings: { roundMinutes: 10, decoys: true, survivalBonus: false, deadBets: true, locations: [], spots: {}, group: '', shotDelay: E.DEFAULT_SHOT_DELAY },
         players: { [uid]: { name, accountId: uid, joinedAt: t } },
       }
       await db.ref(`games/${code}`).set(clean({ state: g, pub: publicView(g), priv: privateViews(g) }))
@@ -343,6 +344,13 @@ export function makeApi(ctx) {
         if ('locations' in p) s.locations = (Array.isArray(p.locations) ? p.locations : []).map((l) => String(l).trim().slice(0, 40)).filter(Boolean).slice(0, 8)
         if ('group' in p) s.group = String(p.group || '').trim().slice(0, 30)
         if ('shotDelay' in p) s.shotDelay = E.SHOT_DELAYS.includes(Number(p.shotDelay)) ? Number(p.shotDelay) : E.DEFAULT_SHOT_DELAY
+        if ('missionsPerPower' in p) s.missionsPerPower = Math.max(1, Math.min(E.MAX_MISSIONS_PER_POWER, Math.round(Number(p.missionsPerPower) || 1)))
+        if ('gestures' in p) {
+          const off = (Array.isArray(p.gestures?.off) ? p.gestures.off : []).map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i < E.GESTURE_COUNT)
+          const custom = (Array.isArray(p.gestures?.custom) ? p.gestures.custom : []).map((c) => String(c || '').trim().slice(0, 80)).filter(Boolean).slice(0, 30)
+          s.gestures = { off: [...new Set(off)], custom }
+        }
+        if ('spots' in p) { const sp = {}; for (const k of E.SPOTS) sp[k] = String(p.spots?.[k] || '').trim().slice(0, 40); s.spots = sp }
         if ('subPool' in p) s.subPool = p.subPool == null ? null : (Array.isArray(p.subPool) ? p.subPool : []).filter((x) => E.SUBS.includes(x))
         if ('customDist' in p) {
           if (!p.customDist) s.customDist = null
@@ -488,7 +496,7 @@ export function makeApi(ctx) {
       for (let i = 1; i <= count; i++) players[`demo-${i}`] = { name: DEMO_NAMES[i - 1] || `Joueur ${i}`, accountId: `demo-${i}`, joinedAt: t + i }
       const g = {
         code, hostId: 'admin', createdAt: t, status: 'lobby', demo: true, v: 1, players,
-        settings: { roundMinutes: Math.max(3, Math.min(30, Math.round(Number(minutes) || 10))), decoys: !!decoys, survivalBonus: !!survivalBonus, deadBets: deadBets !== false, locations: ['la fenêtre', 'le canapé', 'la porte', 'la table'], group: '', shotDelay: E.SHOT_DELAYS.includes(Number(shotDelay)) ? Number(shotDelay) : E.DEFAULT_SHOT_DELAY },
+        settings: { roundMinutes: Math.max(3, Math.min(30, Math.round(Number(minutes) || 10))), decoys: !!decoys, survivalBonus: !!survivalBonus, deadBets: deadBets !== false, locations: [], spots: { depistage: 'la salle de bain', labo: 'la cuisine', radio: 'le canapé', quarantaine: 'le couloir' }, group: '', shotDelay: E.SHOT_DELAYS.includes(Number(shotDelay)) ? Number(shotDelay) : E.DEFAULT_SHOT_DELAY },
       }
       E.startGame(g, t, rng)
       g.demo = true

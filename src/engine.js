@@ -6,17 +6,19 @@
 // ============================================================
 
 export const ROLES = {
-  terroriste: { camp: 'terroristes', color: '#e0313f' },
-  enqueteur: { camp: 'neutre', color: '#d9a441' },
-  journaliste: { camp: 'civils', color: '#7fb2d6' },
-  chercheur: { camp: 'civils', color: '#6fc29b' },
-  civil: { camp: 'civils', color: '#e8e6e1' },
-  fanatique: { camp: 'neutre', color: '#c58fd1' },
-  medecin: { camp: 'civils', color: '#8fd3d6' },
-  garde: { camp: 'civils', color: '#8da2cf' },
-  temoin: { camp: 'civils', color: '#d8c57d' },
-  complice: { camp: 'terroristes', color: '#b5495b' },
+  // Couleurs franches par camp : rouges = terroristes, bleus/verts = civils, jaune/violet = neutres
+  terroriste: { camp: 'terroristes', color: '#ff2d40' },
+  complice: { camp: 'terroristes', color: '#ff6b9d' },
+  enqueteur: { camp: 'neutre', color: '#ffb020' },
+  fanatique: { camp: 'neutre', color: '#b97aff' },
+  journaliste: { camp: 'civils', color: '#3ea8ff' },
+  chercheur: { camp: 'civils', color: '#2fd88c' },
+  medecin: { camp: 'civils', color: '#26e0e8' },
+  garde: { camp: 'civils', color: '#7d8dff' },
+  temoin: { camp: 'civils', color: '#ffe14d' },
+  civil: { camp: 'civils', color: '#f4f1ea' },
 }
+export const CAMP_COLORS = { terroristes: '#ff2d40', civils: '#3ea8ff', neutre: '#ffb020' }
 export const ROLE_ORDER = ['terroriste', 'complice', 'enqueteur', 'journaliste', 'chercheur', 'medecin', 'garde', 'temoin', 'fanatique', 'civil']
 // Petits rôles donnés aux civils (chacun a quelque chose à faire)
 export const SUBS = ['sentinelle', 'infirmier', 'eclaireur', 'archiviste', 'messager', 'portebonheur', 'jumeau', 'ermite', 'confident', 'cobaye']
@@ -34,6 +36,22 @@ export const GESTURE_COUNT = 16
 // Chiffres clés des règles (utilisés aussi par les règles et la vidéo d'explication)
 export const CURE_STEPS = 2          // recherches réussies d'affilée pour le remède
 export const FANATIC_MAX_ROUND = 3   // le fanatique doit mourir avant la fin de ce round
+// Lieux du jeu (mode Long) : l'hôte associe chacun à un endroit réel de la pièce
+export const SPOTS = ['depistage', 'labo', 'radio', 'armurerie', 'quarantaine', 'archives']
+export function activeSpots(settings) {
+  const m = settings?.spots || {}
+  return SPOTS.filter((k) => String(m[k] || '').trim())
+}
+// Gestes des missions : les 16 de base (décochables) + ceux ajoutés par l'hôte
+const asList = (x) => (Array.isArray(x) ? x : x ? Object.values(x) : [])
+export function gesturePool(settings) {
+  const off = new Set(asList(settings?.gestures?.off).map(Number))
+  const base = [...Array(GESTURE_COUNT).keys()].filter((i) => !off.has(i)).map((g) => ({ g }))
+  const custom = asList(settings?.gestures?.custom).map((c) => String(c || '').trim()).filter(Boolean).slice(0, 30).map((c) => ({ c }))
+  const all = [...base, ...custom]
+  return all.length ? all : [...Array(GESTURE_COUNT).keys()].map((g) => ({ g }))
+}
+export const MAX_MISSIONS_PER_POWER = 4
 export const SHOT_DELAYS = [0, 3, 5, 10] // délai possible entre le tir et l'impact (secondes)
 export const DEFAULT_SHOT_DELAY = 5
 
@@ -81,21 +99,28 @@ export function activeDistribution(g) {
 export function generateMissions(role, settings, rng = Math.random) {
   const mode = modeFor(Number(settings?.roundMinutes) || 10)
   if (mode === 'court') return {}
-  const pool = shuffle([...Array(GESTURE_COUNT).keys()], rng)
-  const locs = (Array.isArray(settings?.locations) ? settings.locations : Object.values(settings?.locations || {}))
-    .map((l) => String(l || '').trim()).filter(Boolean)
-  const loc = () => (mode === 'long' && locs.length ? locs[Math.floor(rng() * locs.length)] : null)
-  const geste = () => { const l = loc(); return l ? { t: 'geste', g: pool.pop(), loc: l } : { t: 'geste', g: pool.pop() } }
+  const source = gesturePool(settings)
+  let pool = shuffle(source, rng)
+  const draw = () => { if (!pool.length) pool = shuffle(source, rng); return pool.pop() }
+  const perPower = Math.max(1, Math.min(MAX_MISSIONS_PER_POWER, Math.round(Number(settings?.missionsPerPower) || 1)))
+  // Lieux : ceux du jeu que l'hôte a associés à un endroit réel (sinon anciens lieux écrits à la main)
+  const spots = activeSpots(settings)
+  const legacy = (Array.isArray(settings?.locations) ? settings.locations : Object.values(settings?.locations || {})).map((l) => String(l || '').trim()).filter(Boolean)
+  const general = spots.length ? (spots.filter((k) => k !== 'depistage' && k !== 'labo').length ? spots.filter((k) => k !== 'depistage' && k !== 'labo') : spots) : legacy
+  const loc = () => (mode === 'long' && general.length ? general[Math.floor(rng() * general.length)] : null)
+  const fixed = (k) => (mode === 'long' && spots.includes(k) ? k : loc()) // test → dépistage, recherche → laboratoire
+  // Une série de missions par pouvoir : on passe à la suivante à chaque utilisation
+  const geste = () => ({ t: 'geste', seq: Array.from({ length: perPower }, () => { const l = loc(); return l ? { ...draw(), loc: l } : { ...draw() } }) })
   const m = {}
   if (role === 'terroriste') { m.tir = { t: 'tir' }; m.virus = geste(); m.antidote = geste() }
   if (role === 'enqueteur') m.tir = { t: 'tir' }
   if (role === 'journaliste') m.enquete = geste()
-  if (role === 'chercheur') { const l = loc(); m.recherche = l ? { t: 'recherche', loc: l } : { t: 'recherche' } }
+  if (role === 'chercheur') { const l = fixed('labo'); m.recherche = l ? { t: 'recherche', loc: l } : { t: 'recherche' } }
   if (role === 'medecin') m.vaccine = geste()
   if (role === 'garde') m.guard = geste()
   if (role === 'temoin') m.witness = geste()
   if (role === 'civil') m.minor = geste() // utilisé si son petit rôle a un pouvoir actif
-  const tl = loc(); if (tl) m.test = { t: 'test', loc: tl }
+  const tl = fixed('depistage'); if (tl) m.test = { t: 'test', loc: tl }
   if (settings?.decoys && (role === 'civil' || role === 'fanatique')) m.leurres = [geste(), geste()]
   return m
 }
@@ -112,6 +137,7 @@ export function norm(g) {
   g.pending = obj(g.pending); g.pending.antidote = obj(g.pending.antidote)
   g.used = obj(g.used)
   for (const k of ['bullet', 'antidote', 'test', 'shotRound', 'journalRound', 'vaccine', 'witness', 'minor', 'luck']) g.used[k] = obj(g.used[k])
+  g.missionUses = obj(g.missionUses)
   g.subs = obj(g.subs); g.fakeSub = obj(g.fakeSub); g.vaccine = obj(g.vaccine); g.guard = obj(g.guard); g.pendingShots = obj(g.pendingShots)
   g.notes = obj(g.notes); g.feed = obj(g.feed); g.cure = obj(g.cure); g.bets = obj(g.bets)
   g.missions = obj(g.missions); g.settings = obj(g.settings)
@@ -145,6 +171,11 @@ function assertTarget(g, target, { self = null, allowSelf = false } = {}) {
   if (!g.players[target]) fail('err.unknownTarget')
   if (!isAlive(g, target)) fail('err.targetDead')
   if (!allowSelf && target === self) fail('err.noSelf')
+}
+// Compte les utilisations d'un pouvoir (pour passer à la mission suivante)
+function bumpMission(g, pid, kind) {
+  g.missionUses[pid] = obj(g.missionUses[pid])
+  g.missionUses[pid][kind] = (g.missionUses[pid][kind] || 0) + 1
 }
 function kill(g, id, cause, by = null) {
   const p = g.players[id]
@@ -241,6 +272,7 @@ export function applyJournal(g, pid, target, now) {
   if (g.roles[pid] !== 'journaliste') fail('err.notRole')
   if (g.used.journalRound[pid] === g.round) fail('err.investigatedThisRound')
   g.used.journalRound[pid] = g.round
+  bumpMission(g, pid, 'enquete')
   addNote(g, pid, now, 'n.journal', { target, ...shownIdentity(g, target, { forJournalist: true }) }, 'secret')
   return g
 }
@@ -304,6 +336,7 @@ export function setGuard(g, pid, target, now) {
   if (g.roles[pid] !== 'garde') fail('err.notRole')
   if (g.guard[pid]?.round === g.round) fail('err.guardDone')
   g.guard[pid] = { round: g.round, target }
+  bumpMission(g, pid, 'guard')
   addNote(g, pid, now, 'n.guard', { target }, 'action')
   return g
 }

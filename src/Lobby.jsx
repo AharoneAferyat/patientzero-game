@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from './firebase'
-import { SUBS, subPoolOf, SHOT_DELAYS, DEFAULT_SHOT_DELAY, ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, modeFor, MIN_PLAYERS, MAX_PLAYERS } from './engine'
+import { GESTURE_COUNT, MAX_MISSIONS_PER_POWER, gesturePool, SPOTS, activeSpots, SUBS, subPoolOf, SHOT_DELAYS, DEFAULT_SHOT_DELAY, ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, modeFor, MIN_PLAYERS, MAX_PLAYERS } from './engine'
 import { useI18n } from './i18n'
-import { QR } from './ui'
+import { QR, RolesSheetButton } from './ui'
 import { go } from './App'
 
 export default function Lobby({ code, game, pid }) {
@@ -72,6 +72,7 @@ export default function Lobby({ code, game, pid }) {
           </ul>
         )}
         {distErr && n >= MIN_PLAYERS && <p className="warn">{t(distErr.key, distErr.params)}</p>}
+        <RolesSheetButton game={game} />
       </div>
 
       <div className="panel">
@@ -82,7 +83,8 @@ export default function Lobby({ code, game, pid }) {
             <input type="range" min={3} max={30} step={1} value={mins} onChange={(e) => changeMins(Number(e.target.value))} />
             <p className="muted">{t(`mode.${mode}.d`)}</p>
             {mode !== 'court' && <Toggle label={t('lobby.decoys')} value={!!s.decoys} onChange={(v) => save({ decoys: v })} />}
-            {mode === 'long' && <Locations locations={s.locations} save={save} />}
+            {mode === 'long' && <SpotsEditor spots={s.spots} save={save} />}
+            {mode !== 'court' && <MissionsEditor settings={s} save={save} />}
             <label>{t('lobby.shotDelay')}</label>
             <div className="row wrap">{SHOT_DELAYS.map((d) => <button key={d} className={(s.shotDelay ?? DEFAULT_SHOT_DELAY) === d ? 'sel' : ''} onClick={() => save({ shotDelay: d })}>{d === 0 ? t('lobby.instant') : `${d} s`}</button>)}</div>
             <p className="muted small">{t('lobby.shotDelay.d')}</p>
@@ -99,6 +101,8 @@ export default function Lobby({ code, game, pid }) {
             <li>{t('lobby.sSurvival')}{colon}{s.survivalBonus ? t('yes') : t('no')}</li>
             <li>{t('lobby.sBets')}{colon}{s.deadBets ? t('yes') : t('no')}</li>
             {s.group && <li>{t('lobby.sGroup', { g: s.group })}</li>}
+            {mode === 'long' && activeSpots(s).map((k) => <li key={k}>{t(`spotN.${k}`)} = {s.spots[k]}</li>)}
+            {mode !== 'court' && <li>{t('lobby.perPower')}{colon}{s.missionsPerPower || 1} · {t('lobby.gestCount', { n: gesturePool(s).length })}</li>}
             <li>{t('lobby.subs')}{colon}{subPoolOf(s).map((x) => t(`sub.${x}`)).join(', ') || '—'}</li>
           </ul>
         )}
@@ -160,6 +164,63 @@ function DistEditor({ dist, n, custom, save }) {
   )
 }
 
+// Gestes des missions : base (décochables) + ajoutés à la main ; nombre de missions par pouvoir
+function MissionsEditor({ settings, save }) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const [txt, setTxt] = useState('')
+  const off = (Array.isArray(settings.gestures?.off) ? settings.gestures.off : Object.values(settings.gestures?.off || {})).map(Number)
+  const custom = Array.isArray(settings.gestures?.custom) ? settings.gestures.custom : Object.values(settings.gestures?.custom || {})
+  const setG = (patch) => save({ gestures: { off, custom, ...patch } })
+  const per = settings.missionsPerPower || 1
+  return (
+    <>
+      <label>{t('lobby.perPower')}</label>
+      <div className="row wrap">{Array.from({ length: MAX_MISSIONS_PER_POWER }, (_, i) => i + 1).map((n) => <button key={n} className={per === n ? 'sel' : ''} onClick={() => save({ missionsPerPower: n })}>{n}</button>)}</div>
+      <p className="muted small">{t('lobby.perPower.d')}</p>
+      <button className="ghost" onClick={() => setOpen(!open)}>{t('lobby.gestures')} ({t('lobby.gestCount', { n: gesturePool(settings).length })}) {open ? '▲' : '▼'}</button>
+      {open && (
+        <div className="gest-edit">
+          <p className="muted small">{t('lobby.gestures.d')}</p>
+          {Array.from({ length: GESTURE_COUNT }, (_, i) => i).map((i) => (
+            <label key={i} className="toggle"><input type="checkbox" checked={!off.includes(i)} onChange={() => setG({ off: off.includes(i) ? off.filter((x) => x !== i) : [...off, i] })} /> {(() => { const g = t(`gest.${i}`); return g.charAt(0).toUpperCase() + g.slice(1) })()}</label>
+          ))}
+          <div className="gest-custom-title">{t('lobby.gestCustom')}</div>
+          {custom.map((c, i) => (
+            <div key={i} className="gest-custom"><span>{c}</span><button className="tiny" onClick={() => setG({ custom: custom.filter((_, j) => j !== i) })}>×</button></div>
+          ))}
+          <div className="row">
+            <input id="pz-gest-new" name="pz-gest-new" value={txt} maxLength={80} placeholder={t('lobby.gestPh')} onChange={(e) => setTxt(e.target.value)} />
+            <button disabled={!txt.trim() || custom.length >= 30} onClick={() => { setG({ custom: [...custom, txt.trim()] }); setTxt('') }}>{t('lobby.gestAdd')}</button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+// Lieux du jeu : l'hôte associe chaque lieu à un endroit de la pièce
+function SpotsEditor({ spots, save }) {
+  const { t } = useI18n()
+  const [local, setLocal] = useState(spots || {})
+  useEffect(() => setLocal(spots || {}), [JSON.stringify(spots || {})]) // eslint-disable-line
+  return (
+    <>
+      <label>{t('lobby.spots')}</label>
+      <p className="muted small">{t('lobby.spots.d')}</p>
+      <div className="spots-edit">
+        {SPOTS.map((k) => (
+          <div key={k} className="spot-row">
+            <span className="spot-name">{t(`spotN.${k}`)}<small>{t(`spotU.${k}`)}</small></span>
+            <input id={`pz-spot-${k}`} name={`pz-spot-${k}`} value={local[k] || ''} maxLength={40} placeholder={t('lobby.spotPh')}
+              onChange={(e) => setLocal({ ...local, [k]: e.target.value })} onBlur={() => { if ((local[k] || '') !== ((spots || {})[k] || '')) save({ spots: local }) }} />
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
 function Locations({ locations, save }) {
   const { colon, t } = useI18n()
   const list = Array.isArray(locations) ? locations : Object.values(locations || {})
@@ -168,8 +229,8 @@ function Locations({ locations, save }) {
   const saveLocs = () => save({ locations: local.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 8) })
   return (
     <>
-      <label>{t('lobby.locations')}</label>
-      <textarea rows={4} value={local} onChange={(e) => setLocal(e.target.value)} onBlur={saveLocs} />
+      <label htmlFor="pz-lobby-1">{t('lobby.locations')}</label>
+      <textarea id="pz-lobby-1" name="pz-lobby-1" rows={4} value={local} onChange={(e) => setLocal(e.target.value)} onBlur={saveLocs} />
     </>
   )
 }
@@ -180,8 +241,8 @@ function GroupInput({ value, save }) {
   useEffect(() => setV(value), [value])
   return (
     <>
-      <label>{t('lobby.group')}</label>
-      <input value={v} maxLength={30} placeholder={t('lobby.groupPh')} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v.trim() !== value) save({ group: v.trim() }) }} />
+      <label htmlFor="pz-lobby-2">{t('lobby.group')}</label>
+      <input id="pz-lobby-2" name="pz-lobby-2" value={v} maxLength={30} placeholder={t('lobby.groupPh')} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v.trim() !== value) save({ group: v.trim() }) }} />
     </>
   )
 }

@@ -116,6 +116,7 @@ export function composeGame(pub, priv, uid) {
   g.guard = uid && u.guardRound != null ? { [uid]: { round: u.guardRound, target: u.guardTarget } } : {}
   g.pending = { virus: P.pendingVirus || null, antidote: uid ? { [uid]: P.pendingAntidote || null } : {}, research: P.research || null }
   g.bets = P.bet && uid ? { [uid]: P.bet } : {}
+  g.missionUses = uid ? { [uid]: P.missionUses || {} } : {}
   return g
 }
 export function useGame(code, uid) {

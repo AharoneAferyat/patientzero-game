@@ -1,5 +1,5 @@
 import { useGame, useNow, useAutoResolve } from './firebase'
-import { ROLES, activeDistribution, ROLE_ORDER } from './engine'
+import { ROLES, activeDistribution, ROLE_ORDER, activeSpots, modeFor } from './engine'
 import { useI18n } from './i18n'
 import { Timer, Circle, Feed, QR } from './ui'
 import { BigAnnouncer, ShotBanner } from './Fx'
@@ -29,6 +29,9 @@ export default function PublicScreen({ code }) {
           </div>
         </div>
         <div className="public-players">{Object.values(game.players || {}).map((p, i) => <span key={i} className="chip">{p.name}</span>)}</div>
+        {activeSpots(game.settings).length > 0 && modeFor(Number(game.settings?.roundMinutes) || 10) === 'long' && (
+          <div className="public-players">{activeSpots(game.settings).map((k) => <span key={k} className="chip"><b>{t(`spotN.${k}`)}</b> = {game.settings.spots[k]}</span>)}</div>
+        )}
         <div className="public-players">{ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <span key={r} className="chip"><span className="swatch" style={{ background: ROLES[r].color }} />{dist[r]} {roleName(r)}</span>)}</div>
       </div>
     )

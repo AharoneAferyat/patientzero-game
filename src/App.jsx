@@ -85,15 +85,15 @@ function AccountScreen({ onLogged }) {
       <form className="panel" onSubmit={submit}>
         <h3>{t('acc.title')}</h3>
         <p className="muted">{t('acc.text')}</p>
-        <label>{t('acc.name')}</label>
-        <input value={name} onChange={(e) => { setName(e.target.value); setCreating(false) }} placeholder={t('acc.namePh')} maxLength={40} autoComplete="name" />
-        <label>{t('acc.pin')}</label>
-        <input className="pin-input" value={pin} onChange={(e) => setPin(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="current-password" />
+        <label htmlFor="pz-app-1">{t('acc.name')}</label>
+        <input id="pz-app-1" name="pz-app-1" value={name} onChange={(e) => { setName(e.target.value); setCreating(false) }} placeholder={t('acc.namePh')} maxLength={40} autoComplete="name" />
+        <label htmlFor="pz-app-2">{t('acc.pin')}</label>
+        <input id="pz-app-2" name="pz-app-2" className="pin-input" value={pin} onChange={(e) => setPin(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="current-password" />
         {creating && (
           <>
             <p className="warn">{t('acc.new')}</p>
-            <label>{t('acc.pin2')}</label>
-            <input className="pin-input" value={pin2} onChange={(e) => setPin2(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="new-password" />
+            <label htmlFor="pz-app-3">{t('acc.pin2')}</label>
+            <input id="pz-app-3" name="pz-app-3" className="pin-input" value={pin2} onChange={(e) => setPin2(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="new-password" />
           </>
         )}
         <button className="primary" type="submit" disabled={busy}>{creating ? t('acc.create') : t('acc.login')}</button>
@@ -131,7 +131,7 @@ function Home({ account, onLogout }) {
       </div>
       <div className="panel">
         <h3>{t('home.join')}</h3>
-        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))} placeholder={t('home.code')} className="code-input" />
+        <input id="pz-app-4" name="pz-app-4" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))} placeholder={t('home.code')} className="code-input" />
         <button disabled={busy || code.length !== 4} onClick={() => run(async () => { await api('join', { code }); go(code) })}>{t('btn.join')}</button>
       </div>
       <div className="panel">

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
-import { ROLES, ROLE_ORDER, SUBS, byNumber, sortedEntries } from './engine'
+import { ROLES, ROLE_ORDER, SUBS, CAMP_COLORS, byNumber, sortedEntries, activeDistribution, subPoolOf } from './engine'
 import { useI18n, GLOSSARY, translate } from './i18n'
 import Explainer from './Explainer'
 import { Leaderboard } from './Leaderboard'
@@ -94,7 +94,7 @@ export function Circle({ game, me, size = 320 }) {
             {dead && <path d={`M${x - 9} ${y - 9} L${x + 9} ${y + 9} M${x + 9} ${y - 9} L${x - 9} ${y + 9}`} className="cross" />}
             {!dead && <text x={x} y={y + 5} textAnchor="middle" className="num">{p.number}</text>}
             <text x={x} y={y + 31} textAnchor="middle" className="nm">{p.name.split(' ').slice(-1)[0].slice(0, 12)}</text>
-            {dead && role && <text x={x} y={y - 23} textAnchor="middle" className="rl">{roleName(role, sub).split(' (')[0]}</text>}
+            {dead && role && <text x={x} y={y - 23} textAnchor="middle" className="rl" style={{ fill: ROLES[role]?.color }}>{roleName(role, sub).split(' (')[0]}</text>}
           </g>
         )
       })}
@@ -154,6 +154,52 @@ export function QR({ text, size = 180 }) {
   return <div className="qr" style={{ width: size, height: size }} dangerouslySetInnerHTML={{ __html: svg }} />
 }
 
+// ---------- Liste des rôles de la partie (comme la feuille de script de BotC) ----------
+export function RolesSheetButton({ game, className = '' }) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button className={`sheet-btn ${className}`} onClick={() => setOpen(true)}>{t('btn.rolesSheet')}</button>
+      {open && <RolesSheet game={game} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+export function RolesSheet({ game, onClose }) {
+  const { t, roleName } = useI18n()
+  const { dist } = activeDistribution(game)
+  const camps = ['terroristes', 'civils', 'neutre']
+  const pool = subPoolOf(game.settings)
+  return (
+    <Modal onClose={onClose}>
+      <h2>{t('sheet.title')}</h2>
+      <p className="muted">{t('sheet.text')}</p>
+      {camps.map((camp) => {
+        const roles = ROLE_ORDER.filter((r) => ROLES[r].camp === camp && (dist[r] || 0) > 0)
+        if (!roles.length) return null
+        return (
+          <div key={camp} className="sheet-camp" style={{ '--cc': CAMP_COLORS[camp] }}>
+            <div className="sheet-camp-head"><b>{t(`camp.${camp}`)}</b><span>{t(`camp.${camp}.goal`)}</span></div>
+            {roles.map((r) => (
+              <div key={r} className="sheet-role" style={{ '--rc': ROLES[r].color }}>
+                <div className="sheet-role-name"><span className="swatch" style={{ background: ROLES[r].color }} />{roleName(r)} <span className="sheet-count">×{dist[r]}</span></div>
+                <div className="sheet-role-text">{t(`role.${r}.p`)}</div>
+                <div className="sheet-role-when">{t(`when.${r}`)}</div>
+                {r === 'civil' && pool.length > 0 && (
+                  <div className="sheet-subs">
+                    <div className="sheet-subs-title">{t('sheet.subs')}</div>
+                    {pool.map((x) => <div key={x} className="sheet-sub"><b>{t(`sub.${x}`)}</b> — {t(`sub.${x}.p`)}</div>)}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )
+      })}
+    </Modal>
+  )
+}
+
 // ---------- Règles (générées depuis les traductions + la liste des rôles du moteur) ----------
 export function Rules({ onClose }) {
   const { colon, t, roleName } = useI18n()
@@ -200,7 +246,7 @@ export function Glossary({ onClose }) {
       <h2>{t('gl.title')}</h2>
       <p className="muted">{t('gl.text')}</p>
       <label className="toggle"><input type="checkbox" checked={dual} onChange={(e) => setDual(e.target.checked)} /> {t('gl.dual')}</label>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('gl.search')} style={{ margin: '12px 0' }} />
+      <input id="pz-ui-1" name="pz-ui-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('gl.search')} style={{ margin: '12px 0' }} />
       <table className="results glossary">
         <thead><tr><th>{lang.toUpperCase()}</th><th>{other.toUpperCase()}</th></tr></thead>
         <tbody>{rows.map(([a, b], i) => <tr key={i}><td>{a}</td><td><b>{b}</b></td></tr>)}</tbody>

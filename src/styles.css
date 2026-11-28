@@ -391,3 +391,37 @@ button.link.faint { color: #5f5c56; font-size: .75rem; }
 .fx-death.contained { position: absolute; z-index: 20; }
 .fx-death.contained { align-items: flex-start; padding-top: 30px; }
 .fx-death.contained .fx-crosshair, .fx-death.contained .fx-spores { top: 40px; }
+
+/* Liste des rôles de la partie */
+.sheet-btn { width: 100%; border-color: var(--line2); font-family: var(--mono); font-size: .75rem; text-transform: uppercase; letter-spacing: .12em; }
+.sheet-camp { border-left: 5px solid var(--cc); background: var(--bg); padding: 10px 12px; margin: 14px 0; }
+.sheet-camp-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.sheet-camp-head b { font-family: var(--cond); font-size: 1.4rem; text-transform: uppercase; color: var(--cc); }
+.sheet-camp-head span { font-size: .85rem; color: var(--muted); }
+.sheet-role { border-top: 1px solid var(--line); padding: 10px 0; }
+.sheet-role-name { font-family: var(--cond); font-weight: 700; font-size: 1.2rem; text-transform: uppercase; color: var(--rc); }
+.sheet-count { font-family: var(--mono); font-size: .8rem; color: var(--muted); margin-left: 4px; }
+.sheet-role-text { margin: 4px 0; line-height: 1.4; }
+.sheet-role-when { font-family: var(--mono); font-size: .72rem; color: var(--muted); letter-spacing: .04em; }
+.sheet-subs { margin-top: 8px; padding: 8px 10px; border: 1px dashed var(--line2); }
+.sheet-subs-title { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-bottom: 6px; }
+.sheet-sub { font-size: .88rem; margin: 4px 0; line-height: 1.35; }
+/* Explication du rôle dans la carte */
+.howto { margin-top: 12px; padding: 10px 12px; background: var(--surface2); border-left: 4px solid var(--rc); }
+.howto-title { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .14em; color: var(--rc); margin-bottom: 4px; }
+.howto p { margin: 4px 0; }
+.howto-when { font-size: .88rem; color: #cfccc4; }
+/* Couleurs de rôle plus présentes */
+.role-card.open { box-shadow: 0 0 0 1px var(--rc), 0 0 40px -10px var(--rc); }
+.circle .rl { font-weight: 600; }
+.spots-edit { display: flex; flex-direction: column; gap: 6px; }
+.spot-row { display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px; align-items: center; }
+.spot-name { font-family: var(--cond); font-weight: 700; text-transform: uppercase; font-size: 1rem; display: flex; flex-direction: column; }
+.spot-name small { font-family: var(--mono); font-weight: 400; text-transform: none; font-size: .68rem; color: var(--muted); }
+.spot-row input { padding: 9px 10px; }
+.spots-box ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.spots-box li { border: 1px solid var(--line); background: var(--bg); padding: 8px 10px; display: flex; flex-direction: column; }
+.spots-box li b { font-family: var(--cond); text-transform: uppercase; color: var(--amber); }
+.gest-edit { border: 1px dashed var(--line2); padding: 10px; margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+.gest-custom-title { font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-top: 10px; }
+.gest-custom { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line); padding: 6px 10px; }

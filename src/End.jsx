@@ -32,7 +32,7 @@ export default function End({ code, game, pid, publicView = false }) {
                 <tr key={id} className={id === pid ? 'me' : ''}>
                   <td>{p.number}</td>
                   <td>{p.name}</td>
-                  <td><span className="swatch" style={{ background: ROLES[role]?.color }} />{roleName(role, game.subs?.[id])}{id === game.antibody ? <span className="tag">{t('end.antibody')}</span> : null}</td>
+                  <td style={{ color: ROLES[role]?.color }}><span className="swatch" style={{ background: ROLES[role]?.color }} />{roleName(role, game.subs?.[id])}{id === game.antibody ? <span className="tag">{t('end.antibody')}</span> : null}</td>
                   <td>{p.alive ? t('end.alive') : t('end.deadAt', { n: p.deathRound, c: t(`cause.${p.deathCause}`) })}</td>
                   <td title={detail(id)}><b>{res.points?.[id] || 0}</b></td>
                 </tr>

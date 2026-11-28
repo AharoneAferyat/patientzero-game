@@ -56,9 +56,9 @@ function AdminGate() {
         {isSet === false && <p className="warn">Première visite : choisis le code admin (6 caractères minimum). Garde-le bien, il protège cette page.</p>}
         {(isSet === true || isSet === false) && (
           <>
-            <label>Code admin</label>
-            <input type="password" value={code} onChange={(e) => setCode(e.target.value)} autoFocus />
-            {isSet === false && (<><label>Confirme le code</label><input type="password" value={code2} onChange={(e) => setCode2(e.target.value)} /></>)}
+            <label htmlFor="pz-admin-1">Code admin</label>
+            <input id="pz-admin-1" name="pz-admin-1" type="password" value={code} onChange={(e) => setCode(e.target.value)} autoFocus />
+            {isSet === false && (<><label htmlFor="pz-admin-2">Confirme le code</label><input id="pz-admin-2" name="pz-admin-2" type="password" value={code2} onChange={(e) => setCode2(e.target.value)} /></>)}
             <button className="primary red" type="submit" disabled={busy}>{isSet === false ? 'Créer le code admin' : 'Entrer'}</button>
           </>
         )}
@@ -300,7 +300,7 @@ function Accounts() {
   return (
     <div className="panel">
       <h3>Comptes ({Object.keys(value || {}).length})</h3>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un nom…" />
+      <input id="pz-admin-3" name="pz-admin-3" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un nom…" />
       <ul className="admin-list static">
         {list.map((a) => (
           <li key={a.id}>
@@ -358,10 +358,10 @@ function Settings({ onLogout }) {
   return (
     <div className="panel">
       <h3>Réglages admin</h3>
-      <label>Nouveau code admin (6 caractères minimum)</label>
-      <input type="password" value={c1} onChange={(e) => setC1(e.target.value)} />
-      <label>Confirme</label>
-      <input type="password" value={c2} onChange={(e) => setC2(e.target.value)} />
+      <label htmlFor="pz-admin-4">Nouveau code admin (6 caractères minimum)</label>
+      <input id="pz-admin-4" name="pz-admin-4" type="password" value={c1} onChange={(e) => setC1(e.target.value)} />
+      <label htmlFor="pz-admin-5">Confirme</label>
+      <input id="pz-admin-5" name="pz-admin-5" type="password" value={c2} onChange={(e) => setC2(e.target.value)} />
       <button disabled={c1.length < 6 || c1 !== c2} onClick={async () => { await api('adminChangeCode', { secret: c1 }, A); setC1(''); setC2(''); setMsg('Code admin modifié.') }}>Changer le code admin</button>
       {msg && <p className="warn">{msg}</p>}
       <button className="ghost" onClick={onLogout}>Quitter l’espace admin</button>
