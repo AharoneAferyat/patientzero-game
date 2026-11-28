@@ -163,7 +163,7 @@ export function Rules({ onClose }) {
       <h2>{t('rules.title')}</h2>
       <p>{t('rules.intro')}</p>
       <h3>{t('rules.h.flow')}</h3>{list('rules.flow', 7)}
-      <h3>{t('rules.h.virus')}</h3>{list('rules.virus', 4)}
+      <h3>{t('rules.h.virus')}</h3>{list('rules.virus', 5)}
       <h3>{t('rules.h.win')}</h3>{list('rules.win', 3)}
       <h3>{t('rules.h.roles')}</h3>
       <ul className="rules-roles">

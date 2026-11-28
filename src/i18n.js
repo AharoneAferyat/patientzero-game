@@ -374,7 +374,7 @@ Object.assign(DICT.en, {
 // ⚠️ À METTRE À JOUR à chaque changement de règle (les chiffres {max} et {fr} viennent du moteur).
 Object.assign(DICT.fr, {
   'rules.title': 'Règles de Patient Zéro',
-  'rules.intro': 'Jeu à rôles cachés pour 6 à 16 joueurs. On discute à voix haute, le site gère les actions secrètes. Pas de vote : on meurt seulement par balle ou par le virus.',
+  'rules.intro': 'Jeu à rôles cachés pour 6 à 16 joueurs. On discute librement, en groupe ou en aparté, et le site gère les actions secrètes. Pas de vote : on meurt seulement par balle ou par le virus.',
   'rules.h.flow': 'Déroulement',
   'rules.flow.1': 'Chacun reçoit un numéro (public) et un rôle (secret). Les numéros forment un cercle virtuel : tes voisins sont les numéros juste avant et juste après le tien, pas les gens à côté de toi.',
   'rules.flow.6': 'Dans la pièce, tout le monde bouge librement : on se déplace, on discute en petits groupes, on fait ses missions discrètement.',
@@ -404,7 +404,7 @@ Object.assign(DICT.fr, {
 })
 Object.assign(DICT.en, {
   'rules.title': 'Patient Zero rules',
-  'rules.intro': 'A hidden role game for 6 to 16 players. Talk out loud; the website handles secret actions. No voting: you only die from a bullet or the virus.',
+  'rules.intro': 'A hidden role game for 6 to 16 players. Talk freely, in a group or in private; the website handles secret actions. No voting: you only die from a bullet or the virus.',
   'rules.h.flow': 'How it works',
   'rules.flow.1': 'Everyone gets a number (public) and a role (secret). Numbers form a virtual circle: your neighbours are the numbers just before and after yours, not the people standing next to you.',
   'rules.flow.6': 'In the room, everyone moves around freely: walk around, talk in small groups, do your missions discreetly.',
@@ -456,7 +456,7 @@ Object.assign(DICT.fr, {
   'ex.e15.t': 'Les missions', 'ex.e15.d': 'En rounds longs ou moyens, chaque pouvoir demande un vrai geste avant de valider (viser avec les doigts, toucher son oreille…).\n• Les autres peuvent le voir : observe bien !\n• Les leurres donnent de fausses missions pour brouiller les pistes.',
   'ex.e16.t': 'Les morts', 'ex.e16.d': 'Rôle révélé à tous (jamais l’anticorps). Un mort se tait jusqu’à la fin.\n• Option : il parie sur le camp gagnant, les terroristes et l’anticorps pour gagner des points.',
   'ex.e17.t': 'Victoire et points', 'ex.e17.d': '• Civils : tous les terroristes morts OU remède prêt.\n• Terroristes : il ne reste plus qu’eux.\n• +1 point au camp gagnant, aux neutres qui réussissent, et par bon pari. Tout va dans ton classement.',
-  'ex.e18.t': 'À vous de jouer', 'ex.e18.d': 'On parle à voix haute, on agit en secret. Bluffe, accuse, survis.',
+  'ex.e18.t': 'À vous de jouer', 'ex.e18.d': 'Discute en groupe ou en aparté, agis en secret sur ton téléphone. Bluffe, accuse, survis.',
 })
 Object.assign(DICT.en, {
   'ex.e1.t': 'The idea', 'ex.e1.d': 'Hidden terrorists among you want to infect everyone. Civilians must unmask them or make a cure.\n• 6 to 16 players, roles adapt to the number.\n• No voting: you only die from a bullet or the virus.',
@@ -476,7 +476,7 @@ Object.assign(DICT.en, {
   'ex.e15.t': 'Missions', 'ex.e15.d': 'In long or medium rounds, each power requires a real gesture before confirming (finger gun, touching your ear…).\n• Others can see it: watch closely!\n• Decoys give fake missions to muddy the waters.',
   'ex.e16.t': 'The dead', 'ex.e16.d': 'Role revealed to all (never the antibody). A dead player stays silent until the end.\n• Option: they bet on the winning side, the terrorists and the antibody to earn points.',
   'ex.e17.t': 'Winning and points', 'ex.e17.d': '• Civilians: all terrorists dead OR cure ready.\n• Terrorists: only they are left.\n• +1 point to the winning side, to successful neutrals, and per correct bet. It all goes to your ranking.',
-  'ex.e18.t': 'Your turn', 'ex.e18.d': 'Talk out loud, act in secret. Bluff, accuse, survive.',
+  'ex.e18.t': 'Your turn', 'ex.e18.d': 'Talk in a group or in private, act in secret on your phone. Bluff, accuse, survive.',
 })
 
 // ---------- Contacter l'admin ----------
@@ -611,3 +611,19 @@ Object.assign(DICT.en, {
 GLOSSARY.push(['role.medecin'], ['role.garde'], ['role.temoin'], ['role.complice'],
   ['sub.sentinelle'], ['sub.infirmier'], ['sub.eclaireur'], ['sub.archiviste'], ['sub.messager'], ['sub.portebonheur'], ['sub.jumeau'], ['sub.ermite'], ['sub.confident'], ['sub.cobaye'],
   [null, 'vaccin / vacciner', 'vaccine / to vaccinate'], [null, 'protéger', 'to protect'], [null, 'coup de feu', 'gunshot'], [null, 'petit rôle', 'mini-role'], [null, 'message anonyme', 'anonymous message'])
+
+// ---------- v10 : précisions règles + vidéo (complice, vaccin, ermite) ----------
+Object.assign(DICT.fr, {
+  'rules.virus.5': 'Un joueur vacciné par le Médecin ne peut pas être infecté pendant 2 rounds, et l’Ermite n’est jamais atteint par la propagation : dans les deux cas, le virus s’arrête là.',
+  'rules.win.2': 'Terroristes : il ne reste plus qu’eux (et éventuellement le porteur d’anticorps). Le Complice gagne avec eux, et n’a pas besoin d’être éliminé pour leur victoire.',
+  'ex.e5.d': '• Chacun a 1 balle et 1 antidote (une seule fois dans la partie).\n• L’équipe a 1 virus à lancer une seule fois.\n• Ils gagnent s’il ne reste plus qu’eux (plus éventuellement le porteur d’anticorps).\n• À 15 joueurs et plus, un Complice les aide sans les connaître.',
+  'ex.e7.d': '• À chaque fin de round, un infecté contamine ses deux voisins vivants (les numéros des morts sont sautés).\n• Un infecté meurt à la fin du round suivant son infection.\n• Un joueur vacciné (Médecin) ou l’Ermite arrête la propagation.',
+  'ex.e17.d': '• Civils : tous les terroristes morts OU remède prêt.\n• Terroristes (et Complice) : il ne reste plus qu’eux.\n• +1 point au camp gagnant, aux neutres qui réussissent, et par bon pari. Tout va dans ton classement.',
+})
+Object.assign(DICT.en, {
+  'rules.virus.5': 'A player vaccinated by the Doctor cannot be infected for 2 rounds, and the Hermit is never reached by the spread: in both cases, the virus stops there.',
+  'rules.win.2': 'Terrorists: only they are left (plus maybe the antibody carrier). The Accomplice wins with them and does not need to be eliminated for them to win.',
+  'ex.e5.d': '• Each has 1 bullet and 1 antidote (once per game).\n• The team has 1 virus to release once.\n• They win when only they are left (plus maybe the antibody carrier).\n• With 15+ players, an Accomplice helps them without knowing them.',
+  'ex.e7.d': '• At the end of each round, an infected player infects both living neighbours (dead numbers are skipped).\n• An infected player dies at the end of the round after their infection.\n• A vaccinated player (Doctor) or the Hermit stops the spread.',
+  'ex.e17.d': '• Civilians: all terrorists dead OR cure ready.\n• Terrorists (and Accomplice): only they are left.\n• +1 point to the winning side, to successful neutrals, and per correct bet. It all goes to your ranking.',
+})
