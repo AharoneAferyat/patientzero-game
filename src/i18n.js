@@ -1198,3 +1198,53 @@ Object.assign(DICT.en, {
   'ex.game.bigT': 'Special roles in your game',
   'rules.here.fails': '{k} mistake(s) allowed', 'rules.here.noContact': 'In this game, nobody has allies to find.',
 })
+// ---------- v32 : textes « qui connaît qui » à jour ----------
+Object.assign(DICT.fr, {
+  'ex.e3.d': 'Regarde ton rôle en cachette sur ton téléphone. Personne ne doit le voir.\n• Avec la prise de contact (activée par défaut), les terroristes, les chercheurs et les jumeaux ne se connaissent pas au départ : ils doivent se retrouver.\n• Sans elle, ils se connaissent dès le début.',
+  'ex.e3.dOn': 'Regarde ton rôle en cachette sur ton téléphone. Personne ne doit le voir.\n• Dans ta partie, la prise de contact est activée : les terroristes (et le Complice), les chercheurs et les jumeaux ne se connaissent pas au départ, ils doivent se retrouver.',
+  'ex.e3.dOff': 'Regarde ton rôle en cachette sur ton téléphone. Personne ne doit le voir.\n• Dans ta partie, les terroristes se connaissent entre eux dès le début, les chercheurs et les jumeaux aussi.\n• Le Complice, lui, ne connaît personne.',
+  'rules.contact.5': 'Tant que deux terroristes ne se connaissent pas, aucun des deux ne voit qui propose le virus ni sa cible. Pour la recherche des chercheurs, on voit avec qui elle a été faite, mais pas par qui.',
+})
+Object.assign(DICT.en, {
+  'ex.e3.d': 'Check your role secretly on your phone. Nobody should see it.\n• With contact (on by default), terrorists, researchers and twins don’t know each other at first: they must find each other.\n• Without it, they know each other from the start.',
+  'ex.e3.dOn': 'Check your role secretly on your phone. Nobody should see it.\n• In your game, contact is on: terrorists (and the Accomplice), researchers and twins don’t know each other at first, they must find each other.',
+  'ex.e3.dOff': 'Check your role secretly on your phone. Nobody should see it.\n• In your game, terrorists know each other from the start, and so do researchers and twins.\n• The Accomplice knows nobody.',
+  'rules.contact.5': 'While two terrorists don’t know each other, neither sees who proposes the virus or its target. For the researchers’ research, you see who it was done with, but not by whom.',
+})
+// ---------- v32 : vérification de cohérence de tous les textes ----------
+Object.assign(DICT.fr, {
+  'ex.e5.d': '• Chacun a 1 balle et 1 antidote (une seule fois dans la partie).\n• L’équipe a 1 virus à lancer une seule fois.\n• Ils gagnent quand il ne reste en vie qu’eux (et le Complice, et éventuellement le porteur d’anticorps).\n• À 15 joueurs et plus, un Complice les aide sans les connaître au départ.',
+  'a.virus.d2': 'Le virus est commun à l’équipe : les autres terroristes vivants doivent accepter. Ceux qui te connaissent verront ta cible, les autres non. Effet à la fin du round, puis il se propage aux voisins.',
+  'rules.flow.7': 'Un tir n’est pas forcément instantané : tout le monde entend « coup de feu », et la cible tombe quelques secondes plus tard (délai réglé par l’hôte, ou tout de suite s’il a choisi « Immédiat »).',
+  'ex.e10.d': '• Terroriste : 1 balle dans toute la partie. Enquêteur : 1 tir par round.\n• Tout le monde entend « coup de feu », la cible tombe après le délai choisi par l’hôte (le garde du corps peut encore la sauver).\n• Le rôle de la victime est révélé à tous.',
+  'rules.points.3': 'Les points sont rattachés à ton compte (pseudo + code) : tu les gardes d’une partie à l’autre.',
+  'role.terroriste.o': 'Qu’il ne reste en vie que les terroristes (avec le Complice, et éventuellement le porteur d’anticorps). Au moins un terroriste doit être en vie.',
+  'rules.camp.terroristes.d': 'Ils gagnent quand il ne reste en vie qu’eux (avec le Complice, et éventuellement le porteur d’anticorps) : les civils et les rôles neutres doivent être morts.',
+  'camp.terroristes.goal': 'Qu’il ne reste en vie qu’eux et le Complice (et éventuellement le porteur d’anticorps).',
+  'rules.win.2': 'Terroristes : il ne reste en vie qu’eux, le Complice et éventuellement le porteur d’anticorps (les rôles neutres doivent aussi être morts). Le Complice gagne avec eux.',
+  'ex.e6.dSolo': 'Le terroriste choisit un joueur à infecter.\n• Dans ta partie, il est seul : pas besoin de l’accord de quelqu’un.\n• Personne n’est prévenu : l’infection démarre à la fin du round.',
+  'rules.here.virusSolo': 'Dans cette partie, il n’y a qu’un terroriste : il lance le virus seul, sans vote.',
+  'rules.knows.terroristeSolo': 'Est le seul terroriste de la partie.',
+  'rules.knows.chercheurSolo': 'Est le seul chercheur de la partie.',
+  'rules.knows.complice': 'Ne connaît personne au départ. Peut retrouver les terroristes avec la prise de contact (si elle est activée).',
+  'tip.complice': 'Repère les terroristes (ceux qu’on accuse, ceux qui font des gestes suspects). Si la prise de contact est activée, tente de les retrouver : une fois trouvés, vous pourrez vous couvrir. Si le journaliste enquête sur toi, il verra un civil.',
+  'tip.terroriste': 'Lancez le virus tôt sur un joueur entouré de civils (les autres terroristes doivent accepter), et gardez l’antidote pour vous si le virus approche. Votre balle est unique : visez un rôle gênant (journaliste, chercheur).',
+})
+Object.assign(DICT.en, {
+  'ex.e5.d': '• Each has 1 bullet and 1 antidote (once per game).\n• The team has 1 virus to release once.\n• They win when only they are left alive (with the Accomplice, and maybe the antibody carrier).\n• From 15 players, an Accomplice helps them without knowing them at first.',
+  'a.virus.d2': 'The virus belongs to the team: the other living terrorists must agree. Those who know you will see your target, the others won’t. Takes effect at the end of the round, then spreads to neighbours.',
+  'rules.flow.7': 'A shot isn’t always instant: everyone hears “gunshot”, and the target falls a few seconds later (delay set by the host, or right away if they chose “Instant”).',
+  'ex.e10.d': '• Terrorist: 1 bullet for the whole game. Investigator: 1 shot per round.\n• Everyone hears “gunshot”, the target falls after the delay set by the host (the bodyguard can still save them).\n• The victim’s role is revealed to all.',
+  'rules.points.3': 'Points are tied to your account (nickname + code): you keep them from one game to the next.',
+  'role.terroriste.o': 'Have only terrorists left alive (with the Accomplice, and maybe the antibody carrier). At least one terrorist must be alive.',
+  'rules.camp.terroristes.d': 'They win when only they are left alive (with the Accomplice, and maybe the antibody carrier): civilians and neutral roles must be dead.',
+  'camp.terroristes.goal': 'Only them and the Accomplice left alive (and maybe the antibody carrier).',
+  'rules.win.2': 'Terrorists: only they, the Accomplice and maybe the antibody carrier are left alive (neutral roles must be dead too). The Accomplice wins with them.',
+  'ex.e6.dSolo': 'The terrorist chooses a player to infect.\n• In your game they are alone: nobody else needs to agree.\n• Nobody is told: the infection starts at the end of the round.',
+  'rules.here.virusSolo': 'In this game there is only one terrorist: they release the virus alone, no vote.',
+  'rules.knows.terroristeSolo': 'Is the only terrorist in the game.',
+  'rules.knows.chercheurSolo': 'Is the only researcher in the game.',
+  'rules.knows.complice': 'Knows nobody at first. Can find the terrorists with contact (if it is on).',
+  'tip.complice': 'Spot the terrorists (the accused ones, suspicious gestures). If contact is on, try to find them: once found, you can cover each other. If the journalist investigates you, they see a civilian.',
+  'tip.terroriste': 'Release the virus early on a player surrounded by civilians (the other terrorists must agree), and keep the antidote for yourself if the virus gets close. Your bullet is unique: aim for an annoying role (journalist, researcher).',
+})

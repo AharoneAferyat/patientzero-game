@@ -344,6 +344,7 @@ export function Rules({ onClose }) {
       <h3>{t('rules.h.flow')}</h3>{list('rules.flow', 7)}
       <h3>{t('rules.h.virus')}</h3>{list('rules.virus', 5)}
       <p>{t('rules.virus.vote')}</p>
+      {g && (dist.terroriste || 0) <= 1 && <p className="rules-here">{t('rules.here.virusSolo')}</p>}
       <h3>{t('rules.h.win')}</h3>{list('rules.win', 3)}
       <h3>{t('rules.h.contact')}</h3>
       {g && <p className="rules-here">{g.settings?.contact ? t('rules.here.contactOn') : t('rules.here.contactOff')}</p>}
@@ -361,7 +362,7 @@ export function Rules({ onClose }) {
               <div key={r} className="rules-role" style={{ '--rc': ROLES[r].color }}>
                 <div className="rules-role-head"><b>{roleName(r)}</b><span className="tag">{dist ? `×${dist[r]}` : from ? t('rules.from', { n: from }) : t('rules.always')}</span></div>
                 <div>{t(`role.${r}.p`)}</div>
-                <div className="rr-line"><span>{t('rules.knows')}</span>{t(`rules.knows.${r}`)}</div>
+                <div className="rr-line"><span>{t('rules.knows')}</span>{t(`rules.knows.${r}${dist && ((r === 'terroriste' && dist.terroriste === 1 && !dist.complice) || (r === 'chercheur' && dist.chercheur === 1)) ? 'Solo' : ''}`)}</div>
                 <div className="rr-line"><span>{t('g.goal')}</span>{t(`role.${r}.o`)}</div>
               </div>
             )

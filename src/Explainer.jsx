@@ -103,6 +103,8 @@ function scenesFor(game, t, roleName) {
   const out = []
   for (const sc of SCENES) {
     if (sc.key === 'e21' && !(game.settings?.contact && groups)) continue
+    if (sc.key === 'e6' && (dist.terroriste || 0) <= 1) { out.push({ ...sc, text: t('ex.e6.dSolo') }); continue }
+    if (sc.key === 'e3') { out.push({ ...sc, text: t(game.settings?.contact ? 'ex.e3.dOn' : 'ex.e3.dOff') }); continue }
     if (sc.key === 'e15' && mode === 'court') continue
     if (sc.key === 'e11' && !has('journaliste')) continue
     if (sc.key === 'e12' && !has('chercheur')) continue
