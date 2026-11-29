@@ -1168,3 +1168,33 @@ Object.assign(DICT.en, {
   'pub.playlist': 'Suggested playlist', 'pub.playlist.d': 'Scan to start the game music.',
   'err.playlistUrl': 'Playlist link not recognised: paste the share link (Spotify, Deezer, YouTube Music or Apple Music).',
 })
+// ---------- v30 : règles adaptées à la partie ----------
+Object.assign(DICT.fr, {
+  'rules.scope.game': 'Règles de cette partie : {n} joueurs, rounds de {m} min. Seuls les rôles en jeu sont affichés.',
+  'rules.scope.all': 'Tu vois toutes les règles du jeu (tous les rôles possibles).',
+  'rules.scope.showAll': 'Voir toutes les règles', 'rules.scope.showGame': 'Voir seulement cette partie',
+  'rules.here.contactOn': 'Dans cette partie : prise de contact activée.', 'rules.here.contactOff': 'Dans cette partie : prise de contact désactivée (les alliés se connaissent dès le début).',
+  'rules.here.subs': 'Dans cette partie, l’hôte a gardé {n} petit(s) rôle(s) :', 'rules.here.noCivil': 'Pas de civil dans cette partie, donc pas de petit rôle.',
+  'rules.here.thisGame': 'cette partie',
+})
+Object.assign(DICT.en, {
+  'rules.scope.game': 'Rules for this game: {n} players, {m}-min rounds. Only the roles in play are shown.',
+  'rules.scope.all': 'You are seeing all the game rules (every possible role).',
+  'rules.scope.showAll': 'See all the rules', 'rules.scope.showGame': 'See only this game',
+  'rules.here.contactOn': 'In this game: contact is on.', 'rules.here.contactOff': 'In this game: contact is off (allies know each other from the start).',
+  'rules.here.subs': 'In this game, the host kept {n} mini-role(s):', 'rules.here.noCivil': 'No civilians in this game, so no mini-roles.',
+  'rules.here.thisGame': 'this game',
+})
+// ---------- v31 : vidéo et règles adaptées à la partie ----------
+Object.assign(DICT.fr, {
+  'ex.game.t': 'Ta partie', 'ex.game.d': '{n} joueurs · rounds de {m} min ({mode}). Les rôles en jeu :',
+  'ex.game.subs': 'Chaque civil reçoit en plus un petit rôle, tiré au sort parmi : {list}.\n• Regarde le tien dans ta carte de rôle.',
+  'ex.game.bigT': 'Les rôles spéciaux de ta partie',
+  'rules.here.fails': '{k} erreur(s) permise(s)', 'rules.here.noContact': 'Dans cette partie, personne n’a d’allié à retrouver.',
+})
+Object.assign(DICT.en, {
+  'ex.game.t': 'Your game', 'ex.game.d': '{n} players · {m}-min rounds ({mode}). Roles in play:',
+  'ex.game.subs': 'Each civilian also gets a mini-role, drawn from: {list}.\n• Check yours on your role card.',
+  'ex.game.bigT': 'Special roles in your game',
+  'rules.here.fails': '{k} mistake(s) allowed', 'rules.here.noContact': 'In this game, nobody has allies to find.',
+})

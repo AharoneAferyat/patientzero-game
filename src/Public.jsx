@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useGame, useNow, useAutoResolve } from './firebase'
 import { ROLES, activeDistribution, ROLE_ORDER, activeSpots, modeFor } from './engine'
 import { useI18n } from './i18n'
-import { Timer, Circle, Feed, QR } from './ui'
+import { Timer, Circle, Feed, QR, setCurrentGame } from './ui'
 import { BigAnnouncer, ShotBanner } from './Fx'
 import { Brand } from './App'
 import End from './End'
@@ -13,6 +13,8 @@ export default function PublicScreen({ code }) {
   useEffect(() => { setGameBoth(!!game?.settings?.bilingual); return () => setGameBoth(false) }, [game?.settings?.bilingual]) // eslint-disable-line
   const now = useNow()
   useAutoResolve(code, game, now)
+  useEffect(() => { setCurrentGame(game || null) }, [game])
+  useEffect(() => () => setCurrentGame(null), [])
   if (loading) return <div className="center-box"><p className="muted">{t('loading')}</p></div>
   if (!game) return <div className="center-box"><p>{t('nf.text', { code })}</p></div>
   const joinUrl = `${window.location.origin}${window.location.pathname}?g=${code}`

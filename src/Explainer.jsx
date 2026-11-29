@@ -5,6 +5,7 @@
 // ============================================================
 import { useEffect, useRef, useState } from 'react'
 import { useI18n, isBi } from './i18n'
+import { activeDistribution, subPoolOf, modeFor, ROLE_ORDER } from './engine'
 import { Modal } from './ui'
 
 const N = 8
@@ -87,10 +88,45 @@ function Desc({ text }) {
   )
 }
 
-export default function Explainer({ onClose }) {
-  const { t } = useI18n()
+// En partie, la vidéo s'adapte : une scène « Ta partie » et seulement les rôles / options présents
+function scenesFor(game, t, roleName) {
+  if (!game) return SCENES
+  const n = Object.keys(game.players || {}).length
+  const { dist } = activeDistribution(game)
+  const pool = subPoolOf(game.settings)
+  const mode = modeFor(Number(game.settings?.roundMinutes) || 10)
+  const has = (r) => (dist[r] || 0) > 0
+  const groups = (has('terroriste') && (dist.terroriste + (dist.complice || 0)) >= 2) || (dist.chercheur || 0) >= 2 || pool.includes('jumeau')
+  const rolesTxt = ROLE_ORDER.filter(has).map((r) => `• ${dist[r]} × ${roleName(r)}`).join('\n')
+  const big = ['medecin', 'garde', 'temoin', 'complice'].filter(has)
+  const intro = { key: 'eGame', frames: [[0, {}]], center: 'logo', title: t('ex.game.t'), text: `${t('ex.game.d', { n, m: game.settings?.roundMinutes || 10, mode: t(`mode.${mode}`) })}\n${rolesTxt}` }
+  const out = []
+  for (const sc of SCENES) {
+    if (sc.key === 'e21' && !(game.settings?.contact && groups)) continue
+    if (sc.key === 'e15' && mode === 'court') continue
+    if (sc.key === 'e11' && !has('journaliste')) continue
+    if (sc.key === 'e12' && !has('chercheur')) continue
+    if (sc.key === 'e13' && !has('enqueteur') && !has('fanatique')) continue
+    if (sc.key === 'e19') {
+      if (!has('civil') || !pool.length) continue
+      out.push({ ...sc, text: t('ex.game.subs', { list: pool.map((x) => t(`sub.${x}`)).join(', ') }) }); continue
+    }
+    if (sc.key === 'e20') {
+      if (!big.length) continue
+      out.push({ ...sc, title: t('ex.game.bigT'), text: big.map((r) => `• ${roleName(r)} : ${t(`role.${r}.p`)}`).join('\n') }); continue
+    }
+    out.push(sc)
+    if (sc.key === 'e1') out.push(intro)
+  }
+  return out
+}
+
+export default function Explainer({ onClose, game = null }) {
+  const { t, roleName } = useI18n()
+  const SCENES = scenesFor(game, t, roleName)
   const [idx, setIdx] = useState(0)
-  const SCENE_MS = durationFor(t(`ex.${SCENES[idx].key}.d`))
+  const textOf = (sc) => sc.text || t(`ex.${sc.key}.d`)
+  const SCENE_MS = durationFor(textOf(SCENES[idx]))
   const [elapsed, setElapsed] = useState(0)
   const [playing, setPlaying] = useState(true)
   const last = useRef(performance.now())
@@ -131,8 +167,8 @@ export default function Explainer({ onClose }) {
         </div>
         <div className="ex-text" key={`t-${scene.key}`}>
           <div className="ex-num">{String(idx + 1).padStart(2, '0')} / {String(SCENES.length).padStart(2, '0')}</div>
-          <div className="ex-title">{t(`ex.${scene.key}.t`)}</div>
-          <Desc text={t(`ex.${scene.key}.d`)} />
+          <div className="ex-title">{scene.title || t(`ex.${scene.key}.t`)}</div>
+          <Desc text={textOf(scene)} />
         </div>
       </div>
       <div className="ex-progress">

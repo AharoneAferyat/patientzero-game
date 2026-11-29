@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { configOk, api, useValue, useGame, login, createAccount, guestLogin, upgradeGuest, logout, useSession } from './firebase'
 import { I18nProvider, useI18n } from './i18n'
-import { TopBar, Modal, Segmented } from './ui'
+import { TopBar, Modal, Segmented, setCurrentGame } from './ui'
 import { CHANGELOG } from './changelog'
 import { HistoryButton } from './History'
 import Lobby from './Lobby'
@@ -250,6 +250,9 @@ function GameRouter({ code, account }) {
   const { t, errText, setGameBoth } = useI18n()
   const uid = account.id
   const { loading, game } = useGame(code, uid)
+  // Les règles s'adaptent à la partie affichée
+  useEffect(() => { setCurrentGame(game || null) }, [game])
+  useEffect(() => () => setCurrentGame(null), [])
   // On retient la partie en cours, pour pouvoir la reprendre depuis l'accueil
   useEffect(() => { if (game?.players?.[uid] && game.status !== 'ended') { try { localStorage.setItem('pz_lastGame', code) } catch { /* rien */ } } }, [game?.status, !!game?.players?.[uid]]) // eslint-disable-line
   // Partie bilingue : les deux langues par défaut (chacun peut changer avec le bouton +EN / +FR)

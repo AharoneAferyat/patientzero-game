@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
-import { ROLES, ROLE_ORDER, SUBS, CAMP_COLORS, byNumber, sortedEntries, activeDistribution, subPoolOf, defaultDistribution } from './engine'
+import { ROLES, ROLE_ORDER, SUBS, CAMP_COLORS, byNumber, sortedEntries, activeDistribution, subPoolOf, defaultDistribution, modeFor, contactMaxFails } from './engine'
 import { useI18n, GLOSSARY, translate } from './i18n'
 import Explainer from './Explainer'
 import { Leaderboard } from './Leaderboard'
@@ -16,6 +16,7 @@ export function fmtTime(ms) {
 export function TopBar({ ranking = false, screen = false, admin = false }) {
   const { colon, t, lang, setLang, both, setBoth } = useI18n()
   const [open, setOpen] = useState(null)
+  const curGame = useCurrentGame()
   // Hauteur de la barre fixe (pour coller le chrono de la partie juste en dessous)
   const hdrRef = useRef(null)
   useEffect(() => {
@@ -48,7 +49,7 @@ export function TopBar({ ranking = false, screen = false, admin = false }) {
       </div>
       {open === 'rules' && <Rules onClose={() => setOpen(null)} />}
       {open === 'glossary' && <Glossary onClose={() => setOpen(null)} />}
-      {open === 'video' && <Explainer onClose={() => setOpen(null)} />}
+      {open === 'video' && <Explainer game={curGame} onClose={() => setOpen(null)} />}
       {open === 'ranking' && <Modal onClose={() => setOpen(null)}><Leaderboard global bare highlight={auth?.currentUser?.uid || null} limit={50} /></Modal>}
     </>
   )
@@ -290,6 +291,29 @@ export function RolesSheet({ game, mine = null, onClose }) {
   )
 }
 
+// Partie affichée en ce moment (renseignée par l'écran de partie / l'écran public)
+let currentGame = null
+const gameListeners = new Set()
+export function setCurrentGame(g) { currentGame = g; gameListeners.forEach((f) => f(g)) }
+function useCurrentGame() {
+  const [g, setG] = useState(currentGame)
+  useEffect(() => { gameListeners.add(setG); return () => gameListeners.delete(setG) }, [])
+  return g
+}
+
+// Erreurs permises pour la prise de contact, calculées pour la partie en cours
+function ContactHere({ game, n, dist, pool }) {
+  const { t, roleName, colon } = useI18n()
+  const m = game.settings?.roundMinutes
+  const rows = []
+  const tc = (dist.terroriste || 0) + (dist.complice || 0)
+  if (tc >= 2) rows.push([`${roleName('terroriste')}${dist.complice ? ` / ${roleName('complice')}` : ''}`, contactMaxFails(n, tc - 1, m)])
+  if ((dist.chercheur || 0) >= 2) rows.push([roleName('chercheur'), contactMaxFails(n, dist.chercheur - 1, m)])
+  if ((dist.civil || 0) >= 2 && pool.includes('jumeau')) rows.push([t('sub.jumeau'), contactMaxFails(n, 1, m)])
+  if (!rows.length) return <p className="muted">{t('rules.here.noContact')}</p>
+  return <ul className="rules-here-list">{rows.map(([who, k]) => <li key={who}><b>{who}</b>{colon}{t('rules.here.fails', { k })}</li>)}</ul>
+}
+
 // ---------- Règles (générées depuis les traductions + la liste des rôles du moteur) ----------
 const DIST_NS = Array.from({ length: 11 }, (_, i) => i + 6)
 // Nombre de joueurs à partir duquel un rôle apparaît (null = toujours là)
@@ -298,26 +322,44 @@ const firstCount = (r) => { const n = DIST_NS.find((k) => defaultDistribution(k)
 export function Rules({ onClose }) {
   const { colon, t, roleName } = useI18n()
   const list = (prefix, n) => <ul>{Array.from({ length: n }, (_, i) => <li key={i}>{t(`${prefix}.${i + 1}`)}</li>)}</ul>
+  // Dans une partie : les règles ne montrent que ce qui existe dans cette partie (bouton pour tout voir)
+  const game = useCurrentGame()
+  const [all, setAll] = useState(false)
+  const g = game && !all ? game : null
+  const n = g ? Object.keys(g.players || {}).length : 0
+  const dist = g ? activeDistribution(g).dist : null
+  const pool = g ? subPoolOf(g.settings) : SUBS
+  const mode = g ? modeFor(Number(g.settings?.roundMinutes) || 10) : null
+  const inGame = (r) => !dist || (dist[r] || 0) > 0
   return (
     <Modal onClose={onClose}>
       <h2>{t('rules.title')}</h2>
+      {game && (
+        <div className="rules-scope">
+          <div>{all ? t('rules.scope.all') : t('rules.scope.game', { n: Object.keys(game.players || {}).length, m: game.settings?.roundMinutes || 10 })}</div>
+          <button type="button" onClick={() => setAll(!all)}>{all ? t('rules.scope.showGame') : t('rules.scope.showAll')}</button>
+        </div>
+      )}
       <p>{t('rules.intro')}</p>
       <h3>{t('rules.h.flow')}</h3>{list('rules.flow', 7)}
       <h3>{t('rules.h.virus')}</h3>{list('rules.virus', 5)}
       <p>{t('rules.virus.vote')}</p>
       <h3>{t('rules.h.win')}</h3>{list('rules.win', 3)}
-      <h3>{t('rules.h.contact')}</h3>{list('rules.contact', 5)}
+      <h3>{t('rules.h.contact')}</h3>
+      {g && <p className="rules-here">{g.settings?.contact ? t('rules.here.contactOn') : t('rules.here.contactOff')}</p>}
+      {g && g.settings?.contact && <ContactHere game={g} n={n} dist={dist} pool={pool} />}
+      {list('rules.contact', 5)}
       <h3>{t('rules.h.lang')}</h3>{list('rules.lang', 2)}
       <h3>{t('rules.h.roles')}</h3>
       <p>{t('rules.roles.intro')}</p>
-      {[['terroristes', ['terroriste', 'complice']], ['civils', ['journaliste', 'chercheur', 'medecin', 'garde', 'temoin', 'civil']], ['neutre', ['enqueteur', 'fanatique']]].map(([camp, list]) => (
+      {[['terroristes', ['terroriste', 'complice']], ['civils', ['journaliste', 'chercheur', 'medecin', 'garde', 'temoin', 'civil']], ['neutre', ['enqueteur', 'fanatique']]].filter(([, l]) => l.some(inGame)).map(([camp, list]) => (
         <div key={camp} className="rules-camp" style={{ '--cc': CAMP_COLORS[camp] }}>
           <div className="rules-camp-head"><b>{t(`rules.camp.${camp}`)}</b><span>{t(`rules.camp.${camp}.d`)}</span></div>
-          {list.map((r) => {
+          {list.filter(inGame).map((r) => {
             const from = firstCount(r)
             return (
               <div key={r} className="rules-role" style={{ '--rc': ROLES[r].color }}>
-                <div className="rules-role-head"><b>{roleName(r)}</b><span className="tag">{from ? t('rules.from', { n: from }) : t('rules.always')}</span></div>
+                <div className="rules-role-head"><b>{roleName(r)}</b><span className="tag">{dist ? `×${dist[r]}` : from ? t('rules.from', { n: from }) : t('rules.always')}</span></div>
                 <div>{t(`role.${r}.p`)}</div>
                 <div className="rr-line"><span>{t('rules.knows')}</span>{t(`rules.knows.${r}`)}</div>
                 <div className="rr-line"><span>{t('g.goal')}</span>{t(`role.${r}.o`)}</div>
@@ -330,19 +372,20 @@ export function Rules({ onClose }) {
       <p className="muted small">{t('rules.dist.d')}</p>
       <div className="dist-wrap">
         <table className="dist-table">
-          <thead><tr><th>{t('rules.dist.players')}</th>{DIST_NS.map((n) => <th key={n}>{n}</th>)}</tr></thead>
+          <thead><tr><th>{t('rules.dist.players')}</th>{DIST_NS.map((k) => <th key={k} className={k === n ? 'cur' : ''}>{k}</th>)}</tr></thead>
           <tbody>
             {ROLE_ORDER.map((r) => (
-              <tr key={r}><th style={{ color: ROLES[r].color }}>{roleName(r)}</th>{DIST_NS.map((n) => { const v = defaultDistribution(n)[r]; return <td key={n} className={v ? '' : 'zero'}>{v || '·'}</td> })}</tr>
+              <tr key={r}><th style={{ color: ROLES[r].color }}>{roleName(r)}</th>{DIST_NS.map((k) => { const v = defaultDistribution(k)[r]; return <td key={k} className={`${v ? '' : 'zero'} ${k === n ? 'cur' : ''}`}>{v || '·'}</td> })}</tr>
             ))}
           </tbody>
         </table>
       </div>
       <h3>{t('rules.h.subs')}</h3>
       <p>{t('rules.subs.intro')}</p>
-      <ul className="rules-roles">{SUBS.map((x) => <li key={x} style={{ '--rc': ROLES.civil.color }}><b>{t(`sub.${x}`)}</b><div>{t(`sub.${x}.p`)}</div></li>)}</ul>
+      {g && pool.length < SUBS.length && <p className="rules-here">{t('rules.here.subs', { n: pool.length })}</p>}
+      {g && dist && !dist.civil ? <p className="muted">{t('rules.here.noCivil')}</p> : <ul className="rules-roles">{pool.map((x) => <li key={x} style={{ '--rc': ROLES.civil.color }}><b>{t(`sub.${x}`)}</b><div>{t(`sub.${x}.p`)}</div></li>)}</ul>}
       <h3>{t('rules.h.missions')}</h3>
-      <ul>{['long', 'moyen', 'court'].map((m) => <li key={m}><b>{t(`mode.${m}`)}</b>{colon}{t(`mode.${m}.d`)}</li>)}</ul>
+      <ul>{['long', 'moyen', 'court'].map((m) => <li key={m} className={mode === m ? 'rules-cur' : ''}><b>{t(`mode.${m}`)}</b>{colon}{t(`mode.${m}.d`)}{mode === m && <span className="tag">{t('rules.here.thisGame')}</span>}</li>)}</ul>
       <p className="muted">{t('rules.missions.note')}</p>
       <h3>{t('rules.h.points')}</h3>{list('rules.points', 3)}
       <p className="muted">{t('rules.acc.guest')}</p>
