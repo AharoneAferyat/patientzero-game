@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, useNow, useAutoResolve } from './firebase'
 import { ROLES, SUB_ACTIVE, byNumber, isAlive, activeSpots, modeFor } from './engine'
 import { useI18n } from './i18n'
-import { Timer, Circle, Feed, Notes, ConfirmButton, RolesSheetButton, CheckRow } from './ui'
+import { Timer, Circle, Feed, Notes, ConfirmButton, RolesSheetButton, CheckRow, AskModal, useAskPref, Switch } from './ui'
 import { ShotBanner, DeathOverlay } from './Fx'
 
 // actFn : utilisé par la démo admin pour jouer à la place d'un faux joueur
@@ -97,58 +97,57 @@ function targetsOf(game, pid, { allowSelf = false } = {}) {
 }
 
 // multi : nombre de cibles à choisir (ex. 3) ; textInput : message à écrire
-function ActionCard({ game, title, desc, mission, status, targets, onConfirm, buttonLabel, available = true, multi = 0, textInput = false }) {
-  const { colon, t, playerLabel } = useI18n()
-  const [step, setStep] = useState('idle') // idle | target | confirm
-  const [target, setTarget] = useState(null)
+function ActionCard({ game, title, desc, mission, status, targets, onConfirm, buttonLabel, available = true, multi = 0, textInput = false, warnAllies = null }) {
+  const { t, playerLabel } = useI18n()
+  const [ask] = useAskPref()
+  const [open, setOpen] = useState(false) // liste des cibles affichée
   const [picked, setPicked] = useState([])
   const [text, setText] = useState('')
-  const reset = () => { setStep('idle'); setTarget(null); setPicked([]); setText('') }
-  const needTarget = !!targets && !multi
-  const start = () => setStep(targets || textInput ? 'target' : 'confirm')
+  const [pending, setPending] = useState(null) // en attente du « Tu es sûr ? »
+  const [busy, setBusy] = useState(false)
+  const reset = () => { setOpen(false); setPicked([]); setText('') }
+  const run = async (v) => { setBusy(true); try { const ok = await onConfirm(v); if (ok !== false) reset() } finally { setBusy(false) } }
+  // Un clic = l'action (ou la petite confirmation si le joueur l'a activée)
+  // Viser un allié connu (ou soi-même) avec une action dangereuse : avertissement obligatoire
+  const allyHit = (v) => !!warnAllies && typeof v === 'string' && warnAllies.includes(v)
+  const go = (v) => (ask || allyHit(v) ? setPending({ v, ally: allyHit(v) }) : run(v))
+  const detailOf = (v) => (Array.isArray(v) ? v.map((x) => playerLabel(game, x)).join(', ') : textInput ? `« ${v} »` : v ? playerLabel(game, v) : null)
   return (
     <div className={`action ${available ? '' : 'done'}`}>
       <div className="action-head"><b>{title}</b>{status && <span className="badge">{status}</span>}</div>
       {desc && <p className="muted">{desc}</p>}
-      {available && step === 'idle' && <button onClick={start}>{buttonLabel || t('btn.chooseTarget')}</button>}
-      {step === 'target' && textInput && (
-        <>
-          <textarea id="pz-game-1" name="pz-game-1" rows={2} maxLength={120} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('a.msgPh')} />
-          <div className="row"><button className="primary" disabled={text.trim().length < 2} onClick={() => setStep('confirm')}>{t('btn.next')}</button><button className="ghost" onClick={reset}>{t('btn.cancel')}</button></div>
-        </>
-      )}
-      {step === 'target' && targets && (
+      {available && mission && <p className="mission"><span className="kicker">{t('g.mission')}</span><br />{mission}</p>}
+      {available && targets && !open && <button disabled={busy} onClick={() => setOpen(true)}>{buttonLabel || t('btn.chooseTarget')}</button>}
+      {available && targets && open && (
         <>
           {multi > 0 && <p className="muted">{t('a.pickN', { n: multi, k: picked.length })}</p>}
+          {!multi && <p className="muted small">{mission ? t('a.tapAfterMission') : t('a.tapTarget')}</p>}
           <div className="targets">
             {targets.map((id) => (
-              <button key={id} className={(multi ? picked.includes(id) : target === id) ? 'sel' : ''} onClick={() => {
-                if (!multi) { setTarget(id); setStep('confirm'); return }
+              <button key={id} disabled={busy} className={multi && picked.includes(id) ? 'sel' : ''} onClick={() => {
+                if (!multi) { go(id); return }
                 setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : picked.length < multi ? [...picked, id] : picked)
               }}>
                 <span className="tnum">{game.players[id].number}</span> {game.players[id].name}
+                {warnAllies?.includes(id) && <span className="tag ally-tag">{id === warnAllies[0] ? t('a.youTag') : t('a.allyTag')}</span>}
               </button>
             ))}
           </div>
           {targets.length === 0 && <p className="muted">{t('a.noTarget')}</p>}
           <div className="row">
-            {multi > 0 && <button className="primary" disabled={picked.length !== multi} onClick={() => setStep('confirm')}>{t('btn.next')}</button>}
-            <button className="ghost" onClick={reset}>{t('btn.cancel')}</button>
+            {multi > 0 && <button className="primary" disabled={busy || picked.length !== multi} onClick={() => go(picked)}>{t('btn.validate')}</button>}
+            <button className="ghost" onClick={reset}>{t('btn.close')}</button>
           </div>
         </>
       )}
-      {step === 'confirm' && (
-        <div className="confirm">
-          {needTarget && <p>{t('g.target')}{colon}<b>{playerLabel(game, target)}</b></p>}
-          {multi > 0 && <p>{t('g.targets')}{colon}<b>{picked.map((x) => playerLabel(game, x)).join(', ')}</b></p>}
-          {textInput && <p className="mission">« {text.trim()} »</p>}
-          {mission ? <p className="mission"><span className="kicker">{t('g.mission')}</span><br />{mission}</p> : null}
-          <div className="row">
-            <button className="primary" onClick={async () => { const ok = await onConfirm(multi ? picked : textInput ? text.trim() : target); if (ok !== false) reset() }}>{mission ? t('btn.missionDone') : t('btn.validate')}</button>
-            <button className="ghost" onClick={reset}>{t('btn.cancel')}</button>
-          </div>
-        </div>
+      {available && textInput && (
+        <>
+          <textarea id="pz-game-1" name="pz-game-1" rows={2} maxLength={120} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('a.msgPh')} />
+          <button className="primary" disabled={busy || text.trim().length < 2} onClick={() => go(text.trim())}>{buttonLabel || t('btn.send')}</button>
+        </>
       )}
+      {available && !targets && !textInput && <button className="primary" disabled={busy} onClick={() => go(null)}>{buttonLabel || t('btn.validate')}</button>}
+      {pending && <AskModal title={title} detail={detailOf(pending.v)} mission={mission} warning={pending.ally ? t(pending.v === warnAllies?.[0] ? 'ask.self' : 'ask.ally') : null} onYes={() => { const v = pending.v; setPending(null); run(v) }} onNo={() => setPending(null)} />}
     </div>
   )
 }
@@ -169,11 +168,25 @@ function Actions({ game, pid, act }) {
     const bulletUsed = !!used.bullet?.[pid]
     cards.push(<ActionCard key="tir" game={game} title={t('a.shootT')} mission={missionText(m.tir)}
       status={bulletUsed ? t('s.used') : t('s.oneBullet')} available={!bulletUsed} targets={targetsOf(game, pid)}
-      onConfirm={(x) => act({ kind: 'shot', target: x })} />)
-    const virusDone = !!used.virus || !!pend.virus
-    cards.push(<ActionCard key="virus" game={game} title={t('a.virus')} mission={missionText(m.virus)} desc={t('a.virus.d')}
-      status={used.virus ? t('s.launched') : pend.virus ? t('s.scheduled') : t('s.available')} available={!virusDone} targets={targetsOf(game, pid, { allowSelf: true })}
-      onConfirm={(x) => act({ kind: 'virus', target: x })} />)
+      onConfirm={(x) => act({ kind: 'shot', target: x })} warnAllies={[pid, ...(game.allies?.[pid] || [])]} />)
+    const vote = game.virusVote
+    const virusDone = !!used.virus || !!pend.virus || !!vote
+    if (vote && !vote.mine && !vote.voted) {
+      // Un autre terroriste propose de lancer le virus : on accepte ou on refuse, sans connaître la cible
+      cards.push(
+        <div key="vote" className="action vote-card">
+          <div className="action-head"><b>{t('a.virusVote')}</b><span className="badge">{t('s.voteN', { k: vote.yes, n: vote.total })}</span></div>
+          <p>{vote.by ? t('a.virusVote.byT', { by: playerLabel(game, vote.by), target: vote.target === pid ? t('a.you') : playerLabel(game, vote.target) }) : t('a.virusVote.anon')}</p>
+          <p className="muted small">{vote.by ? t('a.virusVote.dKnown') : t('a.virusVote.d')}</p>
+          <div className="row">
+            <button className="primary red" onClick={() => act({ kind: 'virusVote', yes: true })}>{t('a.virusVote.yes')}</button>
+            <button onClick={() => act({ kind: 'virusVote', yes: false })}>{t('a.virusVote.no')}</button>
+          </div>
+        </div>)
+    }
+    cards.push(<ActionCard key="virus" game={game} title={t('a.virus')} mission={missionText(m.virus)} desc={vote?.mine ? t('a.virus.waiting', { k: vote.yes, n: vote.total, target: playerLabel(game, vote.target) }) : vote && vote.voted ? t('a.virus.voted', { k: vote.yes, n: vote.total }) : t('a.virus.d2')}
+      status={used.virus ? t('s.launched') : pend.virus ? t('s.scheduled') : vote ? t('s.voting') : t('s.available')} available={!virusDone} targets={targetsOf(game, pid, { allowSelf: true })}
+      onConfirm={(x) => act({ kind: 'virus', target: x })} warnAllies={[pid, ...(game.allies?.[pid] || [])]} />)
     const antiDone = !!used.antidote?.[pid] || !!pend.antidote?.[pid]
     cards.push(<ActionCard key="anti" game={game} title={t('a.antidote')} mission={missionText(m.antidote)} desc={t('a.antidote.d')}
       status={used.antidote?.[pid] ? t('s.used') : pend.antidote?.[pid] ? t('s.scheduled') : t('s.available')} available={!antiDone} targets={targetsOf(game, pid, { allowSelf: true })}
@@ -225,7 +238,7 @@ function Actions({ game, pid, act }) {
     cards.push(<ActionCard key="minor" game={game} title={t(`sub.${sub}.a`)} mission={missionText(m.minor)} desc={t(`sub.${sub}.p`)}
       status={done ? t('s.used') : t('s.available')} available={!done}
       targets={kind === 'target' || kind === 'three' ? targetsOf(game, pid) : null} multi={kind === 'three' ? 3 : 0} textInput={kind === 'text'}
-      buttonLabel={kind === 'none' ? t('btn.use') : kind === 'text' ? t('btn.write') : undefined}
+      buttonLabel={kind === 'none' ? t('btn.use') : kind === 'text' ? t('btn.send') : undefined}
       onConfirm={(x) => act(kind === 'three' ? { kind: 'minor', targets: x } : kind === 'text' ? { kind: 'minor', text: x } : kind === 'target' ? { kind: 'minor', target: x } : { kind: 'minor' })} />)
   }
   if (role === 'civil' && sub && !SUB_ACTIVE[sub]) {
@@ -251,7 +264,14 @@ function Actions({ game, pid, act }) {
     status={testUsed ? t('s.used') : t('s.available')} available={!testUsed} buttonLabel={t('btn.doTest')}
     onConfirm={() => act({ kind: 'test' })} />)
 
-  return <div className="panel"><h3>{t('g.actions')}</h3>{cards}</div>
+  return <div className="panel"><h3>{t('g.actions')}</h3><AskToggle />{cards}</div>
+}
+
+// Option par joueur : petite confirmation avant chaque action, ou action directe
+function AskToggle() {
+  const { t } = useI18n()
+  const [ask, setAsk] = useAskPref()
+  return <Switch label={t('ask.pref')} hint={ask ? t('ask.pref.on') : t('ask.pref.off')} value={ask} onChange={setAsk} />
 }
 
 function Decoys({ list, round }) {
@@ -311,15 +331,15 @@ function BetForm({ game, pid, act }) {
 }
 
 function BetSummary({ game, bet }) {
-  const { colon, t, campName } = useI18n()
+  const { colon, t, campName, playerLabel } = useI18n()
   const x = Object.keys(bet.terrorists || {})
   return (
     <div className="bet">
       <h4>{t('bet.yours')}</h4>
       <ul>
         <li>{t('bet.yCamp')}{colon}<b>{campName(bet.camp)}</b></li>
-        <li>{t('bet.yTerro')}{colon}<b>{x.length ? x.map((id) => game.players[id]?.name).join(', ') : '—'}</b></li>
-        <li>{t('bet.yAnti')}{colon}<b>{bet.antibody ? game.players[bet.antibody]?.name : '—'}</b></li>
+        <li>{t('bet.yTerro')}{colon}<b>{x.length ? x.map((id) => playerLabel(game, id)).join(', ') : '—'}</b></li>
+        <li>{t('bet.yAnti')}{colon}<b>{bet.antibody ? playerLabel(game, bet.antibody) : '—'}</b></li>
       </ul>
     </div>
   )

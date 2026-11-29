@@ -1,5 +1,5 @@
 // ============================================================
-//  PATIENT ZÉRO — serveur (logique sécurisée)
+//  PATIENT ZERO — serveur (logique sécurisée)
 //  Tout ce qui est secret passe ici : comptes, PIN, rôles, actions de jeu,
 //  demandes à l'admin. Le navigateur ne peut rien écrire dans la base.
 //
@@ -89,7 +89,16 @@ export function privateViews(g) {
         vaccine: !!u.vaccine?.[id], witness: !!u.witness?.[id], minor: !!u.minor?.[id], luck: !!u.luck?.[id],
         guardRound: g.guard?.[id]?.round ?? null, guardTarget: g.guard?.[id]?.target ?? null,
       },
-      pendingVirus: isT && g.pending?.virus ? (E.knows(g, id, g.pending.virus.by) ? g.pending.virus : { target: g.pending.virus.target }) : null,
+      // Seul celui qui a proposé le virus connaît la cible
+      pendingVirus: isT && g.pending?.virus ? (E.knows(g, id, g.pending.virus.by) ? g.pending.virus : { secret: true }) : null,
+      virusVote: isT && g.pending?.virusVote ? {
+        mine: g.pending.virusVote.by === id,
+        by: g.pending.virusVote.by === id || E.knows(g, id, g.pending.virusVote.by) ? g.pending.virusVote.by : null,
+        target: E.knows(g, id, g.pending.virusVote.by) ? g.pending.virusVote.target : null,
+        voted: g.pending.virusVote.votes?.[id] === true,
+        yes: Object.keys(g.pending.virusVote.votes || {}).filter((v) => E.livingTerrorists(g).includes(v)).length,
+        total: E.livingTerrorists(g).length,
+      } : null,
       pendingAntidote: g.pending?.antidote?.[id] || null,
       research: isR && g.pending?.research ? (E.knows(g, id, g.pending.research.by) ? g.pending.research : { target: g.pending.research.target }) : null,
       bet: g.bets?.[id] || null,
@@ -243,6 +252,7 @@ export function makeApi(ctx) {
       case 'guard': return E.setGuard(g, uid, target, t)
       case 'witness': return E.applyWitness(g, uid, target, t)
       case 'contact': return E.applyContact(g, uid, target, t)
+      case 'virusVote': return E.applyVirusVote(g, uid, !!extra.yes, t)
       case 'minor': return E.applyMinor(g, uid, { target, targets: Array.isArray(extra?.targets) ? extra.targets.slice(0, 3).map(String) : [], text: String(extra?.text || '').slice(0, 200) }, t)
       case 'bet': {
         const b = bet || {}
@@ -479,9 +489,9 @@ export function makeApi(ctx) {
       return {}
     },
 
-    async act({ code, kind, target, bet, targets, text }, uid) {
+    async act({ code, kind, target, bet, targets, text, yes }, uid) {
       needUser(uid)
-      await mutate(code, (g) => { if (g.demo) fail('err.notInGame', {}, 403); return doAct(g, uid, { kind, target, bet, targets, text }) })
+      await mutate(code, (g) => { if (g.demo) fail('err.notInGame', {}, 403); return doAct(g, uid, { kind, target, bet, targets, text, yes }) })
       return {}
     },
 
@@ -621,12 +631,12 @@ export function makeApi(ctx) {
       const g = cur.state
       return { pub: cur.pub, priv: cur.priv || {}, secret: { roles: g.roles || {}, subs: g.subs || {}, vaccine: g.vaccine || {}, guard: g.guard || {}, pendingShots: g.pendingShots || {}, antibody: g.antibody || null, infection: g.infection || {}, pending: g.pending || {}, used: g.used || {} } }
     },
-    async adminDemo({ code, as, sub, op, kind, target, bet, targets, text }, uid, claims) {
+    async adminDemo({ code, as, sub, op, kind, target, bet, targets, text, yes }, uid, claims) {
       needAdmin(claims)
       await mutate(code, (g) => {
         if (!g.demo) fail('err.notInGame', {}, 403)
         if (sub === 'host') return doHost(g, op)
-        return doAct(g, String(as || ''), { kind, target, bet, targets, text })
+        return doAct(g, String(as || ''), { kind, target, bet, targets, text, yes })
       })
       return {}
     },

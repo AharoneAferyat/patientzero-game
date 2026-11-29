@@ -1,4 +1,4 @@
-# Patient Zéro — guide d'installation
+# Patient Zero — guide d'installation
 
 Jeu à rôles cachés : on discute à l'oral, et chacun utilise son téléphone pour les actions secrètes.
 

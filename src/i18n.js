@@ -1,5 +1,5 @@
 // ============================================================
-//  PATIENT ZÉRO — traductions FR / EN
+//  PATIENT ZERO — traductions FR / EN
 //  Chaque joueur choisit sa langue (bouton FR | EN en haut).
 //  Pour ajouter une langue : copier le bloc "en" et traduire.
 // ============================================================
@@ -428,7 +428,7 @@ Object.assign(DICT.en, {
 // ---------- Règles + vidéo d'explication ----------
 // ⚠️ À METTRE À JOUR à chaque changement de règle (les chiffres {max} et {fr} viennent du moteur).
 Object.assign(DICT.fr, {
-  'rules.title': 'Règles de Patient Zéro',
+  'rules.title': 'Règles de Patient Zero',
   'rules.intro': 'Jeu à rôles cachés pour 6 à 16 joueurs. On discute librement, en groupe ou en aparté, et le site gère les actions secrètes. Pas de vote : on meurt seulement par balle ou par le virus.',
   'rules.h.flow': 'Déroulement',
   'rules.flow.1': 'Chacun reçoit un numéro (public) et un rôle (secret). Les numéros forment un cercle virtuel : tes voisins sont les numéros juste avant et juste après le tien, pas les gens à côté de toi.',
@@ -1017,3 +1017,141 @@ Object.assign(DICT.fr, { 'lobby.gestures.d': 'Désactive les gestes que vous ne 
 Object.assign(DICT.en, { 'lobby.gestures.d': 'Turn off the gestures you don’t want, and add your own.' })
 Object.assign(DICT.fr, { 'lobby.subs.d': 'Chaque civil reçoit un petit rôle tiré au sort parmi ceux activés (en blanc).' })
 Object.assign(DICT.en, { 'lobby.subs.d': 'Each civilian gets a mini-role drawn from the active ones (in white).' })
+Object.assign(DICT.fr, { 'pub.alive': 'en vie', 'pub.dead': 'mort(s)' })
+Object.assign(DICT.en, { 'pub.alive': 'alive', 'pub.dead': 'dead' })
+// ---------- v26 : un clic = une action, confirmation optionnelle ----------
+Object.assign(DICT.fr, {
+  'btn.send': 'Envoyer',
+  'ask.sure': 'Tu es sûr ?', 'ask.yes': 'Oui, valider', 'ask.mission': 'As-tu bien fait ta mission avant ?',
+  'ask.never': 'Ne plus demander (action directe)',
+  'ask.pref': 'Demander « Tu es sûr ? » avant d’agir',
+  'ask.pref.on': 'Activé : une petite fenêtre de confirmation s’ouvre avant chaque action importante.',
+  'ask.pref.off': 'Désactivé : un appui = l’action est faite tout de suite.',
+  'a.tapTarget': 'Appuie sur un joueur pour agir.',
+  'a.tapAfterMission': 'Fais d’abord ta mission, puis appuie sur le joueur.',
+})
+Object.assign(DICT.en, {
+  'btn.send': 'Send',
+  'ask.sure': 'Are you sure?', 'ask.yes': 'Yes, confirm', 'ask.mission': 'Did you do your mission first?',
+  'ask.never': 'Don’t ask again (direct action)',
+  'ask.pref': 'Ask “Are you sure?” before acting',
+  'ask.pref.on': 'On: a small confirmation window opens before each important action.',
+  'ask.pref.off': 'Off: one tap = the action happens right away.',
+  'a.tapTarget': 'Tap a player to act.',
+  'a.tapAfterMission': 'Do your mission first, then tap the player.',
+})
+Object.assign(DICT.fr, { 'pub.rotate': 'L’écran public s’affiche en paysage : tourne ton écran.' })
+Object.assign(DICT.en, { 'pub.rotate': 'The public screen is shown in landscape: rotate your screen.' })
+Object.assign(DICT.fr, { 'hdr.home': 'Retour à l’accueil', 'resume.lobby': 'Ta partie (salon)', 'resume.playing': 'Ta partie en cours', 'resume.btn': 'Reprendre' })
+Object.assign(DICT.en, { 'hdr.home': 'Back to home', 'resume.lobby': 'Your game (lobby)', 'resume.playing': 'Your game in progress', 'resume.btn': 'Resume' })
+// ---------- v26 : règles, rôles plus clairs ----------
+Object.assign(DICT.fr, {
+  'rules.roles.intro': 'Chaque joueur reçoit un rôle secret. Les rôles sont rangés par camp : c’est ton camp qui décide comment tu gagnes.',
+  'rules.camp.terroristes': 'Camp des terroristes', 'rules.camp.terroristes.d': 'Ils gagnent si tout le monde est mort sauf le porteur d’anticorps.',
+  'rules.camp.civils': 'Camp des civils', 'rules.camp.civils.d': 'Ils gagnent si tous les terroristes sont morts ou si le remède est prêt.',
+  'rules.camp.neutre': 'Rôles neutres', 'rules.camp.neutre.d': 'Ils jouent pour eux : ils ont leur propre objectif.',
+  'rules.from': 'dès {n} joueurs', 'rules.always': 'toujours là', 'rules.knows': 'Sait',
+  'rules.knows.terroriste': 'Connaît les autres terroristes (ou doit les retrouver si la prise de contact est activée).',
+  'rules.knows.complice': 'Ne connaît personne au départ. Peut retrouver les terroristes avec la prise de contact.',
+  'rules.knows.journaliste': 'Ne connaît personne au départ. Découvre un rôle par round.',
+  'rules.knows.chercheur': 'Connaît l’autre chercheur (ou doit le retrouver si la prise de contact est activée).',
+  'rules.knows.medecin': 'Ne connaît personne.', 'rules.knows.garde': 'Ne connaît personne.',
+  'rules.knows.temoin': 'Ne connaît personne. Peut découvrir qui a tiré.',
+  'rules.knows.civil': 'Ne connaît personne, sauf selon son petit rôle (jumeau, confident…). Ne sait pas s’il porte l’anticorps.',
+  'rules.knows.enqueteur': 'Ne connaît personne.', 'rules.knows.fanatique': 'Ne connaît personne.',
+  'rules.h.dist': 'Qui est dans la partie ?', 'rules.dist.d': 'Répartition automatique des rôles selon le nombre de joueurs (l’hôte peut la personnaliser).',
+  'rules.dist.players': 'Joueurs',
+})
+Object.assign(DICT.en, {
+  'rules.roles.intro': 'Each player gets a secret role. Roles are grouped by side: your side decides how you win.',
+  'rules.camp.terroristes': 'Terrorist side', 'rules.camp.terroristes.d': 'They win if everyone is dead except the antibody carrier.',
+  'rules.camp.civils': 'Civilian side', 'rules.camp.civils.d': 'They win if all terrorists are dead or if the cure is ready.',
+  'rules.camp.neutre': 'Neutral roles', 'rules.camp.neutre.d': 'They play for themselves: they have their own goal.',
+  'rules.from': 'from {n} players', 'rules.always': 'always there', 'rules.knows': 'Knows',
+  'rules.knows.terroriste': 'Knows the other terrorists (or must find them if contact is on).',
+  'rules.knows.complice': 'Knows nobody at first. Can find the terrorists with contact.',
+  'rules.knows.journaliste': 'Knows nobody at first. Learns one role per round.',
+  'rules.knows.chercheur': 'Knows the other researcher (or must find them if contact is on).',
+  'rules.knows.medecin': 'Knows nobody.', 'rules.knows.garde': 'Knows nobody.',
+  'rules.knows.temoin': 'Knows nobody. Can find out who shot.',
+  'rules.knows.civil': 'Knows nobody, except through their mini-role (twin, confidant…). Doesn’t know if they carry the antibody.',
+  'rules.knows.enqueteur': 'Knows nobody.', 'rules.knows.fanatique': 'Knows nobody.',
+  'rules.h.dist': 'Who is in the game?', 'rules.dist.d': 'Automatic role split by number of players (the host can customise it).',
+  'rules.dist.players': 'Players',
+})
+// ---------- v26 : virus voté par l'équipe ----------
+Object.assign(DICT.fr, {
+  'a.virus.d2': 'Le virus est commun à l’équipe : les autres terroristes vivants doivent accepter (sans connaître ta cible). Effet à la fin du round, puis il se propage aux voisins.',
+  'a.virus.waiting': 'Proposé sur {target}. En attente des autres terroristes : {k}/{n} d’accord.',
+  'a.virus.voted': 'Tu as accepté. En attente des autres : {k}/{n} d’accord.',
+  'a.virusVote': 'Utiliser le virus ?', 'a.virusVote.by': '{by} propose d’utiliser le virus de l’équipe.',
+  'a.virusVote.anon': 'Un terroriste propose d’utiliser le virus de l’équipe.',
+  'a.virusVote.d': 'Tu ne sais pas qui est visé (ça peut même être toi). Si quelqu’un refuse, le virus n’est pas utilisé et reste disponible.',
+  'a.virusVote.yes': 'J’accepte', 'a.virusVote.no': 'Je refuse',
+  's.voteN': '{k}/{n} d’accord', 's.voting': 'vote en cours',
+  'n.virusSolo': 'Virus lancé sur {target}. Effet à la fin du round.',
+  'n.virusAsked': 'Tu proposes le virus sur {target}. Il faut l’accord des autres terroristes ({n}).',
+  'n.virusVote': '{by} propose d’utiliser le virus (cible secrète). Réponds dans « Mes actions ».',
+  'n.virusVoteAnon': 'Un terroriste propose d’utiliser le virus (cible secrète). Réponds dans « Mes actions ».',
+  'n.virusVoted': 'Tu as accepté l’utilisation du virus.',
+  'n.virusGo': 'Tout le monde est d’accord : virus lancé sur {target}. Effet à la fin du round.',
+  'n.virusGoSecret': 'Tout le monde est d’accord : le virus est lancé (cible secrète). Effet à la fin du round.',
+  'n.virusRefused': 'Un terroriste a refusé : le virus n’est pas utilisé (il reste disponible).',
+  'n.virusRefusedMine': 'Un terroriste a refusé ta proposition : le virus n’est pas utilisé (il reste disponible).',
+  'n.virusVoteExpired': 'Fin du round sans accord de tous : le virus n’est pas utilisé (il reste disponible).',
+  'err.virusVotePending': 'Un vote pour utiliser le virus est déjà en cours.', 'err.noVirusVote': 'Aucun vote en cours.', 'err.alreadyVoted': 'Tu as déjà répondu.',
+  'rules.virus.vote': 'Le virus des terroristes est commun à l’équipe : quand un terroriste le propose, les autres terroristes vivants reçoivent « Utiliser le virus ? » sans connaître la cible. Il faut que tous acceptent avant la fin du round ; un seul refus et le virus reste disponible.',
+})
+Object.assign(DICT.en, {
+  'a.virus.d2': 'The virus belongs to the team: the other living terrorists must agree (without knowing your target). Takes effect at the end of the round, then spreads to neighbours.',
+  'a.virus.waiting': 'Proposed on {target}. Waiting for the other terrorists: {k}/{n} agree.',
+  'a.virus.voted': 'You agreed. Waiting for the others: {k}/{n} agree.',
+  'a.virusVote': 'Use the virus?', 'a.virusVote.by': '{by} wants to use the team’s virus.',
+  'a.virusVote.anon': 'A terrorist wants to use the team’s virus.',
+  'a.virusVote.d': 'You don’t know who is targeted (it could even be you). If anyone refuses, the virus is not used and stays available.',
+  'a.virusVote.yes': 'I agree', 'a.virusVote.no': 'I refuse',
+  's.voteN': '{k}/{n} agree', 's.voting': 'vote in progress',
+  'n.virusSolo': 'Virus released on {target}. Takes effect at the end of the round.',
+  'n.virusAsked': 'You propose the virus on {target}. The other terrorists ({n}) must agree.',
+  'n.virusVote': '{by} wants to use the virus (secret target). Answer in “My actions”.',
+  'n.virusVoteAnon': 'A terrorist wants to use the virus (secret target). Answer in “My actions”.',
+  'n.virusVoted': 'You agreed to use the virus.',
+  'n.virusGo': 'Everyone agreed: virus released on {target}. Takes effect at the end of the round.',
+  'n.virusGoSecret': 'Everyone agreed: the virus is released (secret target). Takes effect at the end of the round.',
+  'n.virusRefused': 'A terrorist refused: the virus is not used (it stays available).',
+  'n.virusRefusedMine': 'A terrorist refused your proposal: the virus is not used (it stays available).',
+  'n.virusVoteExpired': 'End of round without everyone agreeing: the virus is not used (it stays available).',
+  'err.virusVotePending': 'A vote to use the virus is already in progress.', 'err.noVirusVote': 'No vote in progress.', 'err.alreadyVoted': 'You already answered.',
+  'rules.virus.vote': 'The terrorists’ virus belongs to the team: when a terrorist proposes it, the other living terrorists get “Use the virus?” without knowing the target. All must agree before the end of the round; a single refusal and the virus stays available.',
+})
+Object.assign(DICT.fr, { 'ex.e6.d': 'Un terroriste propose une cible ; les autres terroristes doivent tous accepter, sans savoir qui est visé.\n• Personne d’autre n’est prévenu : l’infection démarre à la fin du round.\n• Un seul refus et le virus reste disponible.' })
+Object.assign(DICT.en, { 'ex.e6.d': 'A terrorist proposes a target; the other terrorists must all agree, without knowing who is targeted.\n• Nobody else is told: the infection starts at the end of the round.\n• A single refusal and the virus stays available.' })
+Object.assign(DICT.fr, { 'rules.subs.intro': 'Chaque civil reçoit en plus un petit rôle (tiré au sort parmi ceux activés par l’hôte) :' })
+Object.assign(DICT.en, { 'rules.subs.intro': 'Each civilian also gets a mini-role (drawn from those turned on by the host):' })
+// ---------- v27 : cible du virus visible entre terroristes qui se connaissent, alerte allié ----------
+Object.assign(DICT.fr, {
+  'a.virusVote.byT': '{by} propose d’utiliser le virus de l’équipe sur {target}.',
+  'a.virusVote.dKnown': 'Tu connais ce terroriste, tu vois donc sa cible. Si quelqu’un refuse, le virus n’est pas utilisé et reste disponible.',
+  'a.virusVote.d': 'Tu ne connais pas encore ce terroriste : tu ne sais pas qui est visé (ça peut même être toi). Si quelqu’un refuse, le virus n’est pas utilisé et reste disponible.',
+  'a.you': 'toi', 'a.youTag': 'toi', 'a.allyTag': 'allié',
+  'n.virusVoteT': '{by} propose d’utiliser le virus sur {target}. Réponds dans « Mes actions ».',
+  'n.virusVoteAnon': 'Un terroriste que tu ne connais pas encore propose d’utiliser le virus (cible secrète). Réponds dans « Mes actions ».',
+  'n.virusComplice': 'Les terroristes ont lancé le virus : {by} vise {target}. Effet à la fin du round.',
+  'ask.ally': 'Attention : c’est ton allié !', 'ask.self': 'Attention : c’est toi !',
+  'rules.virus.vote': 'Le virus des terroristes est commun à l’équipe : quand un terroriste le propose, les autres terroristes vivants reçoivent « Utiliser le virus ? ». Ceux qui connaissent ce terroriste voient la cible, les autres non. Il faut que tous acceptent avant la fin du round ; un seul refus et le virus reste disponible. Le Complice ne vote pas, mais s’il connaît celui qui a lancé le virus, il est prévenu de la cible.',
+})
+Object.assign(DICT.en, {
+  'a.virusVote.byT': '{by} wants to use the team’s virus on {target}.',
+  'a.virusVote.dKnown': 'You know this terrorist, so you see their target. If anyone refuses, the virus is not used and stays available.',
+  'a.virusVote.d': 'You don’t know this terrorist yet: you don’t know who is targeted (it could even be you). If anyone refuses, the virus is not used and stays available.',
+  'a.you': 'you', 'a.youTag': 'you', 'a.allyTag': 'ally',
+  'n.virusVoteT': '{by} wants to use the virus on {target}. Answer in “My actions”.',
+  'n.virusVoteAnon': 'A terrorist you don’t know yet wants to use the virus (secret target). Answer in “My actions”.',
+  'n.virusComplice': 'The terrorists released the virus: {by} targets {target}. Takes effect at the end of the round.',
+  'ask.ally': 'Careful: this is your ally!', 'ask.self': 'Careful: this is you!',
+  'rules.virus.vote': 'The terrorists’ virus belongs to the team: when a terrorist proposes it, the other living terrorists get “Use the virus?”. Those who know this terrorist see the target, the others don’t. All must agree before the end of the round; a single refusal and the virus stays available. The Accomplice doesn’t vote, but if they know who released the virus, they are told the target.',
+})
+Object.assign(DICT.fr, { 'ex.e6.d': 'Un terroriste propose une cible ; les autres terroristes doivent tous accepter.\n• Ceux qui le connaissent voient la cible, les autres non.\n• Personne d’autre n’est prévenu : l’infection démarre à la fin du round.\n• Un seul refus et le virus reste disponible.' })
+Object.assign(DICT.en, { 'ex.e6.d': 'A terrorist proposes a target; the other terrorists must all agree.\n• Those who know them see the target, the others don’t.\n• Nobody else is told: the infection starts at the end of the round.\n• A single refusal and the virus stays available.' })
+Object.assign(DICT.fr, { 'ask.mission': 'Rappel : ta mission à faire avant' })
+Object.assign(DICT.en, { 'ask.mission': 'Reminder: your mission to do first' })

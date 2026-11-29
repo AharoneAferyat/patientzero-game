@@ -130,6 +130,7 @@ export function composeGame(pub, priv, uid) {
     vaccine: { [uid]: u.vaccine }, witness: { [uid]: u.witness }, minor: { [uid]: u.minor }, luck: { [uid]: u.luck },
   } : {}
   g.guard = uid && u.guardRound != null ? { [uid]: { round: u.guardRound, target: u.guardTarget } } : {}
+  g.virusVote = P.virusVote || null
   g.pending = { virus: P.pendingVirus || null, antidote: uid ? { [uid]: P.pendingAntidote || null } : {}, research: P.research || null }
   g.bets = P.bet && uid ? { [uid]: P.bet } : {}
   g.missionUses = uid ? { [uid]: P.missionUses || {} } : {}

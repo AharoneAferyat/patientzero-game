@@ -65,7 +65,7 @@ function Ring({ states, labels, t }) {
 
 function Center({ kind, t }) {
   if (kind === 'role') return <div className="ex-card"><div className="ex-card-inner"><span>?</span><span>{t('role.civil')}</span></div></div>
-  if (kind === 'logo') return <div className="ex-center logo-mini">PATIENT <span>ZÉRO</span></div>
+  if (kind === 'logo') return <div className="ex-center logo-mini">PATIENT <span>ZERO</span></div>
   if (kind === 'timer') return <div className="ex-center mono">{t('g.round', { n: 1 })}<br /><span className="big">10:00</span></div>
   if (kind === 'test') return <div className="ex-center mono">TEST<br /><span className="small">1×</span></div>
   if (kind === 'mission') return <div className="ex-center mono red">{t('g.mission')}</div>

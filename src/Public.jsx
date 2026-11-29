@@ -20,7 +20,8 @@ export default function PublicScreen({ code }) {
   if (game.status === 'lobby') {
     const { dist } = activeDistribution(game)
     return (
-      <div className="public">
+      <div className="public public-lobby">
+        <RotateHint />
         <Brand />
         <div className="public-join">
           <QR text={joinUrl} size={260} />
@@ -38,16 +39,30 @@ export default function PublicScreen({ code }) {
       </div>
     )
   }
-  if (game.status === 'ended') return <><BigAnnouncer game={game} now={now} /><End code={code} game={game} pid={null} publicView /></>
+  if (game.status === 'ended') return <div className="public public-end"><RotateHint /><BigAnnouncer game={game} now={now} /><End code={code} game={game} pid={null} publicView /></div>
+  const all = Object.values(game.players || {})
+  const alive = all.filter((p) => p.alive).length
   return (
-    <div className="public">
+    <div className="public public-live">
+      <RotateHint />
       <BigAnnouncer game={game} now={now} />
       <Timer game={game} now={now} big />
       <ShotBanner game={game} now={now} />
+      <div className="public-stats">
+        <span><b>{alive}</b> {t('pub.alive')}</span>
+        <span className="sep">·</span>
+        <span className={all.length - alive ? 'red' : ''}><b>{all.length - alive}</b> {t('pub.dead')}</span>
+      </div>
       <div className="public-grid">
-        <div className="panel"><Circle game={game} size={520} /></div>
+        <div className="panel public-circle"><Circle game={game} size={600} big /></div>
         <Feed game={game} limit={14} />
       </div>
     </div>
   )
+}
+
+// L'écran public est fait pour le paysage (TV, ordinateur, téléphone tourné)
+function RotateHint() {
+  const { t } = useI18n()
+  return <div className="rotate-hint"><div className="rotate-icon" aria-hidden="true">⟳</div><p>{t('pub.rotate')}</p></div>
 }

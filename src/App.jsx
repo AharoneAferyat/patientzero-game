@@ -46,7 +46,7 @@ function Shell() {
   else if (!loc.code) content = <Home account={account} onLogout={async () => { await logout(); setAccount(null) }} />
   else content = <GameRouter code={loc.code} account={account} />
   // Classement accessible seulement hors partie
-  return <div className="app"><div className="hazard" /><TopBar ranking={!loc.code && !loc.admin && !!account} />{content}</div>
+  return <div className="app"><div className="hazard" /><TopBar ranking={!loc.code && !loc.admin && !!account} screen={!!(loc.code && loc.screen)} admin={loc.admin} />{content}</div>
 }
 
 export function Brand({ small = false }) {
@@ -54,7 +54,7 @@ export function Brand({ small = false }) {
   return (
     <div className={`brand ${small ? 'small' : ''}`}>
       <span className="kicker">{t('app.kicker')}</span>
-      <h1 className="logo">Patient <span>Zéro</span></h1>
+      <h1 className="logo">Patient <span>Zero</span></h1>
     </div>
   )
 }
@@ -169,7 +169,6 @@ function Footer({ presetName = '' }) {
       <div className="foot-links"><SupportLink type="contact" presetName={presetName} /></div>
       <div className="foot-links">
         <button type="button" className="link faint" onClick={() => setNews(true)}>{t('news.btn')}</button>
-        <button type="button" className="link faint" onClick={() => { window.location.href = '?admin' }}>Admin</button>
       </div>
       {news && <NewsModal onClose={() => setNews(false)} />}
     </>
@@ -215,6 +214,7 @@ function Home({ account, onLogout }) {
         <button className="ghost" onClick={onLogout}>{account.guest ? t('acc.guestLeave') : t('acc.logout')}</button>
       </div>
       {flash && <p className="ok panel">{flash}</p>}
+      <ResumeGame uid={account.id} />
       {account.guest ? <UpgradeGuest name={account.name} compact /> : <HistoryButton />}
       <div className="panel">
         <h3>{t('home.join')}</h3>
@@ -232,10 +232,26 @@ function Home({ account, onLogout }) {
   )
 }
 
+// Partie en cours : bouton pour y retourner (après être revenu à l'accueil)
+function ResumeGame({ uid }) {
+  const { t } = useI18n()
+  const [code] = useState(() => { try { return localStorage.getItem('pz_lastGame') } catch { return null } })
+  const { value: pub } = useValue(code ? `games/${code}/pub` : null)
+  if (!code || !pub || pub.status === 'ended' || !pub.players?.[uid]) return null
+  return (
+    <div className="panel resume">
+      <div><div className="kicker">{t(pub.status === 'lobby' ? 'resume.lobby' : 'resume.playing')}</div><div className="big-code">{code}</div></div>
+      <button className="primary red" onClick={() => go(code)}>{t('resume.btn')}</button>
+    </div>
+  )
+}
+
 function GameRouter({ code, account }) {
   const { t, errText, setGameBoth } = useI18n()
   const uid = account.id
   const { loading, game } = useGame(code, uid)
+  // On retient la partie en cours, pour pouvoir la reprendre depuis l'accueil
+  useEffect(() => { if (game?.players?.[uid] && game.status !== 'ended') { try { localStorage.setItem('pz_lastGame', code) } catch { /* rien */ } } }, [game?.status, !!game?.players?.[uid]]) // eslint-disable-line
   // Partie bilingue : les deux langues par défaut (chacun peut changer avec le bouton +EN / +FR)
   useEffect(() => { setGameBoth(!!game?.settings?.bilingual); return () => setGameBoth(false) }, [game?.settings?.bilingual]) // eslint-disable-line
   const [joinTried, setJoinTried] = useState(false)

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
-import { ROLES, ROLE_ORDER, SUBS, CAMP_COLORS, byNumber, sortedEntries, activeDistribution, subPoolOf } from './engine'
+import { ROLES, ROLE_ORDER, SUBS, CAMP_COLORS, byNumber, sortedEntries, activeDistribution, subPoolOf, defaultDistribution } from './engine'
 import { useI18n, GLOSSARY, translate } from './i18n'
 import Explainer from './Explainer'
 import { Leaderboard } from './Leaderboard'
@@ -13,7 +13,7 @@ export function fmtTime(ms) {
 }
 
 // ---------- Barre du haut : langue, lexique, règles, vidéo ----------
-export function TopBar({ ranking = false }) {
+export function TopBar({ ranking = false, screen = false, admin = false }) {
   const { colon, t, lang, setLang, both, setBoth } = useI18n()
   const [open, setOpen] = useState(null)
   // Hauteur de la barre fixe (pour coller le chrono de la partie juste en dessous)
@@ -29,13 +29,16 @@ export function TopBar({ ranking = false }) {
     <>
       {/* Barre fixe : le nom du jeu reste visible partout */}
       <div className="hdr" ref={hdrRef}>
-        <div className="hdr-mark">Patient <span>Zéro</span></div>
+        <button type="button" className="hdr-mark" title={t('hdr.home')} onClick={() => { window.history.pushState({}, '', window.location.pathname); window.dispatchEvent(new Event('popstate')) }}>Patient <span>Zero</span></button>
+        <div className="hdr-right">
+        {!admin && <button type="button" className="link faint hdr-admin" onClick={() => { window.location.href = '?admin' }}>Admin</button>}
         <div className="lang-switch">
           {['fr', 'en'].map((l) => <button key={l} className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
           <button className={both ? 'on' : ''} title={both ? 'Une seule langue / One language' : 'Afficher aussi l’autre langue / Show the other language too'} aria-pressed={both} onClick={() => setBoth(!both)}>+{lang === 'fr' ? 'EN' : 'FR'}</button>
         </div>
+        </div>
       </div>
-      <div className="topbar">
+      <div className="topbar" hidden={screen}>
         <div className="topbar-right">
           <button onClick={() => setOpen('video')}>▶ {t('btn.howto')}</button>
           {ranking && <button onClick={() => setOpen('ranking')}>{t('btn.ranking')}</button>}
@@ -86,14 +89,16 @@ export function Timer({ game, now, big = false }) {
 }
 
 // ---------- Cercle des joueurs ----------
-export function Circle({ game, me, size = 320 }) {
+export function Circle({ game, me, size = 320, big = false }) {
   const { colon, roleName } = useI18n()
   const ids = byNumber(game)
   const n = ids.length || 1
-  const R = size / 2 - 36
+  // Écran public : nœuds et textes plus gros pour être lus de loin
+  const k = big ? 1.55 : 1
+  const R = size / 2 - 36 * k
   const c = size / 2
   return (
-    <svg className="circle" viewBox={`0 0 ${size} ${size}`} width="100%" style={{ maxWidth: size }}>
+    <svg className={`circle ${big ? 'circle-big' : ''}`} viewBox={`0 0 ${size} ${size}`} width="100%" style={big ? undefined : { maxWidth: size }}>
       <circle cx={c} cy={c} r={R} className="ring" />
       {ids.map((id, i) => {
         const p = game.players[id]
@@ -104,11 +109,11 @@ export function Circle({ game, me, size = 320 }) {
         const sub = game.subs?.[id]
         return (
           <g key={id} className={`node ${dead ? 'dead' : ''} ${id === me ? 'me' : ''}`}>
-            <circle cx={x} cy={y} r={17} />
-            {dead && <path d={`M${x - 9} ${y - 9} L${x + 9} ${y + 9} M${x + 9} ${y - 9} L${x - 9} ${y + 9}`} className="cross" />}
-            {!dead && <text x={x} y={y + 5} textAnchor="middle" className="num">{p.number}</text>}
-            <text x={x} y={y + 31} textAnchor="middle" className="nm">{p.name.split(' ').slice(-1)[0].slice(0, 12)}</text>
-            {dead && role && <text x={x} y={y - 23} textAnchor="middle" className="rl" style={{ fill: ROLES[role]?.color }}>{roleName(role, sub).split(' (')[0]}</text>}
+            <circle cx={x} cy={y} r={17 * k} />
+            {dead && <path d={`M${x - 9 * k} ${y - 9 * k} L${x + 9 * k} ${y + 9 * k} M${x + 9 * k} ${y - 9 * k} L${x - 9 * k} ${y + 9 * k}`} className="cross" />}
+            {!dead && <text x={x} y={y + 5 * k} textAnchor="middle" className="num">{p.number}</text>}
+            <text x={x} y={y + 31 * k} textAnchor="middle" className="nm">{p.name.split(' ').slice(-1)[0].slice(0, 12)}</text>
+            {dead && role && <text x={x} y={y - 23 * k} textAnchor="middle" className="rl" style={{ fill: ROLES[role]?.color }}>{String(roleName(role, sub)).split(' (')[0]}</text>}
           </g>
         )
       })}
@@ -149,13 +154,45 @@ export function Notes({ game, pid }) {
   )
 }
 
+// ---------- Confirmations : un clic = l'action, sauf si le joueur a activé le petit « Tu es sûr ? » ----------
+const ASK_KEY = 'pz_ask'
+const askListeners = new Set()
+function readAsk() { try { return localStorage.getItem(ASK_KEY) !== '0' } catch { return true } }
+export function useAskPref() {
+  const [v, setV] = useState(readAsk)
+  useEffect(() => { const f = () => setV(readAsk()); askListeners.add(f); return () => askListeners.delete(f) }, [])
+  const set = (x) => { try { localStorage.setItem(ASK_KEY, x ? '1' : '0') } catch { /* rien */ } askListeners.forEach((f) => f()) }
+  return [v, set]
+}
+// Petite fenêtre « Tu es sûr ? »
+export function AskModal({ title, detail, mission, warning, onYes, onNo }) {
+  const { t } = useI18n()
+  const [, setAsk] = useAskPref()
+  return createPortal(
+    <div className="ask-back" onClick={onNo}>
+      <div className="ask-box" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <div className="kicker">{t('ask.sure')}</div>
+        <div className="ask-title">{title}</div>
+        {detail && <div className="ask-detail">{detail}</div>}
+        {warning && <p className="ask-warn">⚠ {warning}</p>}
+        {mission && <p className="ask-mission"><span className="kicker">{t('ask.mission')}</span><br />{mission}</p>}
+        <div className="row">
+          <button className="primary red" autoFocus onClick={onYes}>{t('ask.yes')}</button>
+          <button className="ghost" onClick={onNo}>{t('btn.cancel')}</button>
+        </div>
+        {!warning && <button type="button" className="link faint" onClick={() => { setAsk(false); onYes() }}>{t('ask.never')}</button>}
+      </div>
+    </div>, document.body)
+}
+// Bouton d'action importante : agit directement, ou demande « Tu es sûr ? » si l'option est active
 export function ConfirmButton({ children, onConfirm, className = '' }) {
-  const { colon, t } = useI18n()
-  const [armed, setArmed] = useState(false)
+  const [ask] = useAskPref()
+  const [open, setOpen] = useState(false)
   return (
-    <button className={`${className} ${armed ? 'danger' : ''}`} onClick={() => { if (armed) { setArmed(false); onConfirm() } else { setArmed(true); setTimeout(() => setArmed(false), 3000) } }}>
-      {armed ? t('btn.confirm') : children}
-    </button>
+    <>
+      <button className={className} onClick={() => (ask ? setOpen(true) : onConfirm())}>{children}</button>
+      {open && <AskModal title={children} onYes={() => { setOpen(false); onConfirm() }} onNo={() => setOpen(false)} />}
+    </>
   )
 }
 
@@ -254,6 +291,10 @@ export function RolesSheet({ game, mine = null, onClose }) {
 }
 
 // ---------- Règles (générées depuis les traductions + la liste des rôles du moteur) ----------
+const DIST_NS = Array.from({ length: 11 }, (_, i) => i + 6)
+// Nombre de joueurs à partir duquel un rôle apparaît (null = toujours là)
+const firstCount = (r) => { const n = DIST_NS.find((k) => defaultDistribution(k)[r] > 0); return n && n > 6 ? n : null }
+
 export function Rules({ onClose }) {
   const { colon, t, roleName } = useI18n()
   const list = (prefix, n) => <ul>{Array.from({ length: n }, (_, i) => <li key={i}>{t(`${prefix}.${i + 1}`)}</li>)}</ul>
@@ -263,19 +304,40 @@ export function Rules({ onClose }) {
       <p>{t('rules.intro')}</p>
       <h3>{t('rules.h.flow')}</h3>{list('rules.flow', 7)}
       <h3>{t('rules.h.virus')}</h3>{list('rules.virus', 5)}
+      <p>{t('rules.virus.vote')}</p>
       <h3>{t('rules.h.win')}</h3>{list('rules.win', 3)}
       <h3>{t('rules.h.contact')}</h3>{list('rules.contact', 5)}
       <h3>{t('rules.h.lang')}</h3>{list('rules.lang', 2)}
       <h3>{t('rules.h.roles')}</h3>
-      <ul className="rules-roles">
-        {ROLE_ORDER.map((r) => (
-          <li key={r} style={{ '--rc': ROLES[r].color }}>
-            <b>{roleName(r)}</b> <span className="tag">{t(`camp.${ROLES[r].camp}`)}</span>
-            <div>{t(`role.${r}.p`)}</div>
-            <div className="muted">{t('g.goal')}{colon}{t(`role.${r}.o`)}</div>
-          </li>
-        ))}
-      </ul>
+      <p>{t('rules.roles.intro')}</p>
+      {[['terroristes', ['terroriste', 'complice']], ['civils', ['journaliste', 'chercheur', 'medecin', 'garde', 'temoin', 'civil']], ['neutre', ['enqueteur', 'fanatique']]].map(([camp, list]) => (
+        <div key={camp} className="rules-camp" style={{ '--cc': CAMP_COLORS[camp] }}>
+          <div className="rules-camp-head"><b>{t(`rules.camp.${camp}`)}</b><span>{t(`rules.camp.${camp}.d`)}</span></div>
+          {list.map((r) => {
+            const from = firstCount(r)
+            return (
+              <div key={r} className="rules-role" style={{ '--rc': ROLES[r].color }}>
+                <div className="rules-role-head"><b>{roleName(r)}</b><span className="tag">{from ? t('rules.from', { n: from }) : t('rules.always')}</span></div>
+                <div>{t(`role.${r}.p`)}</div>
+                <div className="rr-line"><span>{t('rules.knows')}</span>{t(`rules.knows.${r}`)}</div>
+                <div className="rr-line"><span>{t('g.goal')}</span>{t(`role.${r}.o`)}</div>
+              </div>
+            )
+          })}
+        </div>
+      ))}
+      <h3>{t('rules.h.dist')}</h3>
+      <p className="muted small">{t('rules.dist.d')}</p>
+      <div className="dist-wrap">
+        <table className="dist-table">
+          <thead><tr><th>{t('rules.dist.players')}</th>{DIST_NS.map((n) => <th key={n}>{n}</th>)}</tr></thead>
+          <tbody>
+            {ROLE_ORDER.map((r) => (
+              <tr key={r}><th style={{ color: ROLES[r].color }}>{roleName(r)}</th>{DIST_NS.map((n) => { const v = defaultDistribution(n)[r]; return <td key={n} className={v ? '' : 'zero'}>{v || '·'}</td> })}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <h3>{t('rules.h.subs')}</h3>
       <p>{t('rules.subs.intro')}</p>
       <ul className="rules-roles">{SUBS.map((x) => <li key={x} style={{ '--rc': ROLES.civil.color }}><b>{t(`sub.${x}`)}</b><div>{t(`sub.${x}.p`)}</div></li>)}</ul>

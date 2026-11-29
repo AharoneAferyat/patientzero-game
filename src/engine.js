@@ -1,5 +1,5 @@
 // ============================================================
-//  PATIENT ZÉRO — moteur de règles (fonctions pures, sans Firebase)
+//  PATIENT ZERO — moteur de règles (fonctions pures, sans Firebase)
 //  Les messages sont stockés sous forme { k: clé, p: paramètres }
 //  et traduits à l'affichage (voir i18n.js), pour que chaque joueur
 //  les lise dans sa langue.
@@ -477,12 +477,61 @@ export function setVirus(g, pid, target, now) {
   if (g.roles[pid] !== 'terroriste') fail('err.notRole')
   if (g.used.virus) fail('err.virusUsed')
   if (g.pending.virus) { if (knows(g, pid, g.pending.virus.by)) fail('err.virusPending', { by: g.pending.virus.by }); fail('err.virusPendingAnon') }
-  g.pending.virus = { by: pid, target }
-  for (const id of Object.keys(g.players)) {
-    if (g.roles[id] !== 'terroriste') continue
-    if (knows(g, id, pid)) addNote(g, id, now, 'n.virus', { by: pid, target }, 'action')
-    else addNote(g, id, now, 'n.virusAnon', { target }, 'action')
+  if (g.pending.virusVote) fail('err.virusVotePending')
+  // Le virus est commun à l'équipe : les autres terroristes vivants doivent accepter (sans connaître la cible)
+  const others = livingTerrorists(g).filter((id) => id !== pid)
+  if (!others.length) {
+    g.pending.virus = { by: pid, target }
+    addNote(g, pid, now, 'n.virusSolo', { target }, 'action')
+    for (const id of Object.keys(g.players)) {
+      if (g.roles[id] === 'complice' && isAlive(g, id) && knows(g, id, pid)) addNote(g, id, now, 'n.virusComplice', { by: pid, target }, 'action')
+    }
+    return g
   }
+  g.pending.virusVote = { by: pid, target, at: now, votes: { [pid]: true } }
+  addNote(g, pid, now, 'n.virusAsked', { target, n: others.length }, 'action')
+  // Ceux qui connaissent le terroriste qui propose voient la cible ; les autres non
+  for (const id of others) {
+    if (knows(g, id, pid)) addNote(g, id, now, 'n.virusVoteT', { by: pid, target }, 'action')
+    else addNote(g, id, now, 'n.virusVoteAnon', {}, 'action')
+  }
+  return g
+}
+
+export const livingTerrorists = (g) => Object.keys(g.players || {}).filter((id) => g.roles?.[id] === 'terroriste' && isAlive(g, id))
+
+// Vérifie le vote : tout le monde a dit oui → le virus est programmé pour la fin du round
+function checkVirusVote(g, now) {
+  const v = g.pending.virusVote
+  if (!v) return
+  if (!isAlive(g, v.by)) { delete g.pending.virusVote; return }
+  const voters = livingTerrorists(g)
+  if (voters.every((id) => v.votes?.[id] === true)) {
+    g.pending.virus = { by: v.by, target: v.target }
+    delete g.pending.virusVote
+    for (const id of voters) addNote(g, id, now, knows(g, id, v.by) ? 'n.virusGo' : 'n.virusGoSecret', { target: v.target }, 'action')
+    // Le Complice ne vote pas, mais s'il connaît celui qui a lancé le virus, il est prévenu de la cible
+    for (const id of Object.keys(g.players)) {
+      if (g.roles[id] === 'complice' && isAlive(g, id) && knows(g, id, v.by)) addNote(g, id, now, 'n.virusComplice', { by: v.by, target: v.target }, 'action')
+    }
+  }
+}
+
+// Réponse d'un terroriste : « j'accepte d'utiliser le virus » oui / non
+export function applyVirusVote(g, pid, yes, now) {
+  norm(g); assertPlaying(g); assertAliveActor(g, pid)
+  if (g.roles[pid] !== 'terroriste') fail('err.notRole')
+  const v = g.pending.virusVote
+  if (!v) fail('err.noVirusVote')
+  if (v.votes?.[pid] != null) fail('err.alreadyVoted')
+  if (!yes) {
+    delete g.pending.virusVote
+    for (const id of livingTerrorists(g)) addNote(g, id, now, id === v.by ? 'n.virusRefusedMine' : 'n.virusRefused', {}, 'action')
+    return g
+  }
+  v.votes = { ...(v.votes || {}), [pid]: true }
+  addNote(g, pid, now, 'n.virusVoted', {}, 'action')
+  checkVirusVote(g, now)
   return g
 }
 
@@ -535,7 +584,12 @@ export function resolveRound(g, now, { force = false } = {}) {
   const pend = g.pending
   const alive = (id) => isAlive(g, id)
 
-  // 1. Virus
+  // 1. Virus (un vote encore incomplet en fin de round est annulé ; le virus reste disponible)
+  checkVirusVote(g, now)
+  if (pend.virusVote) {
+    for (const id of livingTerrorists(g)) addNote(g, id, now, 'n.virusVoteExpired', {}, 'action')
+    delete pend.virusVote
+  }
   if (pend.virus) {
     g.used.virus = true
     const t = pend.virus.target

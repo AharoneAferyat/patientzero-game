@@ -252,7 +252,7 @@ function TicketDetail({ id, ticket, onBack }) {
   const [err, setErr] = useState(null)
   const op = (o) => api('adminTicket', { id, op: o }, A)
   useEffect(() => { if (ticket.unreadAdmin) op('read').catch(() => {}) }, [ticket.unreadAdmin]) // eslint-disable-line
-  const pinMsg = newPin ? `Ton code temporaire Patient Zéro : ${newPin} (valable 48 h). Connecte-toi avec le pseudo « ${acc?.name || ticket.name} » et ce code : le site te demandera d’en choisir un nouveau.` : ''
+  const pinMsg = newPin ? `Ton code temporaire Patient Zero : ${newPin} (valable 48 h). Connecte-toi avec le pseudo « ${acc?.name || ticket.name} » et ce code : le site te demandera d’en choisir un nouveau.` : ''
   return (
     <div className="panel">
       <button className="ghost" onClick={onBack}>← Retour aux demandes</button>
