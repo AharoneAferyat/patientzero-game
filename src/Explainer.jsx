@@ -4,7 +4,7 @@
 //  et animations dans SCENES ci-dessous.
 // ============================================================
 import { useEffect, useRef, useState } from 'react'
-import { useI18n, isBi } from './i18n'
+import { useI18n, isBi, plain } from './i18n'
 import { activeDistribution, subPoolOf, modeFor, ROLE_ORDER } from './engine'
 import { Modal } from './ui'
 
@@ -55,8 +55,8 @@ function Ring({ states, labels, t }) {
             {st === 'dead'
               ? <path d={`M${x - 9} ${y - 9}L${x + 9} ${y + 9}M${x + 9} ${y - 9}L${x - 9} ${y + 9}`} className="cross" />
               : <text x={x} y={y + 5} textAnchor="middle">{num}</text>}
-            {labels?.[num] && (st === 'dead' || st === 'reveal') && <text x={x} y={y - 26} textAnchor="middle" className="lbl">{t(labels[num])}</text>}
-            {st === 'anti' && <text x={x} y={y + 36} textAnchor="middle" className="lbl anti">{t('end.antibody')}</text>}
+            {labels?.[num] && (st === 'dead' || st === 'reveal') && <text x={x} y={y - 26} textAnchor="middle" className="lbl">{plain(t(labels[num]))}</text>}
+            {st === 'anti' && <text x={x} y={y + 36} textAnchor="middle" className="lbl anti">{plain(t('end.antibody'))}</text>}
           </g>
         )
       })}
@@ -64,7 +64,9 @@ function Ring({ states, labels, t }) {
   )
 }
 
-function Center({ kind, t }) {
+function Center({ kind, t: t0 }) {
+  // Une seule langue au centre du dessin (pas la place pour deux)
+  const t = (...a) => plain(t0(...a))
   if (kind === 'role') return <div className="ex-card"><div className="ex-card-inner"><span>?</span><span>{t('role.civil')}</span></div></div>
   if (kind === 'logo') return <div className="ex-center logo-mini">PATIENT <span>ZERO</span></div>
   if (kind === 'timer') return <div className="ex-center mono">{t('g.round', { n: 1 })}<br /><span className="big">10:00</span></div>
@@ -104,7 +106,16 @@ function scenesFor(game, t, roleName) {
   for (const sc of SCENES) {
     if (sc.key === 'e21' && !(game.settings?.contact && groups)) continue
     if (sc.key === 'e6' && (dist.terroriste || 0) <= 1) { out.push({ ...sc, text: t('ex.e6.dSolo') }); continue }
-    if (sc.key === 'e3') { out.push({ ...sc, text: t(game.settings?.contact ? 'ex.e3.dOn' : 'ex.e3.dOff') }); continue }
+    if (sc.key === 'e3') {
+      // Qui doit se retrouver dans CETTE partie
+      const who = []
+      if ((dist.terroriste || 0) + (dist.complice || 0) >= 2) who.push(dist.complice ? t('ex.who.tc') : t('ex.who.t'))
+      if ((dist.chercheur || 0) >= 2) who.push(t('ex.who.r'))
+      if ((dist.civil || 0) >= 2 && pool.includes('jumeau')) who.push(t('ex.who.j'))
+      const list = who.map(plain).join(', ')
+      const text = !who.length ? t('ex.e3.dNone') : game.settings?.contact ? t('ex.e3.dOn2', { list }) : t('ex.e3.dOff2', { list })
+      out.push({ ...sc, text }); continue
+    }
     if (sc.key === 'e15' && mode === 'court') continue
     if (sc.key === 'e11' && !has('journaliste')) continue
     if (sc.key === 'e12' && !has('chercheur')) continue

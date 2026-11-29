@@ -17,7 +17,7 @@ export function ShotBanner({ game, now }) {
     <div className="shot-banner">
       <span className="shot-dot" />
       <b>{t('big.shot')}</b>
-      <span className="shot-count">{t('big.impact')} {secs(next - now)} s</span>
+      <span className="shot-count">{t('big.impactN', { n: secs(next - now) })}</span>
     </div>
   )
 }

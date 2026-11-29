@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
 import { ROLES, ROLE_ORDER, SUBS, CAMP_COLORS, byNumber, sortedEntries, activeDistribution, subPoolOf, defaultDistribution, modeFor, contactMaxFails } from './engine'
-import { useI18n, GLOSSARY, translate } from './i18n'
+import { plain, useI18n, GLOSSARY, translate } from './i18n'
 import Explainer from './Explainer'
 import { Leaderboard } from './Leaderboard'
 import { auth } from './firebase'
@@ -114,7 +114,7 @@ export function Circle({ game, me, size = 320, big = false }) {
             {dead && <path d={`M${x - 9 * k} ${y - 9 * k} L${x + 9 * k} ${y + 9 * k} M${x + 9 * k} ${y - 9 * k} L${x - 9 * k} ${y + 9 * k}`} className="cross" />}
             {!dead && <text x={x} y={y + 5 * k} textAnchor="middle" className="num">{p.number}</text>}
             <text x={x} y={y + 31 * k} textAnchor="middle" className="nm">{p.name.split(' ').slice(-1)[0].slice(0, 12)}</text>
-            {dead && role && <text x={x} y={y - 23 * k} textAnchor="middle" className="rl" style={{ fill: ROLES[role]?.color }}>{String(roleName(role, sub)).split(' (')[0]}</text>}
+            {dead && role && <text x={x} y={y - 23 * k} textAnchor="middle" className="rl" style={{ fill: ROLES[role]?.color }}>{String(plain(roleName(role, sub))).split(' (')[0]}</text>}
           </g>
         )
       })}

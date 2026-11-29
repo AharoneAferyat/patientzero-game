@@ -1248,3 +1248,34 @@ Object.assign(DICT.en, {
   'tip.complice': 'Spot the terrorists (the accused ones, suspicious gestures). If contact is on, try to find them: once found, you can cover each other. If the journalist investigates you, they see a civilian.',
   'tip.terroriste': 'Release the virus early on a player surrounded by civilians (the other terrorists must agree), and keep the antidote for yourself if the virus gets close. Your bullet is unique: aim for an annoying role (journalist, researcher).',
 })
+// Texte dans une seule langue (la principale) : pour les endroits où on ne peut pas afficher deux lignes (dessins SVG…)
+export const plain = (x) => (x instanceof BiStr ? x.v[x.first] : x)
+// ---------- v33 : 2e passe de vérification ----------
+Object.assign(DICT.fr, {
+  'big.impactN': 'Impact dans {n} s',
+  'ex.e20.d': 'Plus vous êtes nombreux, plus il y a de rôles spéciaux :\n• Médecin (vaccine) dès 10 joueurs.\n• Garde du corps (protège des tirs) dès 13 joueurs.\n• Témoin (découvre un tireur) dès 14 joueurs.\n• Complice (aide les terroristes sans les connaître au départ) dès 15 joueurs.',
+  'ex.e11.d': 'À chaque round, il découvre le rôle d’un joueur, en secret et tout de suite.\n• Il ne voit pas qui porte l’anticorps.\n• Le Complice lui apparaît comme un simple civil.\n• À lui de décider ce qu’il dit… et à qui.',
+  'ex.e17.d': '• Civils : tous les terroristes morts OU remède prêt.\n• Terroristes (et Complice) : il ne reste en vie qu’eux (et éventuellement le porteur d’anticorps).\n• +1 point au camp gagnant, aux neutres qui réussissent, et par bon pari. Tout va dans ton classement.',
+  'tip.garde': 'Change de protégé selon les soupçons : le journaliste ou un chercheur qui s’est dévoilé sont de bons choix. S’il y a un délai avant l’impact des tirs, tu peux encore protéger quelqu’un juste après un coup de feu !',
+  'role.journaliste.p': 'À chaque round, tu peux découvrir le rôle d’une personne (sans savoir si elle a l’anticorps). Attention : le Complice t’apparaît comme un civil.',
+})
+Object.assign(DICT.en, {
+  'big.impactN': 'Impact in {n} s',
+  'ex.e20.d': 'The more players, the more special roles:\n• Doctor (vaccinates) from 10 players.\n• Bodyguard (protects from shots) from 13 players.\n• Witness (finds a shooter) from 14 players.\n• Accomplice (helps the terrorists without knowing them at first) from 15 players.',
+  'ex.e11.d': 'Every round, they secretly and instantly learn one player’s role.\n• They can’t see who carries the antibody.\n• The Accomplice looks like a plain civilian to them.\n• Up to them what they reveal… and to whom.',
+  'ex.e17.d': '• Civilians: all terrorists dead OR cure ready.\n• Terrorists (and Accomplice): only they are left alive (and maybe the antibody carrier).\n• +1 point to the winning side, to successful neutrals, and per correct bet. It all goes to your ranking.',
+  'tip.garde': 'Switch who you protect based on suspicion: the journalist or a revealed researcher are good choices. If there is a delay before shots land, you can still protect someone right after a gunshot!',
+  'role.journaliste.p': 'Every round, you can learn one person’s role (without knowing if they carry the antibody). Careful: the Accomplice looks like a civilian to you.',
+})
+Object.assign(DICT.fr, {
+  'ex.who.t': 'les terroristes', 'ex.who.tc': 'les terroristes et le Complice', 'ex.who.r': 'les chercheurs', 'ex.who.j': 'les jumeaux (si le petit rôle sort)',
+  'ex.e3.dOn2': 'Regarde ton rôle en cachette sur ton téléphone. Personne ne doit le voir.\n• Dans ta partie, la prise de contact est activée : {list} ne se connaissent pas au départ, ils doivent se retrouver.',
+  'ex.e3.dOff2': 'Regarde ton rôle en cachette sur ton téléphone. Personne ne doit le voir.\n• Dans ta partie, {list} se connaissent dès le début.',
+  'ex.e3.dNone': 'Regarde ton rôle en cachette sur ton téléphone. Personne ne doit le voir.\n• Dans ta partie, personne n’a d’allié : chacun joue seul de son côté.',
+})
+Object.assign(DICT.en, {
+  'ex.who.t': 'the terrorists', 'ex.who.tc': 'the terrorists and the Accomplice', 'ex.who.r': 'the researchers', 'ex.who.j': 'the twins (if that mini-role comes up)',
+  'ex.e3.dOn2': 'Check your role secretly on your phone. Nobody should see it.\n• In your game, contact is on: {list} don’t know each other at first, they must find each other.',
+  'ex.e3.dOff2': 'Check your role secretly on your phone. Nobody should see it.\n• In your game, {list} know each other from the start.',
+  'ex.e3.dNone': 'Check your role secretly on your phone. Nobody should see it.\n• In your game, nobody has allies: everyone plays on their own.',
+})
