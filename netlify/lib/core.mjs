@@ -40,6 +40,16 @@ function checkSecret(secret, rec) {
 }
 const legacyPinHash = (id, pin) => sha(`patientzero:${id}:${pin}`) // ancien format (v5/v6), migré à la connexion
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+// Lien de playlist accepté : Spotify, Deezer, YouTube (Music), Apple Music
+const MUSIC_HOSTS = ['open.spotify.com', 'spotify.link', 'deezer.com', 'www.deezer.com', 'link.deezer.com', 'deezer.page.link', 'music.youtube.com', 'www.youtube.com', 'youtube.com', 'youtu.be', 'music.apple.com']
+export function cleanPlaylist(u) {
+  const v = String(u || '').trim().slice(0, 300)
+  if (!v) return ''
+  let url
+  try { url = new URL(v) } catch { fail('err.playlistUrl') }
+  if (url.protocol !== 'https:' || !MUSIC_HOSTS.includes(url.hostname)) fail('err.playlistUrl')
+  return url.toString()
+}
 const TEMP_PIN_MS = 48 * 3600 * 1000
 const MAX_FAILS = 5
 const LOCK_MS = 10 * 60 * 1000
@@ -392,9 +402,10 @@ export function makeApi(ctx) {
       }
       if (!code) fail('err.generic')
       const t = now()
+      const playlist = (await read('config/playlist')) || ''
       const g = {
         code, hostId: uid, createdAt: t, status: 'lobby', v: 1,
-        settings: { roundMinutes: 10, decoys: true, survivalBonus: false, deadBets: true, contact: true, locations: [], spots: {}, group: '', shotDelay: E.DEFAULT_SHOT_DELAY },
+        settings: { roundMinutes: 10, decoys: true, survivalBonus: false, deadBets: true, contact: true, locations: [], spots: {}, group: '', shotDelay: E.DEFAULT_SHOT_DELAY, playlist },
         players: { [uid]: { name, accountId: uid, joinedAt: t, ...(isGuest(uid) ? { guest: true } : {}) } },
       }
       await db.ref(`games/${code}`).set(clean({ state: g, pub: publicView(g), priv: privateViews(g) }))
@@ -464,6 +475,7 @@ export function makeApi(ctx) {
         for (const k of ['decoys', 'survivalBonus', 'deadBets', 'contact', 'bilingual']) if (k in p) s[k] = !!p[k]
         if ('locations' in p) s.locations = (Array.isArray(p.locations) ? p.locations : []).map((l) => String(l).trim().slice(0, 40)).filter(Boolean).slice(0, 8)
         if ('group' in p) s.group = String(p.group || '').trim().slice(0, 30)
+        if ('playlist' in p) s.playlist = cleanPlaylist(p.playlist)
         if ('shotDelay' in p) s.shotDelay = E.SHOT_DELAYS.includes(Number(p.shotDelay)) ? Number(p.shotDelay) : E.DEFAULT_SHOT_DELAY
         if ('missionsPerPower' in p) s.missionsPerPower = Math.max(1, Math.min(E.MAX_MISSIONS_PER_POWER, Math.round(Number(p.missionsPerPower) || 1)))
         if ('gestures' in p) {
@@ -573,6 +585,9 @@ export function makeApi(ctx) {
       }
       return { token: await tokenFor('admin', { admin: true }) }
     },
+    // Playlist conseillée par défaut (proposée dans chaque nouvelle partie)
+    async adminGetPlaylist(_, uid, claims) { needAdmin(claims); return { url: (await read('config/playlist')) || '' } },
+    async adminSetPlaylist({ url }, uid, claims) { needAdmin(claims); const v = cleanPlaylist(url); await db.ref('config/playlist').set(v || null); return { url: v } },
     async adminChangeCode({ secret: code }, uid, claims) {
       needAdmin(claims)
       if (String(code || '').length < 6) fail('adm.short')

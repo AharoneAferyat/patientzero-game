@@ -374,7 +374,24 @@ function Settings({ onLogout }) {
       <input id="pz-admin-5" name="pz-admin-5" type="password" value={c2} onChange={(e) => setC2(e.target.value)} />
       <button disabled={c1.length < 6 || c1 !== c2} onClick={async () => { await api('adminChangeCode', { secret: c1 }, A); setC1(''); setC2(''); setMsg('Code admin modifié.') }}>Changer le code admin</button>
       {msg && <p className="warn">{msg}</p>}
+      <PlaylistSetting />
       <button className="ghost" onClick={onLogout}>Quitter l’espace admin</button>
+    </div>
+  )
+}
+
+// Playlist conseillée par défaut : proposée (QR code) sur l'écran public de chaque nouvelle partie
+function PlaylistSetting() {
+  const [url, setUrl] = useState('')
+  const [msg, setMsg] = useState(null)
+  useEffect(() => { api('adminGetPlaylist', {}, A).then((r) => setUrl(r.url || '')).catch(() => {}) }, [])
+  return (
+    <div className="admin-playlist">
+      <h4>Playlist conseillée</h4>
+      <p className="muted small">Colle le lien de partage d’une playlist (Spotify, Deezer, YouTube Music ou Apple Music). Elle sera proposée avec un QR code sur l’écran public de chaque nouvelle partie. L’hôte peut la changer dans le salon. Laisse vide pour ne rien afficher.</p>
+      <input id="pz-admin-pl" name="pz-admin-pl" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://open.spotify.com/playlist/…" />
+      <button onClick={async () => { try { const r = await api('adminSetPlaylist', { url }, A); setUrl(r.url || ''); setMsg(r.url ? 'Playlist enregistrée.' : 'Playlist retirée.') } catch { setMsg('Lien non reconnu : colle le lien de partage de la playlist.') } }}>Enregistrer la playlist</button>
+      {msg && <p className="warn">{msg}</p>}
     </div>
   )
 }

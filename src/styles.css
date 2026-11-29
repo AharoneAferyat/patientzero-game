@@ -641,3 +641,10 @@ button.hdr-mark:hover:not(:disabled) { background: none; }
 .ally-tag { margin-left: 6px; border-color: var(--accent); color: var(--accent); }
 .ally-tag { font-size: .55rem; padding: 0 4px; margin-left: 4px; letter-spacing: .05em; }
 .ask-mission { margin: 0; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--bg); font-size: .92rem; }
+.public-playlist { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: left; }
+.public-playlist p { margin: 2px 0; }
+.admin-playlist { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+@media (orientation: landscape) {
+  .public-lobby .public-playlist .qr { width: clamp(60px, 14vh, 120px) !important; height: clamp(60px, 14vh, 120px) !important; }
+  .public-lobby .public-playlist p { font-size: clamp(.6rem, 2vh, 1rem); }
+}

@@ -1155,3 +1155,16 @@ Object.assign(DICT.fr, { 'ex.e6.d': 'Un terroriste propose une cible ; les autre
 Object.assign(DICT.en, { 'ex.e6.d': 'A terrorist proposes a target; the other terrorists must all agree.\n• Those who know them see the target, the others don’t.\n• Nobody else is told: the infection starts at the end of the round.\n• A single refusal and the virus stays available.' })
 Object.assign(DICT.fr, { 'ask.mission': 'Rappel : ta mission à faire avant' })
 Object.assign(DICT.en, { 'ask.mission': 'Reminder: your mission to do first' })
+// ---------- v29 : playlist de la soirée ----------
+Object.assign(DICT.fr, {
+  'lobby.playlist': 'Playlist de la soirée (facultatif)',
+  'lobby.playlist.d': 'Lien de partage Spotify, Deezer, YouTube Music ou Apple Music : un QR code s’affiche sur l’écran public avant la partie.',
+  'pub.playlist': 'Playlist conseillée', 'pub.playlist.d': 'Scanne pour lancer la musique de la partie.',
+  'err.playlistUrl': 'Lien de playlist non reconnu : colle le lien de partage (Spotify, Deezer, YouTube Music ou Apple Music).',
+})
+Object.assign(DICT.en, {
+  'lobby.playlist': 'Party playlist (optional)',
+  'lobby.playlist.d': 'Spotify, Deezer, YouTube Music or Apple Music share link: a QR code shows on the public screen before the game.',
+  'pub.playlist': 'Suggested playlist', 'pub.playlist.d': 'Scan to start the game music.',
+  'err.playlistUrl': 'Playlist link not recognised: paste the share link (Spotify, Deezer, YouTube Music or Apple Music).',
+})

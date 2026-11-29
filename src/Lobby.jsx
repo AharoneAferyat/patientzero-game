@@ -94,6 +94,7 @@ export default function Lobby({ code, game, pid }) {
             <Switch label={t('set.bets')} hint={t('set.bets.d')} value={!!s.deadBets} onChange={(v) => save({ deadBets: v })} />
             <Switch label={t('set.surv')} hint={t('set.surv.d')} value={!!s.survivalBonus} onChange={(v) => save({ survivalBonus: v })} />
             <GroupInput value={s.group || ''} save={save} />
+            <PlaylistInput value={s.playlist || ''} save={save} />
           </Section>
           {distErr && n >= MIN_PLAYERS && <p className="warn">{t(distErr.key, distErr.params)}</p>}
           <RolesSheetButton game={game} />
@@ -246,6 +247,20 @@ function Locations({ locations, save }) {
     <>
       <label htmlFor="pz-lobby-1">{t('lobby.locations')}</label>
       <textarea id="pz-lobby-1" name="pz-lobby-1" rows={4} value={local} onChange={(e) => setLocal(e.target.value)} onBlur={saveLocs} />
+    </>
+  )
+}
+
+// Playlist de la soirée (QR code affiché sur l'écran public avant la partie)
+function PlaylistInput({ value, save }) {
+  const { t } = useI18n()
+  const [v, setV] = useState(value)
+  useEffect(() => setV(value), [value])
+  return (
+    <>
+      <label htmlFor="pz-lobby-pl">{t('lobby.playlist')}</label>
+      <input id="pz-lobby-pl" name="pz-lobby-pl" value={v} maxLength={300} placeholder="https://open.spotify.com/playlist/…" onChange={(e) => setV(e.target.value)} onBlur={() => { if (v.trim() !== value) save({ playlist: v.trim() }) }} />
+      <p className="muted small">{t('lobby.playlist.d')}</p>
     </>
   )
 }

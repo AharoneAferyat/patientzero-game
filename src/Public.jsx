@@ -32,6 +32,12 @@ export default function PublicScreen({ code }) {
           </div>
         </div>
         <div className="public-players">{Object.values(game.players || {}).map((p, i) => <span key={i} className="chip">{p.name}</span>)}</div>
+        {game.settings?.playlist && (
+          <div className="public-playlist">
+            <QR text={game.settings.playlist} size={110} />
+            <div><p className="kicker">{t('pub.playlist')}</p><p>{t('pub.playlist.d')}</p></div>
+          </div>
+        )}
         {activeSpots(game.settings).length > 0 && modeFor(Number(game.settings?.roundMinutes) || 10) === 'long' && (
           <div className="public-players">{activeSpots(game.settings).map((k) => <span key={k} className="chip"><b>{t(`spotN.${k}`)}</b> = {game.settings.spots[k]}</span>)}</div>
         )}
