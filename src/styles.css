@@ -661,3 +661,64 @@ button.hdr-mark:hover:not(:disabled) { background: none; }
 .action-head .badge { white-space: normal; max-width: 100%; }
 .shot-banner > b { white-space: nowrap; }
 .shot-count { text-align: right; }
+
+/* ===== v34 : responsive (petits téléphones, téléphone en paysage) ===== */
+/* Barre du haut sur les tout petits écrans (320–360 px) */
+@media (max-width: 380px) {
+  .hdr { gap: 6px; }
+  .hdr-mark { font-size: .98rem; }
+  .hdr-right { gap: 6px; }
+  .hdr-admin { font-size: .62rem; }
+  .lang-switch button { padding: 5px 6px; font-size: .7rem; }
+}
+/* Onglets de l'admin : passent sur deux lignes si besoin */
+.tabs { flex-wrap: wrap; }
+.tabs button { min-width: 60px; letter-spacing: .04em; }
+/* Logo au centre du cercle de la vidéo : toujours dans le cercle */
+.ex-center.logo-mini { font-size: min(1.3rem, 4.6vw); white-space: nowrap; }
+/* Vidéo « Comment jouer » sur un écran bas (téléphone en paysage) : tout tient sans défiler */
+@media (orientation: landscape) and (max-height: 560px) {
+  .modal { padding: 6px; }
+  .modal-box:has(.ex-stage) { padding: 8px 12px 10px; height: calc(100dvh - 12px); display: flex; flex-direction: column; }
+  .modal-box:has(.ex-stage) > h2 { font-size: 1.05rem; margin: 0 0 6px; padding-right: 80px; }
+  .modal-box:has(.ex-stage) .ex-stage { flex: 1; min-height: 0; aspect-ratio: auto; padding: 8px 14px; gap: 16px; grid-template-columns: auto 1fr; }
+  .modal-box:has(.ex-stage) .ex-visual { height: 100%; min-height: 0; }
+  .modal-box:has(.ex-stage) .ex-ring { height: 100%; width: auto; max-width: 38vw; max-height: 100%; }
+  .modal-box:has(.ex-stage) .ex-text { overflow-y: auto; max-height: 100%; }
+  .modal-box:has(.ex-stage) .ex-title { font-size: 1.2rem; margin: 4px 0; }
+  .modal-box:has(.ex-stage) .ex-text p, .modal-box:has(.ex-stage) .ex-text li { font-size: .86rem; margin-bottom: 3px; }
+  .modal-box:has(.ex-stage) .ex-progress { margin: 6px 0; }
+  .modal-box:has(.ex-stage) .row button { padding: 8px 10px; }
+  .modal-box:has(.ex-stage) .ex-center.logo-mini { font-size: min(1rem, 3.6vh); }
+  .modal-box:has(.ex-stage) .ex-card { width: 64px; height: 88px; }
+  /* Fenêtres classiques (règles, lexique…) : un peu plus compactes */
+  .modal-box { padding: 12px 14px; }
+}
+/* Vidéo sur téléphone en portrait : le cercle en haut, le texte défile, les boutons restent visibles */
+@media (orientation: portrait) and (max-width: 640px) {
+  .modal:has(.ex-stage) { padding: 8px; }
+  .modal-box:has(.ex-stage) { padding: 12px 12px 10px; height: calc(100dvh - 16px); display: flex; flex-direction: column; }
+  .modal-box:has(.ex-stage) > h2 { font-size: 1.15rem; margin: 0 0 8px; }
+  .modal-box:has(.ex-stage) .ex-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px; aspect-ratio: auto; }
+  .modal-box:has(.ex-stage) .ex-visual { flex: none; height: min(34vh, 72vw); }
+  .modal-box:has(.ex-stage) .ex-ring { height: 100%; width: auto; max-width: 100%; }
+  .modal-box:has(.ex-stage) .ex-text { flex: 1; min-height: 0; overflow-y: auto; }
+  .modal-box:has(.ex-stage) .ex-title { font-size: 1.35rem; }
+  .modal-box:has(.ex-stage) .ex-progress { margin: 8px 0; }
+  .modal-box:has(.ex-stage) .ex-center.logo-mini { font-size: min(1.05rem, 4.2vw); }
+  .modal-box:has(.ex-stage) .row button { padding: 10px 8px; }
+}
+/* Textes au centre du cercle de la vidéo : taille adaptée au cercle */
+.ex-center { font-size: min(1.3rem, 4.3vw); }
+.ex-center.mono { font-size: min(.9rem, 3.2vw); }
+.ex-center .big { font-size: min(2rem, 7vw); }
+@media (orientation: landscape) and (max-height: 560px) {
+  .modal-box:has(.ex-stage) .ex-center { font-size: min(1rem, 3.6vh); }
+  .modal-box:has(.ex-stage) .ex-center.mono { font-size: min(.75rem, 3vh); }
+  .modal-box:has(.ex-stage) .ex-center .big { font-size: min(1.5rem, 6vh); }
+}
+@media (max-width: 360px) {
+  .modal-box:has(.ex-stage) .ex-text p, .modal-box:has(.ex-stage) .ex-text li { font-size: .9rem; }
+  .modal-box:has(.ex-stage) .ex-title { font-size: 1.2rem; }
+}
+

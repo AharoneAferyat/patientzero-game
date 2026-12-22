@@ -139,7 +139,8 @@ export default function Explainer({ onClose, game = null }) {
   const SCENES = scenesFor(game, t, roleName)
   const [idx, setIdx] = useState(0)
   const textOf = (sc) => sc.text || t(`ex.${sc.key}.d`)
-  const SCENE_MS = durationFor(textOf(SCENES[idx]))
+  const [extraMs, setExtraMs] = useState(0)
+  const SCENE_MS = durationFor(textOf(SCENES[idx])) + extraMs
   const [elapsed, setElapsed] = useState(0)
   const [playing, setPlaying] = useState(true)
   const last = useRef(performance.now())
@@ -168,6 +169,21 @@ export default function Explainer({ onClose, game = null }) {
   const scene = SCENES[idx]
   const states = scene.frames.filter(([ms]) => elapsed >= ms).pop()?.[1] || {}
   const go = (i) => { setIdx(Math.max(0, Math.min(SCENES.length - 1, i))); setElapsed(0); setPlaying(true) }
+  // Petit écran : si le texte de la scène dépasse, il défile tout seul pendant la scène (on peut aussi le faire défiler au doigt)
+  const textRef = useRef(null)
+  const setExtra = setExtraMs // temps de lecture en plus quand le texte dépasse
+  useEffect(() => {
+    const el = textRef.current
+    if (el) { el.scrollTop = 0; const over = el.scrollHeight - el.clientHeight; setExtra(over > 4 ? Math.min(6000, over * 25) : 0) }
+  }, [idx])
+  useEffect(() => {
+    const el = textRef.current
+    if (!el || !playing) return
+    const over = el.scrollHeight - el.clientHeight
+    if (over <= 4) return
+    const k = Math.max(0, Math.min(1, (elapsed / SCENE_MS - 0.2) / 0.65))
+    el.scrollTop = over * k
+  }, [elapsed]) // eslint-disable-line
   const ended = idx === SCENES.length - 1 && elapsed >= SCENE_MS
 
   return (
@@ -178,7 +194,7 @@ export default function Explainer({ onClose, game = null }) {
           <Ring states={states} labels={scene.label} t={t} />
           <Center kind={scene.center} t={t} />
         </div>
-        <div className="ex-text" key={`t-${scene.key}`}>
+        <div className="ex-text" key={`t-${scene.key}`} ref={textRef}>
           <div className="ex-num">{String(idx + 1).padStart(2, '0')} / {String(SCENES.length).padStart(2, '0')}</div>
           <div className="ex-title">{scene.title || t(`ex.${scene.key}.t`)}</div>
           <Desc text={textOf(scene)} />
