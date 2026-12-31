@@ -55,7 +55,8 @@ export function DeathOverlay({ game, pid, storageKey, contained = false }) {
       {shot && <div className="fx-cracks"><span /><span /><span /></div>}
       <div className="fx-content">
         <div className="fx-kicker">{t('g.round', { n: me.deathRound || game.round })}</div>
-        <div className="fx-title">{shot ? t('fx.shot') : t('fx.virus')}</div>
+        <div className="fx-title">{t('fx.dead')}</div>
+        <div className="fx-cause">{shot ? t('fx.byShot') : t('fx.byVirus')}</div>
         <div className="fx-role" style={{ '--rc': ROLES[role]?.color || '#fff' }}>
           <span>{t('fx.youWere')}</span>
           <b>{roleName(role, game.subs?.[pid])}</b>
@@ -68,7 +69,7 @@ export function DeathOverlay({ game, pid, storageKey, contained = false }) {
 }
 
 // ---------- Annonces plein écran (écran public) ----------
-const DURATION = { round: 5500, death: 6500, anon: 6500, end: 10000, noVictim: 3500 }
+const DURATION = { round: 5500, death: 6500, anon: 6500, special: 6500, recap: 3500, end: 10000, noVictim: 3500 }
 
 export function BigAnnouncer({ game, now }) {
   const { t, msg, roleName, campName } = useI18n()
@@ -89,6 +90,8 @@ export function BigAnnouncer({ game, now }) {
         const info = entries.filter(([, x]) => x.round === f.round && x.type === 'info' && x.k !== 'f.start').map(([, x]) => x)
         items.push({ k, kind: 'round', f, info })
       } else if (f.type === 'death') items.push({ k, kind: 'death', f })
+      else if (f.k === 'f.claim' || f.k === 'f.lastWords' || f.k === 'f.event' || f.k === 'f.quarantine') items.push({ k, kind: 'special', f })
+      else if (f.type === 'recap') items.push({ k, kind: 'recap', f })
       else if (f.type === 'anon') items.push({ k, kind: 'anon', f })
       else if (f.type === 'end') items.push({ k, kind: 'end', f })
       else if (f.k === 'f.shotFired') items.push({ k, kind: 'shot', f })
@@ -123,6 +126,19 @@ export function BigAnnouncer({ game, now }) {
           <div className="big-kicker">{t('app.kicker')}</div>
           <div className="big-title">{t('g.round', { n: p.n })}</div>
           <ul className="big-lines">{current.info.map((x, i) => <li key={i} style={{ animationDelay: `${0.6 + i * 0.5}s` }}>{msg(x, game)}</li>)}</ul>
+        </div>
+      )}
+      {current.kind === 'recap' && (
+        <div className="big-inner">
+          <div className="big-kicker">{t('ph.break')}</div>
+          <div className="big-title">{t('rc.end', { n: p.n })}</div>
+        </div>
+      )}
+      {current.kind === 'special' && (
+        <div className="big-inner">
+          <div className="big-kicker">{f.k === 'f.claim' ? t('ann.claim') : f.k === 'f.lastWords' ? t('ann.last', { name: player?.name || '?', n: player?.number ?? '?' }) : f.k === 'f.quarantine' ? t('ann.quar') : t('ann.event')}</div>
+          <div className="big-quote">{f.k === 'f.lastWords' ? `« ${p.text} »` : f.k === 'f.event' ? t(`ev.${p.ev}`) : msg(f, game)}</div>
+          {f.k === 'f.event' && <div className="big-sub">{msg({ k: `ev.${p.ev}.d`, p }, game)}</div>}
         </div>
       )}
       {current.kind === 'shot' && (

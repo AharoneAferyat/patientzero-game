@@ -58,7 +58,7 @@ const LOCK_MS = 10 * 60 * 1000
 export function publicView(g) {
   const players = {}
   for (const [id, p] of Object.entries(g.players || {})) {
-    players[id] = { name: p.name, guest: p.guest || null, accountId: p.accountId || id, joinedAt: p.joinedAt || 0, number: p.number ?? null, alive: p.alive ?? null, deathRound: p.deathRound ?? null, deathCause: p.deathCause ?? null }
+    players[id] = { name: p.name, guest: p.guest || null, accountId: p.accountId || id, joinedAt: p.joinedAt || 0, number: p.number ?? null, alive: p.alive ?? null, deathRound: p.deathRound ?? null, deathCause: p.deathCause ?? null, deathAt: p.deathAt ?? null }
   }
   const deadRoles = {}, deadSubs = {}
   for (const [id, p] of Object.entries(g.players || {})) {
@@ -71,9 +71,23 @@ export function publicView(g) {
     feed: g.feed || {}, cure: g.cure || {}, scored: g.scored || null, demo: !!g.demo,
     // tirs en cours : seulement l'heure d'impact (ni tireur ni cible)
     pendingShots: Object.values(g.pendingShots || {}).map((x) => x.resolveAt).sort(),
+    // v2 : temps mort, récaps et chronologie (publics, sans nommer les auteurs des actions secrètes)
+    phase: g.phase || 'round', breakEndsAt: g.breakEndsAt ?? null, roundStartedAt: g.roundStartedAt ?? null,
+    recaps: g.recaps || {}, log: g.log || {}, lastWords: g.lastWords || {}, events: g.events || {},
+    quar: g.quar ? { who: g.quar.who || null, round: g.quar.round || null, nVotes: Object.keys(g.quar.votes || {}).length } : null,
+    knownMissions: E.opt(g, 'knownMissions') && g.missions ? knownMissionList(g) : null,
   }
   if (g.status === 'ended' && g.result) pub.result = { ...g.result, roles: g.roles || {}, subs: g.subs || {}, antibody: g.antibody || null }
   return clean(pub)
+}
+
+// Liste des gestes / lieux utilisés dans la partie (option « missions connues ») : sans dire qui ni pour quoi
+export function knownMissionList(g) {
+  const seen = new Map()
+  const addStep = (x) => { if (!x || typeof x !== 'object') return; const k = JSON.stringify({ g: x.g ?? null, c: x.c ?? null, loc: x.loc ?? null }); if (!seen.has(k)) seen.set(k, { g: x.g ?? null, c: x.c ?? null, loc: x.loc ?? null }) }
+  const walk = (m) => { if (!m || typeof m !== 'object') return; if (Array.isArray(m.seq)) m.seq.forEach(addStep); else if (Array.isArray(m)) m.forEach(walk); else Object.values(m).forEach((v) => { if (v && typeof v === 'object' && (Array.isArray(v.seq) || Array.isArray(v))) walk(v) }) }
+  for (const m of Object.values(g.missions || {})) walk(m)
+  return [...seen.values()].sort((a, b) => JSON.stringify(a) < JSON.stringify(b) ? -1 : 1)
 }
 
 export function privateViews(g) {
@@ -97,6 +111,7 @@ export function privateViews(g) {
         bullet: !!u.bullet?.[id], antidote: !!u.antidote?.[id], test: !!u.test?.[id],
         shotRound: u.shotRound?.[id] ?? null, journalRound: u.journalRound?.[id] ?? null, virus: isT ? !!u.virus : null,
         vaccine: !!u.vaccine?.[id], witness: !!u.witness?.[id], minor: !!u.minor?.[id], luck: !!u.luck?.[id],
+        claim: !!u.claim?.[id], scramble: !!u.scramble?.[id], follow: !!u.follow?.[id],
         guardRound: g.guard?.[id]?.round ?? null, guardTarget: g.guard?.[id]?.target ?? null,
       },
       // Seul celui qui a proposé le virus connaît la cible
@@ -113,6 +128,11 @@ export function privateViews(g) {
       research: isR && g.pending?.research ? (E.knows(g, id, g.pending.research.by) ? g.pending.research : { target: g.pending.research.target }) : null,
       bet: g.bets?.[id] || null,
       missionUses: g.missionUses?.[id] || {},
+      // v2
+      lastActAt: g.lastActAt?.[id] || null,
+      suspect: g.susp?.[g.round]?.[id] || null,
+      ghostVote: g.ghost?.[g.round]?.[id] || null,
+      quarVote: g.quar?.votes?.[id] || null,
     }
   }
   return clean(out)
@@ -251,6 +271,8 @@ export function makeApi(ctx) {
   function doAct(g, uid, { kind, target, bet, ...extra }) {
     memberOf(g, uid)
     const t = now()
+    E.resolveShots(g, t); E.releaseLater(g, t)
+    if (g.status !== 'playing' && kind !== 'bet') fail('err.notPlaying')
     switch (kind) {
       case 'shot': return E.applyShot(g, uid, target, t)
       case 'journal': return E.applyJournal(g, uid, target, t)
@@ -263,6 +285,12 @@ export function makeApi(ctx) {
       case 'witness': return E.applyWitness(g, uid, target, t)
       case 'contact': return E.applyContact(g, uid, target, t)
       case 'virusVote': return E.applyVirusVote(g, uid, !!extra.yes, t)
+      case 'claim': return E.applyClaim(g, uid, target, t)
+      case 'scramble': return E.applyScramble(g, uid, target, t)
+      case 'follow': return E.applyFollow(g, uid, target, t)
+      case 'suspect': return E.setSuspect(g, uid, target, t)
+      case 'quarantine': return E.setQuarantineVote(g, uid, target || null, t)
+      case 'lastWords': return E.setLastWords(g, uid, String(extra?.text || '').slice(0, 80), t)
       case 'minor': return E.applyMinor(g, uid, { target, targets: Array.isArray(extra?.targets) ? extra.targets.slice(0, 3).map(String) : [], text: String(extra?.text || '').slice(0, 200) }, t)
       case 'bet': {
         const b = bet || {}
@@ -279,7 +307,9 @@ export function makeApi(ctx) {
     const t = now()
     if (op === 'pause') return E.pauseGame(g, t)
     if (op === 'resume') return E.resumeGame(g, t)
-    if (op === 'endRound') return E.resolveRound(g, t, { force: true })
+    if (op === 'endRound') return g.phase === 'break' ? E.endBreak(g, t, { force: true, rng }) : E.resolveRound(g, t, { force: true })
+    if (op === 'skipBreak') return E.endBreak(g, t, { force: true, rng })
+    if (op === 'addBreak') return E.addBreakTime(g, t, 30)
     if (op === 'stop') return E.stopGame(g, t)
     if (op === 'reset') { if (g.status !== 'ended') fail('err.notEnded'); const ng = E.resetToLobby(g); ng.v = g.v; if (g.demo) ng.demo = true; return ng }
     if (op === 'restart' && g.demo) { const ng = E.resetToLobby(g); ng.v = g.v; ng.demo = true; return E.startGame(ng, t, rng) }
@@ -405,7 +435,7 @@ export function makeApi(ctx) {
       const playlist = (await read('config/playlist')) || ''
       const g = {
         code, hostId: uid, createdAt: t, status: 'lobby', v: 1,
-        settings: { roundMinutes: 10, decoys: true, survivalBonus: false, deadBets: true, contact: true, locations: [], spots: {}, group: '', shotDelay: E.DEFAULT_SHOT_DELAY, playlist },
+        settings: { roundSeconds: E.DEFAULT_ROUND_S, roundMinutes: 5, missions: true, missionsPerPower: 1, breakSeconds: 60, lockSeconds: 30, cooldownSeconds: 45, ...E.OPTION_DEFAULTS, decoys: true, survivalBonus: false, deadBets: true, contact: true, locations: [], spots: {}, group: '', shotDelay: E.DEFAULT_SHOT_DELAY, playlist },
         players: { [uid]: { name, accountId: uid, joinedAt: t, ...(isGuest(uid) ? { guest: true } : {}) } },
       }
       await db.ref(`games/${code}`).set(clean({ state: g, pub: publicView(g), priv: privateViews(g) }))
@@ -419,7 +449,18 @@ export function makeApi(ctx) {
         g.players = g.players || {}
         if (g.players[uid]) return g
         const low = cleanName(name).toLowerCase()
-        if (Object.values(g.players).some((p) => cleanName(p.name).toLowerCase() === low)) fail('err.nameTaken')
+        const same = Object.keys(g.players).find((id) => cleanName(g.players[id].name).toLowerCase() === low)
+        if (same) {
+          // Invité qui revient (onglet fermé, téléphone qui a tout oublié) : avant le lancement, il reprend sa place
+          if (g.status === 'lobby' && isGuest(uid) && isGuest(same)) {
+            const old = g.players[same]
+            delete g.players[same]
+            g.players[uid] = { ...old, accountId: uid, guest: true }
+            if (g.hostId === same) g.hostId = uid
+            return g
+          }
+          fail('err.nameTaken')
+        }
         if (g.status !== 'lobby') fail('err.alreadyStarted')
         if (Object.keys(g.players).length >= E.MAX_PLAYERS) fail('err.full', { n: E.MAX_PLAYERS })
         g.players[uid] = { name, accountId: uid, joinedAt: now(), ...(isGuest(uid) ? { guest: true } : {}) }
@@ -452,6 +493,36 @@ export function makeApi(ctx) {
       return {}
     },
 
+    // Reconnexion d'un invité pendant la partie : l'hôte génère un lien (QR) à usage unique, valable 10 min
+    async reconnectLink({ code, target }, uid) {
+      needUser(uid)
+      const token = randomKey(20).replace(/[^a-zA-Z0-9]/g, 'x')
+      await mutate(code, (g) => {
+        hostOf(g, uid)
+        if (!g.players?.[target]) fail('err.unknownTarget')
+        if (!isGuest(target)) fail('err.reconnectAccount')
+        g.reconnect = g.reconnect || {}
+        for (const [k, v] of Object.entries(g.reconnect)) if (v.exp < now() || v.pid === target) delete g.reconnect[k]
+        g.reconnect[sha(token)] = { pid: target, exp: now() + 10 * 60000 }
+        return g
+      })
+      return { token }
+    },
+    async reconnect({ code, token }) {
+      let pid = null
+      await mutate(code, (g) => {
+        const h = sha(String(token || ''))
+        const rec = g.reconnect?.[h]
+        if (!rec || rec.exp < now() || !g.players?.[rec.pid]) fail('err.reconnectBad')
+        pid = rec.pid
+        delete g.reconnect[h]
+        return g
+      })
+      const name = (await read(`guests/${pid}/name`)) || (await read(`games/${code}/state/players/${pid}/name`))
+      if (!(await read(`guests/${pid}`))) await db.ref(`guests/${pid}`).set({ name, at: now() })
+      return { token: await tokenFor(pid, { guest: true }), account: { id: pid, name, guest: true } }
+    },
+
     async kick({ code, target }, uid) {
       needUser(uid)
       await mutate(code, (g) => {
@@ -471,8 +542,12 @@ export function makeApi(ctx) {
         hostOf(g, uid)
         if (g.status !== 'lobby') fail('err.alreadyStarted')
         const s = g.settings || {}
-        if ('roundMinutes' in p) s.roundMinutes = Math.max(3, Math.min(30, Math.round(Number(p.roundMinutes) || 10)))
-        for (const k of ['decoys', 'survivalBonus', 'deadBets', 'contact', 'bilingual']) if (k in p) s[k] = !!p[k]
+        if ('roundMinutes' in p) s.roundMinutes = Math.max(2, Math.min(15, Math.round(Number(p.roundMinutes) || 5)))
+        if ('roundSeconds' in p) { s.roundSeconds = E.roundSeconds({ roundSeconds: p.roundSeconds }); s.roundMinutes = Math.round(s.roundSeconds / 60) }
+        if ('breakSeconds' in p) s.breakSeconds = E.breakSeconds({ breakSeconds: p.breakSeconds })
+        if ('lockSeconds' in p) s.lockSeconds = E.lockSeconds({ lockSeconds: p.lockSeconds })
+        if ('cooldownSeconds' in p) s.cooldownSeconds = E.cooldownSeconds({ cooldownSeconds: p.cooldownSeconds })
+        for (const k of ['decoys', 'survivalBonus', 'deadBets', 'contact', 'bilingual', 'missions', ...Object.keys(E.OPTION_DEFAULTS)]) if (k in p) s[k] = !!p[k]
         if ('locations' in p) s.locations = (Array.isArray(p.locations) ? p.locations : []).map((l) => String(l).trim().slice(0, 40)).filter(Boolean).slice(0, 8)
         if ('group' in p) s.group = String(p.group || '').trim().slice(0, 30)
         if ('playlist' in p) s.playlist = cleanPlaylist(p.playlist)
@@ -513,8 +588,12 @@ export function makeApi(ctx) {
         await mutate(code, (g) => {
           const t = now()
           const shots = E.resolveShots(g, t)
-          if (g.status === 'playing' && g.pausedRemaining == null && t >= g.roundEndsAt) return E.resolveRound(g, t)
-          if (!shots) { const e = new Error('silent'); e.silent = true; throw e }
+          const notes = E.releaseLater(g, t)
+          if (g.status === 'playing' && g.pausedRemaining == null) {
+            if (g.phase === 'break' && t >= g.breakEndsAt) return E.endBreak(g, t, { rng })
+            if (g.phase !== 'break' && t >= g.roundEndsAt) return E.resolveRound(g, t)
+          }
+          if (!shots && !notes) { const e = new Error('silent'); e.silent = true; throw e }
           return g
         })
       } catch (e) { if (!e.silent) throw e }
@@ -632,7 +711,7 @@ export function makeApi(ctx) {
       for (let i = 1; i <= count; i++) players[`demo-${i}`] = { name: DEMO_NAMES[i - 1] || `Joueur ${i}`, accountId: `demo-${i}`, joinedAt: t + i }
       const g = {
         code, hostId: 'admin', createdAt: t, status: 'lobby', demo: true, v: 1, players,
-        settings: { roundMinutes: Math.max(3, Math.min(30, Math.round(Number(minutes) || 10))), decoys: !!decoys, contact: contact !== false, survivalBonus: !!survivalBonus, deadBets: deadBets !== false, locations: [], spots: { depistage: 'la salle de bain', labo: 'la cuisine', radio: 'le canapé', quarantaine: 'le couloir' }, group: '', shotDelay: E.SHOT_DELAYS.includes(Number(shotDelay)) ? Number(shotDelay) : E.DEFAULT_SHOT_DELAY },
+        settings: { ...E.OPTION_DEFAULTS, missions: true, breakSeconds: 30, lockSeconds: 0, cooldownSeconds: 0, notifDelay: false, roundSeconds: E.roundSeconds({ roundMinutes: Number(minutes) || 5 }), roundMinutes: Math.max(2, Math.min(15, Math.round(Number(minutes) || 5))), decoys: !!decoys, contact: contact !== false, survivalBonus: !!survivalBonus, deadBets: deadBets !== false, locations: [], spots: { depistage: 'la salle de bain', labo: 'la cuisine', radio: 'le canapé', quarantaine: 'le couloir' }, group: '', shotDelay: E.SHOT_DELAYS.includes(Number(shotDelay)) ? Number(shotDelay) : E.DEFAULT_SHOT_DELAY },
       }
       E.startGame(g, t, rng)
       g.demo = true

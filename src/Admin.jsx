@@ -102,7 +102,7 @@ function Demo() {
 function DemoSetup({ onCreated }) {
   const { t, roleName } = useI18n()
   const [n, setN] = useState(8)
-  const [minutes, setMinutes] = useState(10)
+  const [minutes, setMinutes] = useState(5)
   const [decoys, setDecoys] = useState(true)
   const [deadBets, setDeadBets] = useState(true)
   const [contact, setContact] = useState(true)
@@ -123,7 +123,7 @@ function DemoSetup({ onCreated }) {
       <div className="chips">{ROLE_ORDER.filter((r) => dist[r] > 0).map((r) => <span key={r} className="chip-s"><span className="swatch" style={{ background: ROLES[r].color }} />{dist[r]} × {roleName(r)}</span>)}</div>
       <Section open title={t('set.rhythm')} summary={`${minutes} min · ${shotDelay === 0 ? t('lobby.instant') : `${shotDelay} s`}`}>
         <div className="field-label">{t('set.roundLen')}</div>
-        <Segmented value={minutes} onChange={setMinutes} options={[5, 10, 15, 20, 30].map((m) => [m, `${m} min`])} />
+        <Segmented value={minutes} onChange={setMinutes} options={[2, 3, 4, 5, 7, 10, 15].map((m) => [m, `${m} min`])} />
         <div className="field-label">{t('lobby.shotDelay')}</div>
         <Segmented value={shotDelay} onChange={setShotDelay} options={[0, 3, 5, 10].map((d) => [d, d === 0 ? t('lobby.instant') : `${d} s`])} />
       </Section>
@@ -185,7 +185,7 @@ function DemoRun({ code, onNew }) {
               <tr key={id} className={id === viewer ? 'me' : ''}>
                 <td>{p.number}</td><td>{p.name}</td>
                 <td><span className="swatch" style={{ background: ROLES[role]?.color }} />{secret.subs?.[id] ? t(`sub.${secret.subs[id]}`) : t(`role.${role}`)}{id === secret.antibody ? <span className="tag">anticorps</span> : null}</td>
-                <td>{p.alive ? 'Vivant' : `Mort R${p.deathRound}`} {p.alive && inf(id) ? <span className="inf">· infecté</span> : null}</td>
+                <td>{p.alive ? 'Vivant' : `Mort M${p.deathRound}`} {p.alive && inf(id) ? <span className="inf">· infecté</span> : null}</td>
               </tr>
             )
           })}</tbody>

@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from './firebase'
-import { GESTURE_COUNT, MAX_MISSIONS_PER_POWER, gesturePool, SPOTS, activeSpots, SUBS, subPoolOf, SHOT_DELAYS, DEFAULT_SHOT_DELAY, ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, modeFor, MIN_PLAYERS, MAX_PLAYERS } from './engine'
+import { GESTURE_COUNT, MAX_MISSIONS_PER_POWER, gesturePool, SPOTS, activeSpots, SUBS, subPoolOf, SHOT_DELAYS, DEFAULT_SHOT_DELAY, ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, MIN_PLAYERS, MAX_PLAYERS,
+  roundSeconds, missionsOn, breakSeconds, lockSeconds, cooldownSeconds, opt, recommended, ROUND_MIN_S, ROUND_MAX_S, ROUND_STEP_S, BREAK_MAX_S, LOCK_MAX_S, COOLDOWN_MAX_S, TIME_STEP_S } from './engine'
 import { useI18n } from './i18n'
-import { QR, RolesSheetButton, Section, Switch, Segmented, ConfirmButton, Chip } from './ui'
+import { QR, RolesSheetButton, Section, Switch, Segmented, ConfirmButton, Chip, Stepper, fmtTime } from './ui'
 import { go } from './App'
 
 export default function Lobby({ code, game, pid }) {
@@ -12,7 +13,11 @@ export default function Lobby({ code, game, pid }) {
   const n = players.length
   const s = game.settings || {}
   const { dist, custom } = activeDistribution(game)
-  const mode = modeFor(Number(s.roundMinutes) || 10)
+  const rs = roundSeconds(s)
+  const mOn = missionsOn(s)
+  const rec = recommended(Math.max(MIN_PLAYERS, n))
+  const g0 = { settings: s }
+  const fmtS = (v) => (v ? fmtTime(v * 1000) : t('set.none'))
   const [error, setError] = useState(null)
   const [copied, setCopied] = useState(false)
   const link = `${window.location.origin}${window.location.pathname}?g=${code}`
@@ -38,7 +43,7 @@ export default function Lobby({ code, game, pid }) {
             <div className="big-code">{code}</div>
             <div className="row wrap">
               <button onClick={copy}>{copied ? t('btn.linkCopied') : t('btn.copyLink')}</button>
-              <button onClick={() => window.open(`?g=${code}&ecran=1`, '_blank')}>{t('btn.publicScreen')}</button>
+              <button onClick={() => go(code, true)}>{t('btn.publicScreen')}</button>
             </div>
           </div>
           <div className="qr-wrap">
@@ -66,29 +71,44 @@ export default function Lobby({ code, game, pid }) {
       {isHost ? (
         <div className="panel settings-panel">
           <h3>{t('lobby.settings')}</h3>
-          <Section open title={t('set.rhythm')} summary={`${s.roundMinutes || 10} min · ${t(`mode.${mode}`)} · ${delayLabel}`}>
-            <div className="field-label">{t('set.roundLen')}</div>
-            <Segmented value={s.roundMinutes || 10} onChange={(v) => save({ roundMinutes: v })} options={ROUND_PRESETS.map((m) => [m, `${m} min`])} />
-            <p className="muted small mode-desc">{t(`mode.${mode}`)} — {t(`mode.${mode}.d`)}</p>
+          <Section open title={t('set.rhythm')} summary={`${fmtTime(rs * 1000)} · ${t('set.breakShort', { s: fmtS(breakSeconds(s)) })} · ${delayLabel}`}>
+            <Stepper label={t('set.roundLen')} value={rs} min={ROUND_MIN_S} max={ROUND_MAX_S} step={ROUND_STEP_S} format={(v) => fmtTime(v * 1000)} onChange={(v) => save({ roundSeconds: v })}
+              rec={[rec.roundMin, rec.roundMax]} recLabel={t('set.recRound', { n: Math.max(MIN_PLAYERS, n), a: fmtTime(rec.roundMin * 1000), b: fmtTime(rec.roundMax * 1000) })} />
+            <Stepper label={t('set.break')} hint={t('set.break.d')} value={breakSeconds(s)} min={0} max={BREAK_MAX_S} step={TIME_STEP_S} format={fmtS} onChange={(v) => save({ breakSeconds: v })}
+              rec={[rec.breakSeconds, rec.breakSeconds]} recLabel={t('set.rec', { v: fmtS(rec.breakSeconds) })} />
+            <Stepper label={t('set.lock')} hint={t('set.lock.d')} value={lockSeconds(s)} min={0} max={LOCK_MAX_S} step={TIME_STEP_S} format={fmtS} onChange={(v) => save({ lockSeconds: v })}
+              rec={[rec.lockSeconds, rec.lockSeconds]} recLabel={t('set.rec', { v: fmtS(rec.lockSeconds) })} />
+            <Stepper label={t('set.cooldown')} hint={t('set.cooldown.d')} value={cooldownSeconds(s)} min={0} max={COOLDOWN_MAX_S} step={TIME_STEP_S} format={fmtS} onChange={(v) => save({ cooldownSeconds: v })}
+              rec={[rec.cooldownSeconds, rec.cooldownSeconds]} recLabel={t('set.rec', { v: fmtS(rec.cooldownSeconds) })} />
+            <Switch label={t('set.notifDelay')} hint={t('set.notifDelay.d')} value={opt(g0, 'notifDelay')} onChange={(v) => save({ notifDelay: v })} />
             <div className="field-label">{t('lobby.shotDelay')}</div>
             <Segmented value={s.shotDelay ?? DEFAULT_SHOT_DELAY} onChange={(v) => save({ shotDelay: v })} options={SHOT_DELAYS.map((d) => [d, d === 0 ? t('lobby.instant') : `${d} s`])} />
             <p className="muted small">{t('lobby.shotDelay.d')}</p>
+            <button type="button" className="rec-apply" onClick={() => save({ roundSeconds: rec.roundSeconds, breakSeconds: rec.breakSeconds, lockSeconds: rec.lockSeconds, cooldownSeconds: rec.cooldownSeconds, missions: rec.missions, missionsPerPower: rec.missionsPerPower })}>{t('set.applyRec', { n: Math.max(MIN_PLAYERS, n) })}</button>
           </Section>
           <Section title={t('lobby.roles')} summary={`${n} · ${custom ? t('set.custom') : t('set.auto')}`}>
             <RoleChips dist={dist} />
             <DistEditor dist={dist} n={n} custom={custom} save={save} />
             <SubPool settings={s} save={save} />
           </Section>
-          <Section title={t('set.missions')} summary={mode === 'court' ? t('set.noMissions') : `${t('lobby.gestCount', { n: gesturePool(s).length })} · ${s.missionsPerPower || 1}/${t('set.power')}${mode === 'long' ? ` · ${t('set.spotsN', { n: activeSpots(s).length })}` : ''}`}>
-            {mode === 'court' ? <p className="muted small">{t('set.noMissions.d')}</p> : (
+          <Section title={t('set.missions')} summary={!mOn ? t('set.noMissions') : `${t('lobby.gestCount', { n: gesturePool(s).length })} · ${s.missionsPerPower || 1}/${t('set.power')}${activeSpots(s).length ? ` · ${t('set.spotsN', { n: activeSpots(s).length })}` : ''}`}>
+            <Switch label={t('set.missionsOn')} hint={mOn ? t('set.missionsOn.d') : t('set.noMissions.d')} value={mOn} onChange={(v) => save({ missions: v })} />
+            <div className={`rec-badge inline ${mOn === rec.missions ? 'ok' : ''}`}>{t('set.rec', { v: rec.missions ? t('yes') : t('no') })}</div>
+            {mOn && (
               <>
-                {mode === 'long' ? <SpotsEditor spots={s.spots} save={save} /> : <p className="muted small">{t('set.noSpots.d')}</p>}
                 <MissionsEditor settings={s} save={save} />
+                <SpotsEditor spots={s.spots} save={save} />
+                <Switch label={t('set.knownMissions')} hint={t('set.knownMissions.d')} value={opt(g0, 'knownMissions')} onChange={(v) => save({ knownMissions: v })} />
+                <Switch label={t('set.decoys')} hint={t('set.decoys.d')} value={!!s.decoys} onChange={(v) => save({ decoys: v })} />
               </>
             )}
           </Section>
-          <Section title={t('set.options')} summary={[s.bilingual && 'FR + EN', s.contact && t('set.contactShort'), s.deadBets && t('set.betsShort'), s.survivalBonus && t('set.survShort'), mode !== 'court' && s.decoys && t('set.decoysShort')].filter(Boolean).join(' · ') || '—'}>
-            <Switch label={t('set.decoys')} hint={mode === 'court' ? t('set.noMissions.d') : t('set.decoys.d')} disabled={mode === 'court'} value={mode !== 'court' && !!s.decoys} onChange={(v) => save({ decoys: v })} />
+          <Section title={t('set.fun')} summary={['suspicion', 'lastWords', 'vibrate', 'quarantine', 'events', 'ghosts', 'enqPlus'].filter((k) => opt(g0, k)).map((k) => t(`opt.${k}.short`)).join(' · ') || '—'}>
+            {['suspicion', 'lastWords', 'vibrate', 'quarantine', 'events', 'ghosts', 'enqPlus'].map((k) => (
+              <Switch key={k} label={t(`opt.${k}`)} hint={t(`opt.${k}.d`)} value={opt(g0, k)} onChange={(v) => save({ [k]: v })} />
+            ))}
+          </Section>
+          <Section title={t('set.options')} summary={[s.bilingual && 'FR + EN', s.contact && t('set.contactShort'), s.deadBets && t('set.betsShort'), s.survivalBonus && t('set.survShort')].filter(Boolean).join(' · ') || '—'}>
             <Switch label={t('set.bilingual')} hint={t('set.bilingual.d')} value={!!s.bilingual} onChange={(v) => save({ bilingual: v })} />
             <Switch label={t('set.contact')} hint={t('set.contact.d')} value={!!s.contact} onChange={(v) => save({ contact: v })} />
             <Switch label={t('set.bets')} hint={t('set.bets.d')} value={!!s.deadBets} onChange={(v) => save({ deadBets: v })} />
@@ -103,15 +123,18 @@ export default function Lobby({ code, game, pid }) {
         <div className="panel">
           <h3>{t('lobby.settings')}</h3>
           <div className="tiles">
-            <div className="tile"><span>{t('set.roundLen')}</span><b>{s.roundMinutes || 10} min</b><small>{t(`mode.${mode}`)}</small></div>
+            <div className="tile"><span>{t('set.roundLen')}</span><b>{fmtTime(rs * 1000)}</b></div>
+            <div className="tile"><span>{t('set.break')}</span><b>{fmtS(breakSeconds(s))}</b></div>
+            <div className="tile"><span>{t('set.missions')}</span><b>{mOn ? t('yes') : t('no')}</b></div>
             <div className="tile"><span>{t('lobby.shotDelay')}</span><b>{delayLabel}</b></div>
+            {['suspicion', 'lastWords', 'quarantine', 'events', 'ghosts', 'enqPlus', 'knownMissions'].filter((k) => opt(g0, k)).map((k) => <div key={k} className="tile"><span>{t(`opt.${k}.short`)}</span><b>{t('yes')}</b></div>)}
             <div className="tile"><span>{t('set.bilingual')}</span><b>{s.bilingual ? t('yes') : t('no')}</b></div>
             <div className="tile"><span>{t('set.contact')}</span><b>{s.contact ? t('yes') : t('no')}</b></div>
             <div className="tile"><span>{t('set.bets')}</span><b>{s.deadBets ? t('yes') : t('no')}</b></div>
             <div className="tile"><span>{t('set.surv')}</span><b>{s.survivalBonus ? t('yes') : t('no')}</b></div>
           </div>
           <RoleChips dist={dist} />
-          {mode === 'long' && activeSpots(s).length > 0 && <div className="chips">{activeSpots(s).map((k) => <span key={k} className="chip-s"><b>{t(`spotN.${k}`)}</b> {s.spots[k]}</span>)}</div>}
+          {mOn && activeSpots(s).length > 0 && <div className="chips">{activeSpots(s).map((k) => <span key={k} className="chip-s"><b>{t(`spotN.${k}`)}</b> {s.spots[k]}</span>)}</div>}
           {s.group && <p className="muted small">{t('lobby.sGroup', { g: s.group })}</p>}
           <RolesSheetButton game={game} />
         </div>
@@ -145,7 +168,6 @@ function SubPool({ settings, save }) {
   )
 }
 
-const ROUND_PRESETS = [5, 10, 15, 20, 30]
 // Rôles en jeu sous forme d'étiquettes colorées
 function RoleChips({ dist }) {
   const { roleName } = useI18n()

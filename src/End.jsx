@@ -1,7 +1,7 @@
 import { db, api, slugify, useValue } from './firebase'
 import { ROLES, byNumber } from './engine'
 import { useI18n } from './i18n'
-import { Feed } from './ui'
+import { Timeline } from './Live'
 import { go, UpgradeGuest } from './App'
 
 // Les points sont enregistrés par le serveur à la fin de la partie.
@@ -20,6 +20,15 @@ export default function End({ code, game, pid, publicView = false }) {
         <div className="kicker">{t('end.round', { n: res.round })}</div>
         <div className="win-title">{res.winner === 'egalite' ? t('end.draw') : t('end.win', { c: campName(res.winner) })}</div>
         <p>{t(res.reason || '')}</p>
+        {ids.some((id) => ROLES[game.roles[id]]?.camp === 'neutre') && (
+          <div className="end-neutrals">
+            <div className="kicker">{t('end.neutrals')}</div>
+            {ids.filter((id) => ROLES[game.roles[id]]?.camp === 'neutre').map((id) => {
+              const ok = (res.details?.[id] || []).some((k) => k === 'pt.enq' || k === 'pt.fan')
+              return <div key={id} className={`end-neutral ${ok ? 'ok' : ''}`}><span>{roleName(game.roles[id])} · {game.players[id].name}</span><b>{ok ? t('end.goalOk') : t('end.goalKo')}</b></div>
+            })}
+          </div>
+        )}
       </div>
       <div className="panel">
         <h3>{t('end.roles')}</h3>
@@ -47,7 +56,7 @@ export default function End({ code, game, pid, publicView = false }) {
       {!publicView && game.players[pid]?.guest && <UpgradeGuest name={game.players[pid].name} />}
       {game.settings?.group && <Leaderboard group={game.settings.group} highlight={game.players[pid]?.accountId} />}
       <Leaderboard global highlight={game.players[pid]?.accountId} limit={10} />
-      <Feed game={game} titleKey="g.history" limit={200} />
+      <Timeline game={game} live={false} />
       {!publicView && (
         <div className="row wrap">
           {isHost && <button className="primary red" onClick={() => api('host', { code, op: 'reset' }).catch(() => {})}>{t('btn.replay')}</button>}

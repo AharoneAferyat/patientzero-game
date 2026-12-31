@@ -84,6 +84,13 @@ export async function guestLogin(name) {
   ls.set('pz_account', JSON.stringify(r.account))
   return { account: r.account }
 }
+// Reconnexion d'un invité grâce au QR code de l'hôte (pendant la partie)
+export async function reconnectLogin(code, token) {
+  const r = await api('reconnect', { code, token })
+  await signInWithCustomToken(auth, r.token)
+  ls.set('pz_account', JSON.stringify(r.account))
+  return { account: r.account }
+}
 export async function upgradeGuest(name, pin, pin2, beforeSignIn) {
   const r = await api('upgradeGuest', { name, pin, pin2 })
   ls.set('pz_account', JSON.stringify(r.account))
@@ -128,7 +135,10 @@ export function composeGame(pub, priv, uid) {
     bullet: { [uid]: u.bullet }, antidote: { [uid]: u.antidote }, test: { [uid]: u.test },
     shotRound: { [uid]: u.shotRound }, journalRound: { [uid]: u.journalRound }, virus: u.virus,
     vaccine: { [uid]: u.vaccine }, witness: { [uid]: u.witness }, minor: { [uid]: u.minor }, luck: { [uid]: u.luck },
+    claim: { [uid]: u.claim }, scramble: { [uid]: u.scramble }, follow: { [uid]: u.follow },
   } : {}
+  // v2 : mes votes en cours et mon dernier pouvoir utilisé (délai entre deux actions)
+  g.mine = uid ? { lastActAt: P.lastActAt || null, suspect: P.suspect || null, ghostVote: P.ghostVote || null, quarVote: P.quarVote || null } : {}
   g.guard = uid && u.guardRound != null ? { [uid]: { round: u.guardRound, target: u.guardTarget } } : {}
   g.virusVote = P.virusVote || null
   g.pending = { virus: P.pendingVirus || null, antidote: uid ? { [uid]: P.pendingAntidote || null } : {}, research: P.research || null }
@@ -143,15 +153,21 @@ export function useGame(code, uid) {
   return { loading: pub.loading, game }
 }
 
-// ---------- Fin de round automatique quand le minuteur arrive à 0 ----------
-export function useAutoResolve(code, game, now) {
+// ---------- Fin de manche / de temps mort automatique quand le minuteur arrive à 0 ----------
+// poll : l'hôte et l'écran public relancent aussi le serveur toutes les 5 s (notifications décalées)
+export function useAutoResolve(code, game, now, { poll = false } = {}) {
   const tried = useRef({})
+  const lastPoll = useRef(0)
   useEffect(() => {
     if (!game || game.status !== 'playing') return
-    // le prochain événement à résoudre : un tir qui arrive à l'impact, ou la fin du round
+    // le prochain événement à résoudre : un tir qui arrive à l'impact, la fin de la manche ou du temps mort
     const due = []
     for (const at of game.pendingShots || []) if (now >= at + 250) due.push(`s${at}`)
-    if (game.pausedRemaining == null && now >= game.roundEndsAt + 300) due.push(`r${game.round}`)
+    if (game.pausedRemaining == null) {
+      if (game.phase === 'break') { if (game.breakEndsAt && now >= game.breakEndsAt + 300) due.push(`b${game.round}`) }
+      else if (now >= game.roundEndsAt + 300) due.push(`r${game.round}`)
+    }
+    if (poll && game.settings?.notifDelay !== false && now - lastPoll.current > 5000) { lastPoll.current = now; due.push(`p${Math.floor(now / 5000)}`) }
     const k = due.find((x) => !tried.current[x])
     if (!k) return
     tried.current[k] = true

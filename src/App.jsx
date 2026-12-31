@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { configOk, api, useValue, useGame, login, createAccount, guestLogin, upgradeGuest, logout, useSession } from './firebase'
+import { useEffect, useRef, useState } from 'react'
+import { configOk, api, useValue, useGame, login, createAccount, guestLogin, upgradeGuest, logout, useSession, reconnectLogin } from './firebase'
 import { I18nProvider, useI18n } from './i18n'
 import { TopBar, Modal, Segmented, setCurrentGame } from './ui'
 import { CHANGELOG } from './changelog'
@@ -13,7 +13,7 @@ import Admin from './Admin'
 
 function readUrl() {
   const p = new URLSearchParams(window.location.search)
-  return { code: (p.get('g') || '').toUpperCase() || null, screen: p.get('ecran') === '1', admin: p.has('admin') }
+  return { code: (p.get('g') || '').toUpperCase() || null, screen: p.get('ecran') === '1', admin: p.has('admin'), rc: p.get('rc') || null }
 }
 export function go(code, screen = false) {
   const url = code ? `?g=${code}${screen ? '&ecran=1' : ''}` : window.location.pathname
@@ -42,7 +42,8 @@ function Shell() {
   if (loc.admin) content = <Admin />
   else if (loc.code && loc.screen) content = <PublicScreen code={loc.code} />
   else if (!session.ready) content = <div className="center-box"><p className="muted">{t('loading')}</p></div>
-  else if (!account) content = <AccountScreen onLogged={setAccount} />
+  else if (loc.code && loc.rc) content = <Reconnect code={loc.code} token={loc.rc} onLogged={setAccount} />
+  else if (!account) content = <AccountScreen onLogged={setAccount} joinCode={loc.code} />
   else if (!loc.code) content = <Home account={account} onLogout={async () => { await logout(); setAccount(null) }} />
   else content = <GameRouter code={loc.code} account={account} />
   // Classement accessible seulement hors partie
@@ -59,8 +60,47 @@ export function Brand({ small = false }) {
   )
 }
 
-// ---------- Connexion : pseudo (ou prénom) + code à 4 chiffres ----------
-function AccountScreen({ onLogged }) {
+// ---------- Accueil sans compte : jouer en invité d'abord, compte en option ----------
+function AccountScreen({ onLogged, joinCode = null }) {
+  const { t, errText } = useI18n()
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const [accOpen, setAccOpen] = useState(false)
+  const play = async (e) => {
+    e.preventDefault(); setBusy(true); setError(null)
+    try { const r = await guestLogin(name); onLogged(r.account) } catch (err) { setError(errText(err)) } finally { setBusy(false) }
+  }
+  return (
+    <div className="center-box">
+      <Brand />
+      {!joinCode && <p className="tagline">{t('app.tagline')}</p>}
+      {joinCode && <div className="panel join-banner"><span className="kicker">{t('home.joining')}</span><div className="game-code"><span className="hash">#</span>{joinCode}</div></div>}
+      <form className="panel play-panel" onSubmit={play}>
+        <h3>{joinCode ? t('play.titleJoin') : t('play.title')}</h3>
+        <label htmlFor="pz-play-1">{t('play.name')}</label>
+        <input id="pz-play-1" name="pz-play-1" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('play.namePh')} maxLength={30} autoComplete="nickname" autoFocus={!!joinCode} />
+        <button className="primary red big" type="submit" disabled={busy || name.trim().length < 2}>{joinCode ? t('play.goJoin') : t('play.go')}</button>
+        <p className="muted small">{t('play.note')}</p>
+      </form>
+      {error && <p className="error">{error}</p>}
+      {!joinCode && (
+        <div className="panel steps-panel">
+          <h3>{t('steps.title')}</h3>
+          <ol className="steps3"><li>{t('steps.1')}</li><li>{t('steps.2')}</li><li>{t('steps.3')}</li></ol>
+        </div>
+      )}
+      <div className="acc-alt">
+        {!accOpen ? <button type="button" className="link" onClick={() => setAccOpen(true)}>{t('play.account')}</button>
+          : <AccountForm onLogged={onLogged} onClose={() => setAccOpen(false)} />}
+      </div>
+      <Footer presetName={name} />
+    </div>
+  )
+}
+
+// ---------- Compte (classement) : pseudo + code secret à 4 chiffres ----------
+function AccountForm({ onLogged, onClose }) {
   const { t, errText } = useI18n()
   const [mode, setMode] = useState('login') // 'login' | 'create'
   const [name, setName] = useState('')
@@ -74,14 +114,12 @@ function AccountScreen({ onLogged }) {
   const [np2, setNp2] = useState('')
   const digits = (v) => v.replace(/\D/g, '').slice(0, 4)
   const creating = mode === 'create'
-  const guest = mode === 'guest'
   const switchTo = (m) => { setMode(m); setError(null); setUnknown(false); setPin2(''); setChangePin(false) }
 
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setError(null); setUnknown(false)
     try {
-      if (guest) { const r = await guestLogin(name); onLogged(r.account) }
-      else if (creating) { const r = await createAccount(name, pin, pin2); onLogged(r.account) }
+      if (creating) { const r = await createAccount(name, pin, pin2); onLogged(r.account) }
       else {
         const r = changePin ? await login(name, pin, np, np2) : await login(name, pin)
         if (r.needCreate) setUnknown(true)
@@ -91,39 +129,55 @@ function AccountScreen({ onLogged }) {
     } catch (err) { setError(errText(err)) } finally { setBusy(false) }
   }
   return (
-    <div className="center-box">
-      <Brand />
-      <p className="tagline">{t('app.tagline')}</p>
-      <form className="panel" onSubmit={submit}>
-        <h3>{t('acc.title')}</h3>
-        <Segmented value={mode} onChange={switchTo} options={[['login', t('acc.tabLogin')], ['create', t('acc.tabCreate')], ['guest', t('acc.tabGuest')]]} />
-        <p className="muted">{guest ? t('acc.textGuest') : creating ? t('acc.textCreate') : t('acc.text')}</p>
-        {guest && <p className="warn">{t('acc.guestWarn')}</p>}
-        <label htmlFor="pz-app-1">{t('acc.name')}</label>
-        <input id="pz-app-1" name="pz-app-1" value={name} onChange={(e) => { setName(e.target.value); setUnknown(false); setChangePin(false) }} placeholder={t('acc.namePh')} maxLength={30} autoComplete="username" />
-        {!guest && <label htmlFor="pz-app-2">{t('acc.pin')}</label>}
-        {!guest && <input id="pz-app-2" name="pz-app-2" className="pin-input" value={pin} onChange={(e) => setPin(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete={creating ? 'new-password' : 'current-password'} />}
-        {creating && (
-          <>
-            <label htmlFor="pz-app-3">{t('acc.pin2')}</label>
-            <input id="pz-app-3" name="pz-app-3" className="pin-input" value={pin2} onChange={(e) => setPin2(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="new-password" />
-          </>
-        )}
-        {changePin && mode === 'login' && (
-          <>
-            <p className="warn">{t('acc.tempOk')}</p>
-            <label htmlFor="pz-app-5">{t('acc.newPin')}</label>
-            <input id="pz-app-5" name="pz-app-5" className="pin-input" value={np} onChange={(e) => setNp(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="new-password" />
-            <label htmlFor="pz-app-6">{t('acc.pin2')}</label>
-            <input id="pz-app-6" name="pz-app-6" className="pin-input" value={np2} onChange={(e) => setNp2(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="new-password" />
-          </>
-        )}
-        {unknown && <p className="warn">{t('acc.unknown')} <button type="button" className="link" onClick={() => switchTo('create')}>{t('acc.tabCreate')}</button></p>}
-        <button className="primary" type="submit" disabled={busy}>{guest ? t('acc.guestGo') : creating ? t('acc.create') : changePin ? t('acc.saveNewPin') : t('acc.login')}</button>
-        {mode === 'login' && <div className="foot-links"><SupportLink type="pin" presetName={name} labelKey="acc.forgot" /></div>}
-      </form>
+    <form className="panel acc-form" onSubmit={submit}>
+      <div className="row between"><h3>{t('acc.title2')}</h3><button type="button" className="ghost tiny-btn" onClick={onClose}>{t('btn.close')}</button></div>
+      <Segmented value={mode} onChange={switchTo} options={[['login', t('acc.tabLogin')], ['create', t('acc.tabCreate')]]} />
+      <p className="muted small">{creating ? t('acc.textCreate') : t('acc.text')}</p>
+      <label htmlFor="pz-app-1">{t('acc.name')}</label>
+      <input id="pz-app-1" name="pz-app-1" value={name} onChange={(e) => { setName(e.target.value); setUnknown(false); setChangePin(false) }} placeholder={t('acc.namePh')} maxLength={30} autoComplete="username" />
+      <label htmlFor="pz-app-2">{t('acc.pinLabel')}</label>
+      <input id="pz-app-2" name="pz-app-2" className="pin-input" value={pin} onChange={(e) => setPin(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete={creating ? 'new-password' : 'current-password'} />
+      <p className="pin-hint">{t('acc.pinHint')}</p>
+      {creating && (
+        <>
+          <label htmlFor="pz-app-3">{t('acc.pin2')}</label>
+          <input id="pz-app-3" name="pz-app-3" className="pin-input" value={pin2} onChange={(e) => setPin2(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="new-password" />
+        </>
+      )}
+      {changePin && mode === 'login' && (
+        <>
+          <p className="warn">{t('acc.tempOk')}</p>
+          <label htmlFor="pz-app-5">{t('acc.newPin')}</label>
+          <input id="pz-app-5" name="pz-app-5" className="pin-input" value={np} onChange={(e) => setNp(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="new-password" />
+          <label htmlFor="pz-app-6">{t('acc.pin2')}</label>
+          <input id="pz-app-6" name="pz-app-6" className="pin-input" value={np2} onChange={(e) => setNp2(digits(e.target.value))} inputMode="numeric" type="password" placeholder="••••" autoComplete="new-password" />
+        </>
+      )}
+      {unknown && <p className="warn">{t('acc.unknown')} <button type="button" className="link" onClick={() => switchTo('create')}>{t('acc.tabCreate')}</button></p>}
+      <button className="primary" type="submit" disabled={busy}>{creating ? t('acc.create') : changePin ? t('acc.saveNewPin') : t('acc.login')}</button>
+      {mode === 'login' && <div className="foot-links"><SupportLink type="pin" presetName={name} labelKey="acc.forgot" /></div>}
       {error && <p className="error">{error}</p>}
-      <Footer presetName={name} />
+    </form>
+  )
+}
+
+// ---------- Reconnexion par QR code (invité qui a perdu sa session pendant la partie) ----------
+function Reconnect({ code, token, onLogged }) {
+  const { t, errText } = useI18n()
+  const [error, setError] = useState(null)
+  const done = useRef(false)
+  useEffect(() => {
+    if (done.current) return
+    done.current = true
+    reconnectLogin(code, token).then((r) => { onLogged(r.account); window.history.replaceState({}, '', `?g=${code}`); window.dispatchEvent(new Event('popstate')) })
+      .catch((e) => setError(errText(e)))
+  }, []) // eslint-disable-line
+  return (
+    <div className="center-box">
+      <div className="panel">
+        <h3>{t('rc2.joining')}</h3>
+        {error ? <><p className="error">{error}</p><button onClick={() => go(null)}>{t('btn.home')}</button></> : <p className="muted">{t('loading')}</p>}
+      </div>
     </div>
   )
 }
@@ -216,10 +270,12 @@ function Home({ account, onLogout }) {
       {flash && <p className="ok panel">{flash}</p>}
       <ResumeGame uid={account.id} />
       {account.guest ? <UpgradeGuest name={account.name} compact /> : <HistoryButton />}
-      <div className="panel">
+      <div className="panel join-panel">
         <h3>{t('home.join')}</h3>
-        <input id="pz-app-4" name="pz-app-4" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))} placeholder={t('home.code')} className="code-input" />
-        <button disabled={busy || code.length !== 4} onClick={() => run(async () => { await api('join', { code }); go(code) })}>{t('btn.join')}</button>
+        <label htmlFor="pz-app-4">{t('home.codeLabel')}</label>
+        <div className="code-field"><span className="hash">#</span><input id="pz-app-4" name="pz-app-4" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))} placeholder="ABCD" className="code-input" autoCapitalize="characters" autoComplete="off" /></div>
+        <p className="muted small">{t('home.codeHint')}</p>
+        <button className="primary" disabled={busy || code.length !== 4} onClick={() => run(async () => { await api('join', { code }); go(code) })}>{t('btn.join')}</button>
       </div>
       <div className="panel">
         <h3>{t('home.or')}</h3>
@@ -273,7 +329,7 @@ function GameRouter({ code, account }) {
   )
   if (!game.players?.[uid]) {
     if (game.status !== 'lobby') return (
-      <div className="center-box"><div className="panel"><h3>{t('ip.title')}</h3><p>{t('ip.text')}</p>
+      <div className="center-box"><div className="panel"><h3>{t('ip.title')}</h3><p>{t('ip.text')}</p><p className="muted small">{t('ip.reconnect')}</p>
         <div className="row"><button onClick={() => go(code, true)}>{t('btn.watchPublic')}</button><button onClick={() => go(null)}>{t('btn.back')}</button></div></div></div>
     )
     return <div className="center-box">{joinError ? <p className="error">{joinError}</p> : <p className="muted">{t('loading')}</p>}</div>

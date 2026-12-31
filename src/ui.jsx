@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
-import { ROLES, ROLE_ORDER, SUBS, CAMP_COLORS, byNumber, sortedEntries, activeDistribution, subPoolOf, defaultDistribution, modeFor, contactMaxFails } from './engine'
+import { ROLES, ROLE_ORDER, SUBS, CAMP_COLORS, byNumber, sortedEntries, activeDistribution, subPoolOf, defaultDistribution, contactMaxFails, opt, roundSeconds, lockSeconds, cooldownSeconds, breakSeconds, missionsOn } from './engine'
 import { plain, useI18n, GLOSSARY, translate } from './i18n'
 import Explainer from './Explainer'
 import { Leaderboard } from './Leaderboard'
@@ -108,11 +108,17 @@ export function Circle({ game, me, size = 320, big = false }) {
         const dead = !p.alive
         const role = game.roles?.[id]
         const sub = game.subs?.[id]
+        const shot = dead && p.deathCause === 'balle'
+        const quar = !dead && game.quar?.who === id && game.quar?.round === game.round
+        const q = 8 * k
         return (
-          <g key={id} className={`node ${dead ? 'dead' : ''} ${id === me ? 'me' : ''}`}>
+          <g key={id} className={`node ${dead ? `dead ${shot ? 'by-shot' : 'by-virus'}` : ''} ${id === me ? 'me' : ''} ${quar ? 'quar' : ''}`}>
             <circle cx={x} cy={y} r={17 * k} />
-            {dead && <path d={`M${x - 9 * k} ${y - 9 * k} L${x + 9 * k} ${y + 9 * k} M${x + 9 * k} ${y - 9 * k} L${x - 9 * k} ${y + 9 * k}`} className="cross" />}
+            {shot && <g className="d-shot"><circle cx={x} cy={y} r={q} /><path d={`M${x} ${y - 13 * k}V${y - 4 * k}M${x} ${y + 4 * k}V${y + 13 * k}M${x - 13 * k} ${y}H${x - 4 * k}M${x + 4 * k} ${y}H${x + 13 * k}`} /></g>}
+            {dead && !shot && <g className="d-virus"><circle cx={x} cy={y} r={5 * k} />{[0, 60, 120, 180, 240, 300].map((a) => { const rr = (a * Math.PI) / 180; return <path key={a} d={`M${x + 6 * k * Math.cos(rr)} ${y + 6 * k * Math.sin(rr)}L${x + 11 * k * Math.cos(rr)} ${y + 11 * k * Math.sin(rr)}`} /> })}</g>}
             {!dead && <text x={x} y={y + 5 * k} textAnchor="middle" className="num">{p.number}</text>}
+            {quar && <text x={x + 14 * k} y={y - 11 * k} textAnchor="middle" className="qmark">Q</text>}
+            {dead && <text x={x + 17 * k} y={y + 17 * k} textAnchor="middle" className="dnum">{p.number}</text>}
             <text x={x} y={y + 31 * k} textAnchor="middle" className="nm">{p.name.split(' ').slice(-1)[0].slice(0, 12)}</text>
             {dead && role && <text x={x} y={y - 23 * k} textAnchor="middle" className="rl" style={{ fill: ROLES[role]?.color }}>{String(plain(roleName(role, sub))).split(' (')[0]}</text>}
           </g>
@@ -149,7 +155,7 @@ export function Notes({ game, pid }) {
       <h3>{t('g.secret')}</h3>
       {items.length === 0 && <p className="muted">{t('g.secretEmpty')}</p>}
       <ul className="feed">
-        {items.map((f, i) => <li key={i} className={`f-${f.type}`}><span className="ftype">R{f.round}</span><span>{msg(f, game)}</span></li>)}
+        {items.map((f, i) => <li key={i} className={`f-${f.type}`}><span className="ftype">{t('g.rShort', { n: f.round })}</span><span>{msg(f, game)}</span></li>)}
       </ul>
     </div>
   )
@@ -234,6 +240,22 @@ export function Chip({ label, value, onChange, title }) {
 export function CheckRow({ label, value, onChange }) {
   return <button type="button" className={`checkrow ${value ? 'is-done' : ''}`} aria-pressed={value} onClick={() => onChange(!value)}><i aria-hidden="true">{value ? '✓' : ''}</i><span>{label}</span></button>
 }
+// Réglage − valeur + (durées) ; badge « recommandé » facultatif
+export function Stepper({ label, value, onChange, min, max, step, format = (v) => v, hint, rec = null, recLabel }) {
+  const v = Number(value) || 0
+  const inRec = rec && v >= rec[0] && v <= rec[1]
+  return (
+    <div className="stepper-row">
+      <div className="stepper-text"><span>{label}</span>{hint && <small>{hint}</small>}</div>
+      <div className="stepper-ctl">
+        <button type="button" className="step-btn" aria-label="−" disabled={v <= min} onClick={() => onChange(Math.max(min, v - step))}>−</button>
+        <b className="step-val">{format(v)}</b>
+        <button type="button" className="step-btn" aria-label="+" disabled={v >= max} onClick={() => onChange(Math.min(max, v + step))}>+</button>
+      </div>
+      {rec && <div className={`rec-badge ${inRec ? 'ok' : ''}`}>{recLabel}</div>}
+    </div>
+  )
+}
 export function Segmented({ options, value, onChange }) {
   return (
     <div className="segmented">
@@ -304,7 +326,7 @@ function useCurrentGame() {
 // Erreurs permises pour la prise de contact, calculées pour la partie en cours
 function ContactHere({ game, n, dist, pool }) {
   const { t, roleName, colon } = useI18n()
-  const m = game.settings?.roundMinutes
+  const m = roundSeconds(game.settings) / 60
   const rows = []
   const tc = (dist.terroriste || 0) + (dist.complice || 0)
   if (tc >= 2) rows.push([`${roleName('terroriste')}${dist.complice ? ` / ${roleName('complice')}` : ''}`, contactMaxFails(n, tc - 1, m)])
@@ -321,55 +343,54 @@ const firstCount = (r) => { const n = DIST_NS.find((k) => defaultDistribution(k)
 
 export function Rules({ onClose }) {
   const { colon, t, roleName } = useI18n()
-  const list = (prefix, n) => <ul>{Array.from({ length: n }, (_, i) => <li key={i}>{t(`${prefix}.${i + 1}`)}</li>)}</ul>
-  // Dans une partie : les règles ne montrent que ce qui existe dans cette partie (bouton pour tout voir)
+  // Dans une partie : le livret ne montre que ce qui existe dans cette partie (bouton pour tout voir)
   const game = useCurrentGame()
   const [all, setAll] = useState(false)
   const g = game && !all ? game : null
+  const S = g?.settings || {}
   const n = g ? Object.keys(g.players || {}).length : 0
   const dist = g ? activeDistribution(g).dist : null
   const pool = g ? subPoolOf(g.settings) : SUBS
-  const mode = g ? modeFor(Number(g.settings?.roundMinutes) || 10) : null
   const inGame = (r) => !dist || (dist[r] || 0) > 0
+  const on = (k) => !g || opt(g, k) // hors partie : on présente tout
+  const fmt = (sec) => fmtTime(sec * 1000)
+  // Article numéroté : « 4.2 »
+  const Art = ({ id, children, here = false }) => <li className={`art ${here ? 'here' : ''}`}><span className="art-n">{id}</span><span className="art-t">{children}</span></li>
+  const H = ({ n: num, k }) => <h3 className="lv-h"><span className="lv-n">{num}</span>{t(k)}</h3>
+  const terroCount = dist ? dist.terroriste || 0 : 2
+  let a = 0
+  const next = (sec) => { a += 1; return `${sec}.${a}` }
+  const reset = () => { a = 0; return null }
   return (
     <Modal onClose={onClose}>
       <h2>{t('rules.title')}</h2>
       {game && (
         <div className="rules-scope">
-          <div>{all ? t('rules.scope.all') : t('rules.scope.game', { n: Object.keys(game.players || {}).length, m: game.settings?.roundMinutes || 10 })}</div>
+          <div>{all ? t('rules.scope.all') : t('lv.scope', { n: Object.keys(game.players || {}).length, m: fmt(roundSeconds(game.settings)) })}</div>
           <button type="button" onClick={() => setAll(!all)}>{all ? t('rules.scope.showGame') : t('rules.scope.showAll')}</button>
         </div>
       )}
-      <p>{t('rules.intro')}</p>
-      <h3>{t('rules.h.flow')}</h3>{list('rules.flow', 7)}
-      <h3>{t('rules.h.virus')}</h3>{list('rules.virus', 5)}
-      <p>{t('rules.virus.vote')}</p>
-      {g && (dist.terroriste || 0) <= 1 && <p className="rules-here">{t('rules.here.virusSolo')}</p>}
-      <h3>{t('rules.h.win')}</h3>{list('rules.win', 3)}
-      <h3>{t('rules.h.contact')}</h3>
-      {g && <p className="rules-here">{g.settings?.contact ? t('rules.here.contactOn') : t('rules.here.contactOff')}</p>}
-      {g && g.settings?.contact && <ContactHere game={g} n={n} dist={dist} pool={pool} />}
-      {list('rules.contact', 5)}
-      <h3>{t('rules.h.lang')}</h3>{list('rules.lang', 2)}
-      <h3>{t('rules.h.roles')}</h3>
-      <p>{t('rules.roles.intro')}</p>
-      {[['terroristes', ['terroriste', 'complice']], ['civils', ['journaliste', 'chercheur', 'medecin', 'garde', 'temoin', 'civil']], ['neutre', ['enqueteur', 'fanatique']]].filter(([, l]) => l.some(inGame)).map(([camp, list]) => (
-        <div key={camp} className="rules-camp" style={{ '--cc': CAMP_COLORS[camp] }}>
-          <div className="rules-camp-head"><b>{t(`rules.camp.${camp}`)}</b><span>{t(`rules.camp.${camp}.d`)}</span></div>
-          {list.filter(inGame).map((r) => {
-            const from = firstCount(r)
-            return (
-              <div key={r} className="rules-role" style={{ '--rc': ROLES[r].color }}>
-                <div className="rules-role-head"><b>{roleName(r)}</b><span className="tag">{dist ? `×${dist[r]}` : from ? t('rules.from', { n: from }) : t('rules.always')}</span></div>
-                <div>{t(`role.${r}.p`)}</div>
-                <div className="rr-line"><span>{t('rules.knows')}</span>{t(`rules.knows.${r}${dist && ((r === 'terroriste' && dist.terroriste === 1 && !dist.complice) || (r === 'chercheur' && dist.chercheur === 1)) ? 'Solo' : ''}`)}</div>
-                <div className="rr-line"><span>{t('g.goal')}</span>{t(`role.${r}.o`)}</div>
-              </div>
-            )
-          })}
-        </div>
-      ))}
-      <h3>{t('rules.h.dist')}</h3>
+      <nav className="lv-toc">{['lv.h1', 'lv.h2', 'lv.h3', 'lv.h4', 'lv.h5', 'lv.h6', 'lv.h7', 'lv.h8', 'lv.h9', 'lv.h10'].map((k, i) => <button type="button" key={k} onClick={() => document.getElementById(`lv${i + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{i + 1}. {t(k)}</button>)}</nav>
+
+      <div id="lv1" />{reset()}
+      <H n="1" k="lv.h1" />
+      <ol className="arts">
+        <Art id={next(1)}>{t('lv.1.1')}</Art>
+        <Art id={next(1)}>{t('lv.1.2')}</Art>
+        <Art id={next(1)}>{t('lv.1.3')}</Art>
+        <Art id={next(1)}>{t('lv.1.4')}</Art>
+        <Art id={next(1)}>{t('lv.1.5')}</Art>
+        <Art id={next(1)}>{t('lv.1.6')}</Art>
+      </ol>
+
+      <div id="lv2" />{reset()}
+      <H n="2" k="lv.h2" />
+      <ol className="arts">
+        <Art id={next(2)}>{t('lv.2.1')}</Art>
+        <Art id={next(2)}>{t('lv.2.2')}</Art>
+        <Art id={next(2)}>{t('lv.2.3')}</Art>
+        <Art id={next(2)} here={!!g}>{g ? (S.contact ? t('lv.2.4c') : t('lv.2.4n')) : t('lv.2.4')}</Art>
+      </ol>
       <p className="muted small">{t('rules.dist.d')}</p>
       <div className="dist-wrap">
         <table className="dist-table">
@@ -381,14 +402,110 @@ export function Rules({ onClose }) {
           </tbody>
         </table>
       </div>
-      <h3>{t('rules.h.subs')}</h3>
+
+      <div id="lv3" />{reset()}
+      <H n="3" k="lv.h3" />
+      <ol className="arts">
+        <Art id={next(3)} here={!!g}>{g ? t('lv.3.1g', { m: fmt(roundSeconds(S)) }) : t('lv.3.1')}</Art>
+        {(!g || lockSeconds(S) > 0) && <Art id={next(3)} here={!!g}>{g ? t('lv.3.lockg', { s: fmt(lockSeconds(S)) }) : t('lv.3.lock')}</Art>}
+        <Art id={next(3)}>{t('lv.3.2')}</Art>
+        <Art id={next(3)}>{t('lv.3.3')}</Art>
+        {(!g || cooldownSeconds(S) > 0) && <Art id={next(3)} here={!!g}>{g ? t('lv.3.cdg', { s: fmt(cooldownSeconds(S)) }) : t('lv.3.cd')}</Art>}
+        {(!g || missionsOn(S)) && <Art id={next(3)} here={!!g}>{t('lv.3.missions')}{(!g || opt(g, 'knownMissions')) ? ` ${t('lv.3.known')}` : ''}</Art>}
+        <Art id={next(3)}>{t('lv.3.4')}</Art>
+        {(!g || breakSeconds(S) > 0) && <Art id={next(3)} here={!!g}>{g ? t('lv.3.breakg', { s: fmt(breakSeconds(S)) }) : t('lv.3.break')}</Art>}
+        <Art id={next(3)}>{t('lv.3.5')}</Art>
+        {on('notifDelay') && <Art id={next(3)} here={!!g}>{t('lv.3.delay')}</Art>}
+        <Art id={next(3)}>{t('lv.3.6')}</Art>
+      </ol>
+
+      <div id="lv4" />{reset()}
+      <H n="4" k="lv.h4" />
+      <ol className="arts">
+        <Art id={next(4)} here={!!g && terroCount <= 1}>{g && terroCount <= 1 ? t('lv.4.1solo') : t('lv.4.1')}</Art>
+        <Art id={next(4)}>{t('lv.4.2')}</Art>
+        <Art id={next(4)}>{t('lv.4.3')}</Art>
+        <Art id={next(4)}>{t('lv.4.4')}</Art>
+        <Art id={next(4)}>{t('lv.4.5')}</Art>
+        <Art id={next(4)}>{t('lv.4.6')}</Art>
+        {inGame('medecin') && <Art id={next(4)}>{t('lv.4.7')}</Art>}
+        {(!g || pool.includes('ermite')) && <Art id={next(4)}>{t('lv.4.8')}</Art>}
+        <Art id={next(4)}>{t('lv.4.9')}</Art>
+        <Art id={next(4)}>{t('lv.4.10')}</Art>
+        {on('events') && <Art id={next(4)} here={!!g}>{t('lv.4.mut')}</Art>}
+      </ol>
+      <div className="lv-example">
+        <div className="kicker">{t('lv.ex.title')}</div>
+        <table className="lv-ex-table">
+          <thead><tr><th>{t('lv.ex.when')}</th><th>{t('lv.ex.what')}</th></tr></thead>
+          <tbody>{[1, 2, 3, 4].map((i) => <tr key={i}><td>{t(`lv.ex.${i}a`)}</td><td>{t(`lv.ex.${i}b`)}</td></tr>)}</tbody>
+        </table>
+      </div>
+
+      <div id="lv5" />{reset()}
+      <H n="5" k="lv.h5" />
+      <ol className="arts">
+        <Art id={next(5)} here={!!g && opt(g, 'enqPlus')}>{t('lv.5.1')}{on('enqPlus') && inGame('enqueteur') ? ` ${t('lv.5.1enq')}` : ''}</Art>
+        <Art id={next(5)} here={!!g}>{g ? t('lv.5.2g', { s: S.shotDelay ?? 5 }) : t('lv.5.2')}</Art>
+        <Art id={next(5)}>{t('lv.5.3')}</Art>
+        <Art id={next(5)}>{t('lv.5.4')}</Art>
+        {on('events') && <Art id={next(5)} here={!!g}>{t('lv.5.blackout')}</Art>}
+      </ol>
+
+      <div id="lv6" />
+      <H n="6" k="lv.h6" />
+      <p>{t('lv.6.intro')}</p>
+      {[['terroristes', ['terroriste', 'complice']], ['civils', ['journaliste', 'chercheur', 'medecin', 'garde', 'temoin', 'civil']], ['neutre', ['enqueteur', 'fanatique']]].filter(([, l]) => l.some(inGame)).map(([camp, list]) => (
+        <div key={camp} className="rules-camp" style={{ '--cc': CAMP_COLORS[camp] }}>
+          <div className="rules-camp-head"><b>{t(`rules.camp.${camp}`)}</b><span>{t(`lv.camp.${camp}`)}</span></div>
+          {list.filter(inGame).map((r) => {
+            const from = firstCount(r)
+            return (
+              <div key={r} className="rules-role" style={{ '--rc': ROLES[r].color }}>
+                <div className="rules-role-head"><b>{roleName(r)}</b><span className="tag">{dist ? `×${dist[r]}` : from ? t('rules.from', { n: from }) : t('rules.always')}</span></div>
+                <div className="rr-line"><span>{t('lv.power')}</span>{t(`role.${r}.p`)}</div>
+                <div className="rr-line"><span>{t('lv.when')}</span>{t(`when.${r}`)}</div>
+                <div className="rr-line"><span>{t('rules.knows')}</span>{t(`rules.knows.${r}${dist && ((r === 'terroriste' && dist.terroriste === 1 && !dist.complice) || (r === 'chercheur' && dist.chercheur === 1)) ? 'Solo' : ''}`)}</div>
+                <div className="rr-line"><span>{t('g.goal')}</span>{t(`role.${r}.o`)}</div>
+              </div>
+            )
+          })}
+        </div>
+      ))}
+
+      <div id="lv7" />{reset()}
+      <H n="7" k="lv.h7" />
       <p>{t('rules.subs.intro')}</p>
       {g && pool.length < SUBS.length && <p className="rules-here">{t('rules.here.subs', { n: pool.length })}</p>}
-      {g && dist && !dist.civil ? <p className="muted">{t('rules.here.noCivil')}</p> : <ul className="rules-roles">{pool.map((x) => <li key={x} style={{ '--rc': ROLES.civil.color }}><b>{t(`sub.${x}`)}</b><div>{t(`sub.${x}.p`)}</div></li>)}</ul>}
-      <h3>{t('rules.h.missions')}</h3>
-      <ul>{['long', 'moyen', 'court'].map((m) => <li key={m} className={mode === m ? 'rules-cur' : ''}><b>{t(`mode.${m}`)}</b>{colon}{t(`mode.${m}.d`)}{mode === m && <span className="tag">{t('rules.here.thisGame')}</span>}</li>)}</ul>
-      <p className="muted">{t('rules.missions.note')}</p>
-      <h3>{t('rules.h.points')}</h3>{list('rules.points', 3)}
+      {g && dist && !dist.civil ? <p className="muted">{t('rules.here.noCivil')}</p> : <ul className="rules-roles">{pool.map((x) => <li key={x} style={{ '--rc': ROLES.civil.color }}><b>{t(`sub.${x}`)}</b><div>{t(`sub.${x}.p`)}</div><div className="muted small">{t('lv.subPower')}{colon}{t(`sub.${x}.ad`)}</div></li>)}</ul>}
+
+      <div id="lv8" />{reset()}
+      <H n="8" k="lv.h8" />
+      {g && <p className="rules-here">{S.contact ? t('rules.here.contactOn') : t('rules.here.contactOff')}</p>}
+      {g && S.contact && <ContactHere game={g} n={n} dist={dist} pool={pool} />}
+      <ol className="arts">{[1, 2, 3, 4, 5].map((i) => <Art key={i} id={next(8)}>{t(`rules.contact.${i}`)}</Art>)}</ol>
+
+      <div id="lv9" />{reset()}
+      <H n="9" k="lv.h9" />
+      {g && !['suspicion', 'quarantine', 'ghosts', 'lastWords', 'events'].some((k) => opt(g, k)) && !S.deadBets && <p className="muted">{t('lv.9.none')}</p>}
+      <ol className="arts">
+        {on('suspicion') && <Art id={next(9)}>{t('lv.9.susp')}</Art>}
+        {on('quarantine') && <Art id={next(9)}>{t('lv.9.quar')}</Art>}
+        {on('lastWords') && <Art id={next(9)}>{t('lv.9.last')}</Art>}
+        {on('ghosts') && <Art id={next(9)}>{t('lv.9.ghost')}</Art>}
+        {(!g || S.deadBets) && <Art id={next(9)}>{t('lv.9.bets')}</Art>}
+        {on('events') && <Art id={next(9)}>{t('lv.9.events')}<ul className="lv-events">{['blackout', 'mutation', 'leak', 'curfew'].map((e) => <li key={e}><b>{t(`ev.${e}`)}</b>{colon}{t(`ev.${e}.d`, { role: '…' })}</li>)}</ul></Art>}
+      </ol>
+
+      <div id="lv10" />{reset()}
+      <H n="10" k="lv.h10" />
+      <ol className="arts">
+        <Art id={next(10)}>{t('lv.10.1')}</Art>
+        <Art id={next(10)}>{t('lv.10.2')}</Art>
+        <Art id={next(10)}>{t('rules.points.2')}</Art>
+        <Art id={next(10)}>{t('rules.points.3')}</Art>
+        <Art id={next(10)}>{t('rules.lang.1')} {t('rules.lang.2')}</Art>
+      </ol>
       <p className="muted">{t('rules.acc.guest')}</p>
     </Modal>
   )

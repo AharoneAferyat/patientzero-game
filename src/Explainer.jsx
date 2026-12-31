@@ -5,8 +5,8 @@
 // ============================================================
 import { useEffect, useRef, useState } from 'react'
 import { useI18n, isBi, plain } from './i18n'
-import { activeDistribution, subPoolOf, modeFor, ROLE_ORDER } from './engine'
-import { Modal } from './ui'
+import { activeDistribution, subPoolOf, missionsOn, roundSeconds, ROLE_ORDER } from './engine'
+import { Modal, fmtTime } from './ui'
 
 const N = 8
 // Durée d'une scène selon la longueur du texte à lire (5,5 à 10 s)
@@ -18,10 +18,11 @@ const SCENES = [
   { key: 'e2', frames: [[0, {}], [1500, { 4: 'me' }], [2700, { 4: 'me', 3: 'nb', 5: 'nb' }]] },
   { key: 'e3', frames: [[0, {}], [1200, { 1: 'me' }]], center: 'role' },
   { key: 'e4', frames: [[0, {}]], center: 'timer' },
+  { key: 'e22', frames: [[0, {}], [1400, { 3: 'dead' }], [2600, { 3: 'dead', 2: 'inf', 4: 'inf' }]], label: { 3: 'role.civil' }, center: 'recap' },
   { key: 'e5', frames: [[0, {}], [1200, { 2: 'terro' }], [2000, { 2: 'terro', 6: 'terro' }]] },
   { key: 'e21', frames: [[0, { 1: 'me' }], [1400, { 1: 'me', 4: 'target' }], [2800, { 1: 'me', 4: 'idle', 6: 'target' }], [4200, { 1: 'terro', 6: 'terro' }]] },
   { key: 'e6', frames: [[0, {}], [1500, { 3: 'inf' }]] },
-  { key: 'e7', frames: [[0, { 3: 'inf' }], [1500, { 2: 'inf', 3: 'inf', 4: 'inf' }], [3200, { 2: 'inf', 3: 'dead', 4: 'inf' }], [4800, { 1: 'inf', 2: 'dead', 3: 'dead', 4: 'dead', 5: 'inf' }]] },
+  { key: 'e7', frames: [[0, { 3: 'target' }], [1500, { 2: 'inf', 3: 'inf', 4: 'inf' }], [3200, { 1: 'inf', 2: 'inf', 3: 'dead', 4: 'inf', 5: 'inf' }], [4800, { 8: 'inf', 1: 'inf', 2: 'dead', 3: 'dead', 4: 'dead', 5: 'inf', 6: 'inf' }]] },
   { key: 'e8', frames: [[0, { 3: 'inf' }], [1500, { 3: 'inf', 4: 'shield' }], [3000, { 2: 'inf', 3: 'inf', 4: 'shield' }], [4500, { 2: 'inf', 3: 'dead', 4: 'idle' }]] },
   { key: 'e9', frames: [[0, {}], [1200, { 5: 'inf' }], [3200, { 5: 'anti' }]] },
   { key: 'e10', frames: [[0, {}], [1200, { 6: 'target' }], [2600, { 6: 'dead' }]], label: { 6: 'role.civil' } },
@@ -69,7 +70,8 @@ function Center({ kind, t: t0 }) {
   const t = (...a) => plain(t0(...a))
   if (kind === 'role') return <div className="ex-card"><div className="ex-card-inner"><span>?</span><span>{t('role.civil')}</span></div></div>
   if (kind === 'logo') return <div className="ex-center logo-mini">PATIENT <span>ZERO</span></div>
-  if (kind === 'timer') return <div className="ex-center mono">{t('g.round', { n: 1 })}<br /><span className="big">10:00</span></div>
+  if (kind === 'timer') return <div className="ex-center mono">{t('g.round', { n: 1 })}<br /><span className="big">5:00</span></div>
+  if (kind === 'recap') return <div className="ex-center mono">{t('ph.break')}<br /><span className="big">1:00</span></div>
   if (kind === 'test') return <div className="ex-center mono">TEST<br /><span className="small">1×</span></div>
   if (kind === 'mission') return <div className="ex-center mono red">{t('g.mission')}</div>
   if (kind === 'silence') return <div className="ex-center mono">— — —</div>
@@ -96,12 +98,11 @@ function scenesFor(game, t, roleName) {
   const n = Object.keys(game.players || {}).length
   const { dist } = activeDistribution(game)
   const pool = subPoolOf(game.settings)
-  const mode = modeFor(Number(game.settings?.roundMinutes) || 10)
   const has = (r) => (dist[r] || 0) > 0
   const groups = (has('terroriste') && (dist.terroriste + (dist.complice || 0)) >= 2) || (dist.chercheur || 0) >= 2 || pool.includes('jumeau')
   const rolesTxt = ROLE_ORDER.filter(has).map((r) => `• ${dist[r]} × ${roleName(r)}`).join('\n')
   const big = ['medecin', 'garde', 'temoin', 'complice'].filter(has)
-  const intro = { key: 'eGame', frames: [[0, {}]], center: 'logo', title: t('ex.game.t'), text: `${t('ex.game.d', { n, m: game.settings?.roundMinutes || 10, mode: t(`mode.${mode}`) })}\n${rolesTxt}` }
+  const intro = { key: 'eGame', frames: [[0, {}]], center: 'logo', title: t('ex.game.t'), text: `${t('ex.game.d', { n, m: fmtTime(roundSeconds(game.settings) * 1000) })}\n${rolesTxt}` }
   const out = []
   for (const sc of SCENES) {
     if (sc.key === 'e21' && !(game.settings?.contact && groups)) continue
@@ -116,7 +117,8 @@ function scenesFor(game, t, roleName) {
       const text = !who.length ? t('ex.e3.dNone') : game.settings?.contact ? t('ex.e3.dOn2', { list }) : t('ex.e3.dOff2', { list })
       out.push({ ...sc, text }); continue
     }
-    if (sc.key === 'e15' && mode === 'court') continue
+    if (sc.key === 'e15' && !missionsOn(game.settings)) continue
+    if (sc.key === 'e22' && !game.settings?.breakSeconds && game.settings?.breakSeconds !== undefined) continue
     if (sc.key === 'e11' && !has('journaliste')) continue
     if (sc.key === 'e12' && !has('chercheur')) continue
     if (sc.key === 'e13' && !has('enqueteur') && !has('fanatique')) continue
