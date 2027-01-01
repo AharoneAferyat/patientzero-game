@@ -145,6 +145,52 @@ export function makeApi(ctx) {
   const now = () => (ctx.now ? ctx.now() : Date.now())
   const read = async (path) => { const s = await db.ref(path).get(); return s.exists() ? s.val() : null }
 
+  // Anciens comptes : leur empreinte de code était dans accounts/ (lisible par tous).
+  // Au premier appel du serveur, on la déplace dans accountsSecret/ (jamais lisible), une seule fois par démarrage.
+  let legacyMoved = null
+  function moveLegacyPins() {
+    if (!legacyMoved) legacyMoved = (async () => {
+      const accs = (await read('accounts')) || {}
+      for (const [id, a] of Object.entries(accs)) {
+        if (!a?.pinHash) continue
+        const sec = (await read(`accountsSecret/${id}`)) || {}
+        if (!sec.hash) await db.ref(`accountsSecret/${id}/legacy`).set(a.pinHash)
+        await db.ref(`accounts/${id}/pinHash`).remove()
+      }
+    })().catch((e) => { legacyMoved = null; console.error(e) })
+    return legacyMoved
+  }
+
+  // Limite de requêtes par adresse IP (anti-spam). Compteur par fenêtre de temps, stocké dans la base
+  // pour les actions sensibles, en mémoire pour « tick » (appelé souvent par tous les téléphones).
+  const LIMITS = {
+    guest: [60, 3600e3], register: [20, 3600e3], login: [40, 600e3], adminLogin: [20, 600e3],
+    join: [80, 600e3], create: [30, 3600e3], ticketOpen: [10, 3600e3], ticketSend: [30, 3600e3], reconnect: [30, 600e3],
+  }
+  const memHits = new Map()
+  async function rateLimit(action, ip) {
+    if (!ip) return
+    if (action === 'tick') {
+      const k = `${ip}|${Math.floor(now() / 60e3)}`
+      const n = (memHits.get(k) || 0) + 1
+      memHits.set(k, n)
+      if (memHits.size > 5000) memHits.clear()
+      if (n > 600) fail('err.tooMany', {}, 429)
+      return
+    }
+    const lim = LIMITS[action]
+    if (!lim) return
+    const [max, win] = lim
+    let over = false
+    await db.ref(`rateLimit/${sha(ip).slice(0, 24)}/${action}`).transaction((cur) => {
+      const t = now()
+      if (!cur || t - (cur.t || 0) > win) return { n: 1, t }
+      if (cur.n >= max) { over = true; return undefined }
+      return { n: cur.n + 1, t: cur.t }
+    })
+    if (over) fail('err.tooMany', {}, 429)
+  }
+
   // Modifie une partie de façon atomique, puis republie les vues publique et privées
   async function mutate(code, fn) {
     let error = null
@@ -166,23 +212,26 @@ export function makeApi(ctx) {
     if (missing || !val?.state) fail('err.noGame', {}, 404)
     if (!res.committed) fail('err.generic')
     const g = val.state
-    if (g.status === 'ended' && !g.scored && !g.demo) await scoreGame(code)
+    if (g.status === 'ended' && !g.scored && !g.demo) { try { await scoreGame(code) } catch (e) { console.error('points : reprise au prochain appel', e) } }
     return g
   }
 
-  // Enregistre les points sur les comptes et dans le classement du groupe (une seule fois)
+  // Enregistre les points sur les comptes et dans le classement du groupe (une seule fois).
+  // Chaque écriture est marquée avec la clé de la partie : si deux serveurs comptent en même temps,
+  // ou si une erreur coupe le traitement au milieu, on peut relancer sans compter deux fois.
+  const keepLast = (o, n = 100) => Object.fromEntries(Object.entries(o || {}).sort((a, b) => (a[1] < b[1] ? 1 : -1)).slice(0, n))
   async function scoreGame(code) {
-    let game = null
-    await mutateRaw(code, (g) => { if (g.status !== 'ended' || g.scored) return undefined; g.scored = true; game = g; return g })
-    if (!game) return
+    const game = await read(`games/${code}/state`)
+    if (!game || game.status !== 'ended' || game.scored || game.demo) return
     const res = game.result || {}
+    const at = res.at || now()
+    const key = `${at}_${game.code || code}`
     const all = Object.entries(game.players).map(([id, p]) => ({
       id: p.accountId || id, name: p.name, pts: res.points?.[id] || 0,
       win: res.winner === E.ROLES[game.roles?.[id]]?.camp ? 1 : 0,
     }))
     const entries = all.filter((e) => !isGuest(e.id))
-    // Historique détaillé de chaque joueur (comptes : history/, invités : mis de côté)
-    const at = res.at || now()
+    // Historique détaillé de chaque joueur (comptes : history/, invités : mis de côté) — clé unique, donc sans doublon
     for (const [pid0, p] of Object.entries(game.players)) {
       const aid = p.accountId || pid0
       const h = clean({
@@ -193,17 +242,18 @@ export function makeApi(ctx) {
         alive: !!p.alive, deathRound: p.deathRound ?? null, deathCause: p.deathCause ?? null,
         antibody: game.antibody === pid0, group: game.settings?.group || null, minutes: game.settings?.roundMinutes || null,
       })
-      const key = `${at}_${game.code || code}`
       if (isGuest(aid)) { if (await read(`guests/${aid}/name`)) await db.ref(`guests/${aid}/history/${key}`).set(h) }
       else await db.ref(`history/${aid}/${key}`).set(h)
     }
     for (const e of entries) {
       await db.ref(`accounts/${e.id}`).transaction((acc) => {
         if (!acc) return acc
+        if (acc.scoredGames?.[key]) return undefined // déjà compté
         acc.stats = acc.stats || { points: 0, games: 0, wins: 0 }
         acc.stats.points = (acc.stats.points || 0) + e.pts
         acc.stats.games = (acc.stats.games || 0) + 1
         acc.stats.wins = (acc.stats.wins || 0) + e.win
+        acc.scoredGames = keepLast({ ...(acc.scoredGames || {}), [key]: at })
         return acc
       })
     }
@@ -212,17 +262,19 @@ export function makeApi(ctx) {
     for (const e of all.filter((x) => isGuest(x.id))) {
       await db.ref(`guests/${e.id}`).transaction((gu) => {
         if (!gu) return gu
+        if (gu.scoredGames?.[key]) return undefined
         const st = gu.pending || { points: 0, games: 0, wins: 0 }
         st.points += e.pts; st.games += 1; st.wins += e.win
         gu.pending = st
         if (gslug) { gu.groups = gu.groups || {}; const x = gu.groups[gslug] || { name: game.settings.group, points: 0, games: 0, wins: 0 }; x.points += e.pts; x.games += 1; x.wins += e.win; gu.groups[gslug] = x }
+        gu.scoredGames = keepLast({ ...(gu.scoredGames || {}), [key]: at })
         return gu
       })
     }
-    const slug = slugify(game.settings?.group)
-    if (slug) {
-      await db.ref(`groups/${slug}`).transaction((grp) => {
+    if (gslug) {
+      await db.ref(`groups/${gslug}`).transaction((grp) => {
         grp = grp || {}
+        if (grp.scoredGames?.[key]) return undefined
         grp.name = game.settings.group
         grp.players = grp.players || {}
         for (const e of entries) {
@@ -230,10 +282,13 @@ export function makeApi(ctx) {
           x.name = e.name; x.points += e.pts; x.games += 1; x.wins += e.win
           grp.players[e.id] = x
         }
-        grp.updatedAt = res.at || now()
+        grp.updatedAt = at
+        grp.scoredGames = keepLast({ ...(grp.scoredGames || {}), [key]: at })
         return grp
       })
     }
+    // Tout est écrit : on marque la partie comme comptée (si une erreur arrive avant, on recommencera)
+    await mutateRaw(code, (g) => { if (g.status !== 'ended' || g.scored) return undefined; g.scored = true; return g })
   }
   // Variante sans le calcul des points (utilisée par scoreGame elle-même)
   async function mutateRaw(code, fn) {
@@ -334,8 +389,8 @@ export function makeApi(ctx) {
       if (sec.lockUntil && sec.lockUntil > now()) fail('err.locked', { min: Math.ceil((sec.lockUntil - now()) / 60000) }, 429)
       let ok = false
       if (sec.hash) ok = checkSecret(pin, sec)
-      else if (acc.pinHash) { // ancien format : on vérifie puis on migre
-        ok = acc.pinHash === legacyPinHash(id, pin)
+      else if (sec.legacy || acc.pinHash) { // ancien format : on vérifie puis on passe au format sûr
+        ok = (sec.legacy || acc.pinHash) === legacyPinHash(id, pin)
         if (ok) { await db.ref(`accountsSecret/${id}`).set(hashSecret(pin)); await db.ref(`accounts/${id}/pinHash`).remove() }
       }
       if (!ok) {
@@ -644,10 +699,13 @@ export function makeApi(ctx) {
 
     // ----- Admin -----
     async adminStatus() { return { set: !!(await read('adminSecret/hash')) } },
-    async adminLogin({ secret: code, secret2: code2, create }) {
+    async adminLogin({ secret: code, secret2: code2, create, setupKey: givenKey }) {
       const sec = (await read('adminSecret')) || {}
       if (!sec.hash) {
         if (!create) return { needCreate: true }
+        // Première création du code admin : seulement avec la clé d'installation définie dans Netlify (ADMIN_SETUP_KEY)
+        const setupKey = ctx.adminSetupKey ?? process.env.ADMIN_SETUP_KEY
+        if (!setupKey || String(givenKey || '') !== setupKey) fail('adm.setupKey', {}, 403)
         if (String(code || '').length < 6) fail('adm.short')
         if (code !== code2) fail('err.pinMismatch')
         let exists = false
@@ -766,6 +824,10 @@ export function makeApi(ctx) {
         try { const d = await ctx.auth.verifyIdToken(authz.slice(7)); uid = d.uid; claims = d } catch { fail('err.needLogin', {}, 401) }
       }
       if (body.code) body.code = String(body.code).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4)
+      const h = event.headers || {}
+      const ip = String(h['x-nf-client-connection-ip'] || h['client-ip'] || (h['x-forwarded-for'] || '').split(',')[0] || '').trim()
+      await rateLimit(body.action, ip)
+      await moveLegacyPins() // une seule vraie lecture par démarrage du serveur
       const data = await fn(body, uid, claims)
       return { statusCode: 200, headers, body: JSON.stringify({ ok: true, ...(data || {}) }) }
     } catch (e) {

@@ -3,7 +3,7 @@
 //  Chaque joueur choisit sa langue (bouton FR | EN en haut).
 //  Pour ajouter une langue : copier le bloc "en" et traduire.
 // ============================================================
-import { createContext, useContext, useState, createElement } from 'react'
+import { createContext, useContext, useState, createElement, useEffect } from 'react'
 import { CURE_STEPS, FANATIC_MAX_ROUND, SPOTS } from './engine'
 
 const fr = {
@@ -339,6 +339,8 @@ export function I18nProvider({ children }) {
   const setDual = (v) => { setDualS(v); write('pz_dual', v ? '1' : '0') }
   const setBoth = (v) => { const x = v ? '1' : '0'; setBothPref(x); write('pz_both', x) }
   const both = bothPref === '' ? gameBoth : bothPref === '1'
+  // Langue de la page (sert aussi au panneau « C'est quoi Patient Zero ? » en bas de l'accueil)
+  useEffect(() => { document.documentElement.lang = lang; document.documentElement.dataset.both = both ? '1' : '0' }, [lang, both])
   return createElement(I18nCtx.Provider, { value: { lang, setLang, dual, setDual, both, setBoth, setGameBoth } }, children)
 }
 
@@ -1751,3 +1753,7 @@ GLOSSARY.push([null, 'temps mort', 'break'], [null, 'récap', 'recap'], [null, '
   [null, 'fantôme', 'ghost'], [null, 'événement', 'event'], [null, 'panne de courant', 'power cut'], [null, 'couvre-feu', 'curfew'], [null, 'fuite', 'leak'])
 Object.assign(DICT.fr, { 'news.cat.new': 'Nouveau', 'news.cat.changed': 'Changé', 'news.cat.fixed': 'Corrigé' })
 Object.assign(DICT.en, { 'news.cat.new': 'New', 'news.cat.changed': 'Changed', 'news.cat.fixed': 'Fixed' })
+Object.assign(DICT.fr, { 'err.tooMany': 'Trop de tentatives en peu de temps. Réessaie dans quelques minutes.', 'adm.setupKey': 'Clé d’installation manquante ou incorrecte (variable ADMIN_SETUP_KEY dans Netlify).' })
+Object.assign(DICT.en, { 'err.tooMany': 'Too many attempts in a short time. Try again in a few minutes.', 'adm.setupKey': 'Missing or wrong setup key (ADMIN_SETUP_KEY variable in Netlify).' })
+Object.assign(DICT.fr, { 'privacy.link': 'Confidentialité' })
+Object.assign(DICT.en, { 'privacy.link': 'Privacy' })

@@ -35,13 +35,14 @@ function AdminGate() {
   const [isSet, setIsSet] = useState(null)
   const [code, setCode] = useState('')
   const [code2, setCode2] = useState('')
+  const [setupKey, setSetupKey] = useState('')
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => { api('adminStatus').then((r) => setIsSet(r.set)).catch(() => setIsSet('error')) }, [])
   const submit = async (e) => {
     e.preventDefault(); setError(null); setBusy(true)
     try {
-      const r = await api('adminLogin', { secret: code, secret2: code2, create: isSet === false })
+      const r = await api('adminLogin', { secret: code, secret2: code2, create: isSet === false, setupKey })
       await signInWithCustomToken(adminAuth, r.token)
     } catch (err) { setError(errText(err)) } finally { setBusy(false) }
   }
@@ -53,7 +54,8 @@ function AdminGate() {
         <h3>Espace admin</h3>
         {isSet === null && <p className="muted">Chargement…</p>}
         {isSet === 'error' && <p className="error">Le serveur ne répond pas.</p>}
-        {isSet === false && <p className="warn">Première visite : choisis le code admin (6 caractères minimum). Garde-le bien, il protège cette page.</p>}
+        {isSet === false && <p className="warn">Première visite : entre la clé d’installation (variable ADMIN_SETUP_KEY dans Netlify), puis choisis le code admin (6 caractères minimum).</p>}
+        {isSet === false && (<><label htmlFor="pz-admin-0">Clé d’installation</label><input id="pz-admin-0" name="pz-admin-0" type="password" value={setupKey} onChange={(e) => setSetupKey(e.target.value)} /></>)}
         {(isSet === true || isSet === false) && (
           <>
             <label htmlFor="pz-admin-1">Code admin</label>

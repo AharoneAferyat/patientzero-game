@@ -2,8 +2,32 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://patientzero-game.netlify.app/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>1.0</priority>
     <lastmod>2027-01-01</lastmod>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://patientzero-game.netlify.app/regles/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://patientzero-game.netlify.app/jeu-du-virus-devils-plan/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://patientzero-game.netlify.app/jeu-de-roles-caches/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://patientzero-game.netlify.app/en/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://patientzero-game.netlify.app/confidentialite/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.3</priority>
   </url>
 </urlset>

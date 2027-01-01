@@ -969,7 +969,7 @@ button.hdr-mark:hover:not(:disabled) { background: none; }
 .seo-body h2::before, .seo-body h3::before { display: none; }
 .seo-body p { margin: 0 0 4px; }
 .seo-body strong { color: var(--text); font-weight: 600; }
-.seo-en { margin-top: 12px !important; font-size: .8rem; }
+
 /* Livret : paragraphes simples (sans numéros d'article) */
 .arts { list-style: disc; padding-left: 20px; gap: 6px; }
 .art { display: list-item; padding: 2px 8px 2px 4px; border-left: none; }
@@ -986,3 +986,10 @@ button.hdr-mark:hover:not(:disabled) { background: none; }
 .news-cat ul { margin: 6px 0 0; padding-left: 18px; }
 .news-cat li { margin-bottom: 4px; line-height: 1.45; }
 .news-new li::marker { color: #7fe0a8; } .news-changed li::marker { color: var(--amber); } .news-fixed li::marker { color: #8fb8ff; }
+.seo-links { margin-top: 12px !important; font-size: .82rem; } .seo-links a { color: var(--text); }
+
+/* Panneau « C'est quoi Patient Zero ? » : suit la langue choisie (les deux en mode FR + EN) */
+html[lang="fr"]:not([data-both="1"]) .seo-about .seo-en { display: none; }
+html[lang="en"]:not([data-both="1"]) .seo-about .seo-fr { display: none; }
+html[data-both="1"] .seo-sum .seo-en::before { content: ' · '; }
+html[data-both="1"] .seo-body.seo-en { border-top: 1px dashed var(--line2); padding-top: 12px; }

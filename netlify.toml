@@ -11,3 +11,13 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# En-têtes de sécurité (le site ne peut pas être affiché dans un cadre d'un autre site, etc.)
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Strict-Transport-Security = "max-age=31536000"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

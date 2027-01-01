@@ -223,6 +223,8 @@ function Footer({ presetName = '' }) {
       <div className="foot-links"><SupportLink type="contact" presetName={presetName} /></div>
       <div className="foot-links">
         <button type="button" className="link faint" onClick={() => setNews(true)}>{t('news.btn')}</button>
+        <span className="faint"> · </span>
+        <a className="link faint" href="/confidentialite/">{t('privacy.link')}</a>
       </div>
       {news && <NewsModal onClose={() => setNews(false)} />}
     </>
