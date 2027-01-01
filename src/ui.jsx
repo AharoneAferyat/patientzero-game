@@ -355,7 +355,7 @@ export function Rules({ onClose }) {
   const on = (k) => !g || opt(g, k) // hors partie : on présente tout
   const fmt = (sec) => fmtTime(sec * 1000)
   // Article numéroté : « 4.2 »
-  const Art = ({ id, children, here = false }) => <li className={`art ${here ? 'here' : ''}`}><span className="art-n">{id}</span><span className="art-t">{children}</span></li>
+  const Art = ({ children, here = false }) => <li className={`art ${here ? 'here' : ''}`}>{children}</li>
   const H = ({ n: num, k }) => <h3 className="lv-h"><span className="lv-n">{num}</span>{t(k)}</h3>
   const terroCount = dist ? dist.terroriste || 0 : 2
   let a = 0

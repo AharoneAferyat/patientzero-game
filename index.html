@@ -4,15 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0e0e0e" />
-    <title>Patient Zero</title>
-    <meta name="description" content="Patient Zero : jeu à rôles cachés gratuit pour vos soirées, de 6 à 16 joueurs. Terroristes, virus, anticorps et remède : chacun joue sur son téléphone, sans meneur. Inspiré du Virus Game de The Devil's Plan." />
+    <title>Patient Zero · jeu de rôles cachés</title>
+    <meta name="description" content="Patient Zero, le Virus Game de The Devil's Plan (Netflix) à jouer entre amis : jeu de rôles cachés et de bluff gratuit, comme le loup-garou, de 6 à 16 joueurs, chacun sur son téléphone. Jeu de soirée en français et en anglais." />
     <link rel="canonical" href="https://patientzero-game.netlify.app/" />
     <meta name="robots" content="index, follow" />
     <!-- Aperçu quand on partage le lien (WhatsApp, Discord, Messenger…) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Patient Zero" />
-    <meta property="og:title" content="Patient Zero — jeu à rôles cachés en soirée" />
-    <meta property="og:description" content="De 6 à 16 joueurs, chacun sur son téléphone. Terroristes cachés, virus qui se propage, porteur d'anticorps et course au remède." />
+    <meta property="og:title" content="Patient Zero · jeu de rôles cachés (Virus Game de The Devil's Plan)" />
+    <meta property="og:description" content="Jeu de soirée gratuit de 6 à 16 joueurs, chacun sur son téléphone : terroristes cachés, virus qui se propage, bluff et déduction, comme le loup-garou." />
     <meta property="og:url" content="https://patientzero-game.netlify.app/" />
     <meta property="og:image" content="https://patientzero-game.netlify.app/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -20,7 +20,8 @@
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:locale:alternate" content="en_GB" />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Patient Zero","alternateName":["Patient Zero jeu","Patient Zero game"],"url":"https://patientzero-game.netlify.app/","applicationCategory":"GameApplication","genre":"Jeu à rôles cachés","operatingSystem":"Tous (navigateur web)","inLanguage":["fr","en"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"description":"Jeu à rôles cachés pour soirées entre amis, de 6 à 16 joueurs, joué sur téléphone sans meneur : terroristes, virus, porteur d'anticorps et remède."}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Patient Zero", "alternateName": ["Patient Zero game", "Patient Zero jeu", "Virus Game", "Virus Game The Devil's Plan", "Jeu du virus"], "url": "https://patientzero-game.netlify.app/", "applicationCategory": "GameApplication", "genre": ["Jeu de rôles cachés", "Jeu de bluff", "Jeu de soirée", "Social deduction game", "Hidden role party game"], "operatingSystem": "Tous (navigateur web)", "inLanguage": ["fr", "en"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "keywords": "virus game, the devil's plan, jeu du virus, jeu de rôles cachés, jeu de bluff, jeu de déduction, loup-garou, jeu de soirée, jeu d'ambiance, party game, jeu entre amis, jeu sur téléphone, hidden role game, social deduction game", "description": "Adaptation gratuite du Virus Game de l'émission The Devil's Plan : un jeu de rôles cachés et de bluff pour 6 à 16 joueurs, joué en vrai entre amis avec un téléphone chacun."}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "C'est quoi Patient Zero ?", "acceptedAnswer": {"@type": "Answer", "text": "Un jeu de rôles cachés gratuit, adapté du Virus Game de l'émission The Devil's Plan (Netflix). De 6 à 16 joueurs, dans la même pièce, chacun sur son téléphone."}}, {"@type": "Question", "name": "Est-ce que ça ressemble au loup-garou ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui : rôles secrets, bluff et déduction, mais sans meneur de jeu. Le site gère les rôles, le virus, les tirs et les manches chronométrées."}}, {"@type": "Question", "name": "Faut-il télécharger une application ?", "acceptedAnswer": {"@type": "Answer", "text": "Non. Tout se passe dans le navigateur : on scanne le QR code de la partie, on choisit un pseudo et on joue, sans compte."}}, {"@type": "Question", "name": "Is there an English version?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Patient Zero is a free hidden role party game (social deduction) in French and English, based on the Virus Game from The Devil's Plan."}}]}</script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -32,14 +33,19 @@
   </head>
   <body>
     <div id="root">
-      <!-- Texte lu par Google et affiché le temps que le jeu se charge (remplacé par le site ensuite) -->
-      <main style="max-width:640px;margin:40px auto;padding:0 20px;font-family:system-ui,sans-serif;color:#f4f1ea;background:#0d0d0e">
-        <h1>Patient Zero — jeu à rôles cachés en soirée</h1>
-        <p>Patient Zero est un jeu gratuit pour 6 à 16 joueurs, à jouer en vrai entre amis : chacun utilise son téléphone pour voir son rôle secret et faire ses actions en cachette. Pas besoin de meneur de jeu.</p>
-        <p>Des terroristes cachés veulent contaminer tout le monde avec un virus. Les civils doivent les démasquer, ou fabriquer un remède grâce au porteur d'anticorps. Journaliste, chercheurs, médecin, garde du corps, témoin, enquêteur, fanatique : chaque rôle a son pouvoir.</p>
-        <p>Inspiré du Virus Game de l'émission coréenne The Devil's Plan. Disponible en français et en anglais.</p>
-      </main>
+      <!-- Le jeu se charge ici ; le texte pour Google est dans le bloc « À propos » juste en dessous -->
+      <noscript>Patient Zero · jeu de rôles cachés. Active JavaScript pour jouer.</noscript>
     </div>
+    <section id="seo-about" class="seo-about" aria-label="À propos de Patient Zero">
+        <h2 class="seo-h">Patient Zero · jeu de rôles cachés entre amis</h2>
+        <p>Patient Zero est l'adaptation gratuite du <strong>Virus Game</strong> de l'émission <strong>The Devil's Plan</strong> (Netflix). C'est un <strong>jeu de rôles cachés</strong>, de <strong>bluff</strong> et de <strong>déduction</strong> pour vos soirées, de 6 à 16 joueurs, à jouer en vrai dans la même pièce. Chacun utilise son téléphone pour voir son rôle secret et agir en cachette. Pas de meneur, pas d'application à télécharger, pas de compte obligatoire.</p>
+        <h2>Un jeu de soirée comme le loup-garou</h2>
+        <p>Comme au loup-garou, des traîtres se cachent parmi les joueurs : des terroristes veulent contaminer tout le monde avec un virus qui se propage de voisin en voisin. Les civils doivent les démasquer, ou fabriquer un remède grâce au porteur d'anticorps. Journaliste, chercheurs, médecin, garde du corps, enquêteur, fanatique : chaque rôle a son pouvoir. Un jeu d'ambiance idéal entre amis, en famille ou en soirée.</p>
+        <h2>Le Virus Game de The Devil's Plan, à la maison</h2>
+        <p>Vous avez aimé le jeu du virus dans The Devil's Plan ? Patient Zero reprend le principe : un cercle de joueurs numérotés, un patient zéro, une infection qui avance à chaque manche et des rôles qui se bluffent entre eux. Manches chronométrées, récap entre les manches, écran public pour la télé et règles qui s'adaptent à votre partie.</p>
+        <h2>Free hidden role party game (English)</h2>
+        <p>Patient Zero is a free <strong>social deduction</strong> and <strong>hidden role party game</strong> for 6 to 16 players, based on the Virus Game from The Devil's Plan. Everyone plays on their own phone in the same room, like Werewolf or Mafia, with no moderator needed. Available in French and English.</p>
+      </section>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

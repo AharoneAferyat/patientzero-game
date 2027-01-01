@@ -8,6 +8,7 @@ import './styles.css'
   if (q.has('admin') || q.has('g') || q.has('ecran')) {
     const m = document.querySelector('meta[name="robots"]')
     if (m) m.setAttribute('content', 'noindex, nofollow')
+    document.getElementById('seo-about')?.remove() // pas de bloc « À propos » dans une partie
   }
 }
 createRoot(document.getElementById('root')).render(<App />)

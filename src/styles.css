@@ -954,3 +954,14 @@ button.hdr-mark:hover:not(:disabled) { background: none; }
 }
 .art { font-size: .95rem; }
 .break-panel .recap-head .kicker { color: var(--amber); font-size: .8rem; }
+/* Bloc « À propos » sous l'accueil (lu par Google) */
+.seo-about { max-width: 620px; margin: 0 auto; padding: 8px 20px 48px; color: var(--muted); font-size: .85rem; line-height: 1.55; }
+.seo-about h1, .seo-about h2 { font-family: var(--cond); font-size: .95rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text); margin: 18px 0 4px; }
+.seo-about h1::before, .seo-about h2::before { display: none; }
+.seo-about p { margin: 0 0 6px; }
+.seo-about strong { color: var(--text); font-weight: 600; }
+/* Livret : paragraphes simples (sans numéros d'article) */
+.arts { list-style: disc; padding-left: 20px; gap: 6px; }
+.art { display: list-item; padding: 2px 8px 2px 4px; border-left: none; }
+.art::marker { color: var(--accent); }
+.art.here { background: rgba(232, 40, 60, .08); box-shadow: inset 3px 0 0 var(--accent); padding-left: 10px; }

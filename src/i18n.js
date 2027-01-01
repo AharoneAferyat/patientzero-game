@@ -1573,7 +1573,7 @@ Object.assign(DICT.en, {
 
 // ---------- Livret de règles (v2) ----------
 Object.assign(DICT.fr, {
-  'lv.scope': 'Règles de cette partie : {n} joueurs, manches de {m}. Seuls les rôles et options en jeu sont affichés ; les lignes surlignées sont propres à ta partie.',
+  'lv.scope': 'Règles de cette partie : {n} joueurs, manches de {m}. Seuls les rôles et options en jeu sont affichés ; les passages surlignés sont propres à ta partie.',
   'lv.h1': 'But du jeu', 'lv.h2': 'Mise en place', 'lv.h3': 'Déroulement d’une manche', 'lv.h4': 'Le virus', 'lv.h5': 'Les tirs',
   'lv.h6': 'Les rôles', 'lv.h7': 'Les petits rôles des Citoyens', 'lv.h8': 'Prise de contact', 'lv.h9': 'Votes et options', 'lv.h10': 'Points et langues',
   'lv.1.1': 'Patient Zero se joue de 6 à 16 joueurs, réunis dans la même pièce. On parle librement, en groupe ou en aparté. Chaque joueur utilise son téléphone pour voir son rôle et faire ses actions en secret.',
@@ -1585,8 +1585,8 @@ Object.assign(DICT.fr, {
   'lv.2.1': 'Chaque joueur reçoit un numéro, de 1 au nombre de joueurs. Les numéros forment un cercle : le dernier numéro est voisin du n°1.',
   'lv.2.2': 'Chacun reçoit un rôle secret sur son téléphone, selon le tableau ci-dessous (l’hôte peut le modifier). Les Citoyens reçoivent en plus un petit rôle.',
   'lv.2.3': 'Un Citoyen, tiré au sort, porte l’anticorps. Personne ne le sait, pas même lui.',
-  'lv.2.4': 'Sans la prise de contact, les terroristes se connaissent entre eux dès le départ, les chercheurs aussi, les jumeaux aussi. Avec la prise de contact, personne ne connaît ses alliés au départ (article 8).',
-  'lv.2.4c': 'Dans cette partie, la prise de contact est activée : personne ne connaît ses alliés au départ, il faut les retrouver (article 8).',
+  'lv.2.4': 'Sans la prise de contact, les terroristes se connaissent entre eux dès le départ, les chercheurs aussi, les jumeaux aussi. Avec la prise de contact, personne ne connaît ses alliés au départ (voir « Prise de contact »).',
+  'lv.2.4c': 'Dans cette partie, la prise de contact est activée : personne ne connaît ses alliés au départ, il faut les retrouver (voir « Prise de contact »).',
   'lv.2.4n': 'Dans cette partie, la prise de contact est désactivée : les terroristes se connaissent entre eux dès le départ, les chercheurs aussi, les jumeaux aussi. Le Complice ne connaît personne.',
   'lv.3.1': 'La partie se joue en manches chronométrées. L’hôte choisit leur durée.',
   'lv.3.1g': 'La partie se joue en manches chronométrées de {m}.',
@@ -1643,7 +1643,7 @@ Object.assign(DICT.fr, {
   'lv.10.2': 'Neutres : l’Enquêteur gagne +1 s’il a tué lui-même tous les terroristes ; le Fanatique gagne +1 s’il meurt avant la fin de la manche {fr}.',
 })
 Object.assign(DICT.en, {
-  'lv.scope': 'Rules for this game: {n} players, {m} rounds. Only the roles and options in play are shown; highlighted lines are specific to your game.',
+  'lv.scope': 'Rules for this game: {n} players, {m} rounds. Only the roles and options in play are shown; highlighted parts are specific to your game.',
   'lv.h1': 'Goal', 'lv.h2': 'Setup', 'lv.h3': 'How a round works', 'lv.h4': 'The virus', 'lv.h5': 'Shooting',
   'lv.h6': 'Roles', 'lv.h7': 'Citizen mini-roles', 'lv.h8': 'Making contact', 'lv.h9': 'Votes and options', 'lv.h10': 'Points and languages',
   'lv.1.1': 'Patient Zero is played by 6 to 16 players in the same room. People talk freely, in groups or one-on-one. Each player uses their phone to see their role and act in secret.',
@@ -1655,8 +1655,8 @@ Object.assign(DICT.en, {
   'lv.2.1': 'Each player gets a number, from 1 to the number of players. The numbers form a circle: the last number is next to #1.',
   'lv.2.2': 'Everyone gets a secret role on their phone, following the table below (the host can change it). Citizens also get a mini-role.',
   'lv.2.3': 'One Citizen, drawn at random, carries the antibody. Nobody knows, not even them.',
-  'lv.2.4': 'Without contact, terrorists know each other from the start, so do researchers and twins. With contact, nobody knows their allies at first (article 8).',
-  'lv.2.4c': 'In this game, contact is on: nobody knows their allies at first, they must find them (article 8).',
+  'lv.2.4': 'Without contact, terrorists know each other from the start, so do researchers and twins. With contact, nobody knows their allies at first (see “Making contact”).',
+  'lv.2.4c': 'In this game, contact is on: nobody knows their allies at first, they must find them (see “Making contact”).',
   'lv.2.4n': 'In this game, contact is off: terrorists know each other from the start, so do researchers and twins. The Accomplice knows nobody.',
   'lv.3.1': 'The game is played in timed rounds. The host picks their length.',
   'lv.3.1g': 'The game is played in timed rounds of {m}.',
