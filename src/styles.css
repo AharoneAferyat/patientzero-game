@@ -1071,3 +1071,37 @@ html[data-both="1"] .seo-body.seo-en { border-top: 1px dashed var(--line2); padd
 .preset.sel, .preset.sel:hover:not(:disabled) { background: rgba(232, 40, 60, .1) !important; color: var(--text) !important; border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
 .preset.sel small { color: #d9d4ca; }
 @media (max-width: 520px) { .presets { grid-template-columns: 1fr; } .preset { padding: 10px 12px; } }
+
+/* Retours à la ligne propres : pas de mot ou de signe tout seul en fin de titre / bouton */
+h1, h2, h3, h4, button, .kicker, .phase-label, .win-title, .reveal-title, .banner-title, .big-title, .section-title, .rtile > b, .seo-sum, .preset b, .ex-title { text-wrap: balance; }
+p, li, .coach-text, .banner-sub, .reveal-line, .art, small, label { text-wrap: pretty; }
+body { overflow-wrap: break-word; }
+
+/* ===== Fin de partie : bandeau compact + popup d'annonce ===== */
+.winner-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-left: 5px solid var(--wc); padding: 12px 14px; }
+.winner-bar.w-terroristes { border-left-color: var(--accent); }
+.winner-bar.w-civils { border-left-color: var(--text); }
+.wb-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wb-title { font-family: var(--cond); font-size: 1.35rem; text-transform: uppercase; letter-spacing: .02em; line-height: 1.1; }
+.wb-how { font-size: .86rem; color: var(--muted); }
+.winner-bar button { flex: none; font-size: .8rem; padding: 8px 10px; }
+.win-pop { text-align: center; padding: 18px 12px; margin: 6px 0 12px; border-top: 6px solid var(--wc); }
+.win-pop.w-terroristes { background: var(--accent); color: #fff; }
+.win-pop.w-terroristes .kicker { color: #fff; }
+.win-pop.w-civils { background: var(--text); color: var(--bg); }
+.win-pop.w-civils .kicker { color: var(--bg); opacity: .7; }
+.win-pop .win-title { font-family: var(--cond); font-weight: 700; text-transform: uppercase; font-size: clamp(1.8rem, 8vw, 2.6rem); line-height: 1; margin: 6px 0; }
+.win-pop p { margin: 6px 0 0; }
+.win-me { display: flex; flex-direction: column; gap: 3px; border: 1px solid var(--line2); padding: 10px 12px; margin-bottom: 10px; }
+.win-me b { font-family: var(--cond); font-size: 1.2rem; text-transform: uppercase; }
+.win-pts { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.modal-ok { width: 100%; margin-top: 12px; }
+.break-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.break-sum { display: flex; flex-direction: column; gap: 2px; }
+.break-sum b { font-family: var(--cond); text-transform: uppercase; font-size: 1.1rem; }
+.break-row button { flex: none; }
+.winner-bar, .break-row { flex-wrap: nowrap; }
+.wb-text, .break-sum { flex: 1 1 auto; min-width: 0; }
+.winner-bar > button, .break-row > button { flex: 0 0 auto; width: auto !important; max-width: 45%; white-space: normal; }
+.winner-bar .wb-title, .break-sum b { overflow-wrap: normal; word-break: normal; }
+@media (max-width: 340px) { .winner-bar, .break-row { flex-wrap: wrap; } .winner-bar > button, .break-row > button { width: 100% !important; max-width: none; } }

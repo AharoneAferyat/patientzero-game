@@ -284,9 +284,26 @@ export const GLOSSARY = [
 function interp(str, params) {
   return String(str).replace(/\{(\w+)\}/g, (_, k) => (params && params[k] != null ? params[k] : `{${k}}`))
 }
+// Typographie française : espace insécable avant ! ? : ; » et après «, et entre un nombre et son unité,
+// pour qu'un signe ou une unité ne se retrouve jamais seul en début de ligne
+export function typoFr(str) {
+  return String(str)
+    .replace(/ ([!?;:»%])/g, '\u00A0$1')
+    .replace(/« /g, '«\u00A0')
+    .replace(/(\d) (s|min|h|€|joueurs?|manches?|points?|voix|fois)\b/g, '$1\u00A0$2')
+    .replace(/ (—|–) /g, '\u00A0$1 ')
+}
+// Toutes langues : un numéro en fin de phrase reste collé au mot d'avant (« manche 1 », « n°3. », « #5 »), « FR + EN » ne se coupe pas
+export function keepTogether(str) {
+  return String(str)
+    .replace(/ ((?:n°|#)?\d+[.)!]?)$/u, '\u00A0$1')
+    .replace(/ ((?:n°|#)\d+[.)!,]?)/gu, '\u00A0$1')
+    .replace(/ \+ /g, '\u00A0+\u00A0')
+}
 export function translate(lang, key, params) {
   const s = DICT[lang]?.[key] ?? DICT.fr[key] ?? key
-  return interp(s, { max: CURE_STEPS, fr: FANATIC_MAX_ROUND, ...(params || {}) })
+  const out = interp(s, { max: CURE_STEPS, fr: FANATIC_MAX_ROUND, ...(params || {}) })
+  return keepTogether(lang === 'fr' ? typoFr(out) : out)
 }
 
 const I18nCtx = createContext(null)
@@ -1835,3 +1852,26 @@ Object.assign(DICT.fr, { 'err.betsSpect': 'Pas de pari quand les morts voient to
 Object.assign(DICT.en, { 'err.betsSpect': 'No bets when the dead see everything.' })
 Object.assign(DICT.fr, { 'lv.9.spect': 'Les morts voient tout (option) : un joueur mort voit tous les rôles et les infectés en direct. Il ne doit rien dire ni faire de signe. Les paris des morts sont alors désactivés.' })
 Object.assign(DICT.en, { 'lv.9.spect': 'The dead see everything (option): a dead player sees every role and who is infected, live. They must say nothing and make no signs. Bets of the dead are then off.' })
+Object.assign(DICT.fr, { 'rc.open': 'Voir le récap', 'rc.ok': 'OK', 'end.seeResult': 'Revoir l’annonce', 'end.seeDetails': 'Voir les détails', 'end.you': 'Toi', 'end.youWon': 'Ton camp a gagné.', 'end.youLost': 'Ton camp a perdu.', 'end.youSolo': 'Tu jouais en solo.', 'end.yourTotal': '{n} point(s)' })
+Object.assign(DICT.en, { 'rc.open': 'See the recap', 'rc.ok': 'OK', 'end.seeResult': 'See the announcement', 'end.seeDetails': 'See the details', 'end.you': 'You', 'end.youWon': 'Your side won.', 'end.youLost': 'Your side lost.', 'end.youSolo': 'You played solo.', 'end.yourTotal': '{n} point(s)' })
+Object.assign(DICT.fr, {
+  'ex.e1.d': 'Des terroristes cachés parmi vous veulent contaminer tout le monde. Les civils doivent les démasquer ou fabriquer un remède.\n• De 6 à 16 joueurs, les rôles s’adaptent au nombre.\n• Pas de vote d’élimination : on meurt seulement par balle ou par le virus.',
+  'ex.e16.d': 'Rôle révélé à tous (jamais l’anticorps). Un mort se tait jusqu’à la fin.\n• Options selon la partie : un dernier souffle de 3 mots, le vote des fantômes, les paris des morts, ou le mode spectateur (le mort voit tous les rôles).',
+  'ex.e20.d': 'Plus vous êtes nombreux, plus il y a de rôles spéciaux :\n• Médecin (vaccine) dès 10 joueurs.\n• Garde du corps (protège des tirs) dès 13 joueurs.\n• Témoin (découvre un tireur) dès 14 joueurs.\n• Complice (aide les terroristes sans les connaître au départ, peut brouiller une info) dès 15 joueurs.',
+})
+Object.assign(DICT.en, {
+  'ex.e1.d': 'Terrorists hidden among you want to infect everyone. The civilians must unmask them or make a cure.\n• From 6 to 16 players, roles adapt to the number.\n• No elimination vote: you only die from a bullet or the virus.',
+  'ex.e16.d': 'Role revealed to all (never the antibody). A dead player stays silent until the end.\n• Options depending on the game: 3-word last words, the ghost vote, bets of the dead, or spectator mode (the dead see every role).',
+  'ex.e20.d': 'The more of you there are, the more special roles:\n• Doctor (vaccinates) from 10 players.\n• Bodyguard (protects from shots) from 13 players.\n• Witness (finds a shooter) from 14 players.\n• Accomplice (helps the terrorists without knowing them at first, can scramble info) from 15 players.',
+})
+GLOSSARY.push([null, 'spectateur', 'spectator'], [null, 'prêt(e)', 'ready'], [null, 'formule de partie', 'game formula'], [null, 'dossier confidentiel', 'classified file'], [null, 'tutoriel', 'tutorial'])
+Object.assign(DICT.fr, { 'lv.2.5': 'Dans le salon, l’hôte peut choisir une formule qui règle tout d’un coup : Découverte (simple, pour apprendre), Classique (recommandée) ou Chaos (toutes les options). Il peut ensuite tout ajuster. Chacun appuie sur « Je suis prêt » avant le lancement. Pour apprendre seul, un tutoriel est accessible depuis l’accueil.' })
+Object.assign(DICT.en, { 'lv.2.5': 'In the lobby, the host can pick a formula that sets everything at once: Discovery (simple, to learn), Classic (recommended) or Chaos (every option). Everything can then be adjusted. Everyone taps “I’m ready” before the start. To learn alone, a tutorial is available from the home screen.' })
+Object.assign(DICT.fr, {
+  'ex.e1.d': 'Des terroristes cachés parmi vous veulent contaminer tout le monde. Les civils doivent les démasquer ou fabriquer un remède.\n• De 6 à 16 joueurs, les rôles s’adaptent au nombre.\n• Pas de vote d’élimination : on meurt seulement par balle ou par le virus.\n• Première fois ? Le tutoriel de l’accueil fait jouer une partie d’entraînement.',
+  'ex.e22.d': 'Entre deux manches : temps mort. Personne ne peut agir, le récap s’ouvre en popup sur chaque téléphone (on peut le rouvrir).\n• Les morts (balle ou virus) et leur rôle.\n• Infectés pendant la manche, nouveaux infectés, infectés pour la suivante.\n• L’avancée du remède et la chronologie de la manche (les actions secrètes sans nom, à la minute près).',
+})
+Object.assign(DICT.en, {
+  'ex.e1.d': 'Terrorists hidden among you want to infect everyone. The civilians must unmask them or make a cure.\n• From 6 to 16 players, roles adapt to the number.\n• No elimination vote: you only die from a bullet or the virus.\n• First time? The tutorial on the home screen runs a practice game.',
+  'ex.e22.d': 'Between two rounds: break. Nobody can act, the recap opens as a popup on every phone (it can be reopened).\n• Deaths (shot or virus) and their role.\n• Infected during the round, newly infected, infected for the next one.\n• Cure progress and the round timeline (secret actions without names, to the minute).',
+})

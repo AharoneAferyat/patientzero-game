@@ -2,7 +2,8 @@ import { db, api, slugify, useValue } from './firebase'
 import { ROLES, byNumber } from './engine'
 import { useI18n } from './i18n'
 import { Timeline, VirusReplay } from './Live'
-import { Circle } from './ui'
+import { Circle, Modal } from './ui'
+import { useState } from 'react'
 import { go, UpgradeGuest } from './App'
 
 // Les points sont enregistrés par le serveur à la fin de la partie.
@@ -15,23 +16,47 @@ export default function End({ code, game, pid, publicView = false, local = false
   const ids = byNumber(game).sort((a, b) => (res.points?.[b] || 0) - (res.points?.[a] || 0) || game.players[a].number - game.players[b].number)
   const winColor = res.winner === 'terroristes' ? 'var(--accent)' : res.winner === 'civils' ? 'var(--text)' : 'var(--muted)'
   const detail = (id) => (res.details?.[id] || []).map((k) => t(k)).join(' · ')
+  // Grande annonce du résultat : en popup, une fois (puis accessible par le bouton)
+  const winKey = `pz_win_${code}_${game.createdAt}_${res.at}`
+  const [showWin, setShowWin] = useState(() => { if (publicView || local) return false; try { if (sessionStorage.getItem(winKey) === '1') return false; sessionStorage.setItem(winKey, '1') } catch { /* rien */ } return true })
   return (
     <div className="page">
-      <div className={`panel winner w-${res.winner}`} style={{ '--wc': winColor }}>
-        <div className="kicker">{t('end.round', { n: res.round })}</div>
-        <div className="win-title">{res.winner === 'egalite' ? t('end.draw') : t('end.win', { c: campName(res.winner) })}</div>
-        <p>{t(res.reason || '')}</p>
-        {res.how && <p className="win-how">{msg(res.how, game)}</p>}
-        {ids.some((id) => ROLES[game.roles[id]]?.camp === 'neutre') && (
-          <div className="end-neutrals">
-            <div className="kicker">{t('end.neutrals')}</div>
-            {ids.filter((id) => ROLES[game.roles[id]]?.camp === 'neutre').map((id) => {
-              const ok = (res.details?.[id] || []).some((k) => k === 'pt.enq' || k === 'pt.fan')
-              return <div key={id} className={`end-neutral ${ok ? 'ok' : ''}`}><span>{roleName(game.roles[id])} · {game.players[id].name}</span><b>{ok ? t('end.goalOk') : t('end.goalKo')}</b></div>
-            })}
-          </div>
-        )}
+      <div className={`panel winner-bar w-${res.winner}`} style={{ '--wc': winColor }}>
+        <div className="wb-text">
+          <span className="kicker">{t('end.round', { n: res.round })}</span>
+          <b className="wb-title">{res.winner === 'egalite' ? t('end.draw') : t('end.win', { c: campName(res.winner) })}</b>
+          {res.how?.k && res.how.k !== 'how.other' ? <span className="wb-how">{msg(res.how, game)}</span> : <span className="wb-how">{t(res.reason || '')}</span>}
+        </div>
+        <button type="button" onClick={() => setShowWin(true)}>{t('end.seeResult')}</button>
       </div>
+      {showWin && (
+        <Modal onClose={() => setShowWin(false)}>
+          <div className={`win-pop w-${res.winner}`} style={{ '--wc': winColor }}>
+            <div className="kicker">{t('end.round', { n: res.round })}</div>
+            <div className="win-title">{res.winner === 'egalite' ? t('end.draw') : t('end.win', { c: campName(res.winner) })}</div>
+            <p>{t(res.reason || '')}</p>
+            {res.how?.k && res.how.k !== 'how.other' && <p className="win-how">{msg(res.how, game)}</p>}
+          </div>
+          {pid && game.players[pid] && (
+            <div className="win-me">
+              <span className="muted small">{t('end.you')}</span>
+              <b style={{ color: ROLES[game.roles[pid]]?.color }}>{roleName(game.roles[pid], game.subs?.[pid])}</b>
+              <span>{(ROLES[game.roles[pid]]?.camp === res.winner) ? t('end.youWon') : ROLES[game.roles[pid]]?.camp === 'neutre' ? t('end.youSolo') : t('end.youLost')}</span>
+              <span className="win-pts">{t('end.yourTotal', { n: res.points?.[pid] || 0 })}{(res.details?.[pid] || []).length ? ` · ${detail(pid)}` : ''}</span>
+            </div>
+          )}
+          {ids.some((id) => ROLES[game.roles[id]]?.camp === 'neutre') && (
+            <div className="end-neutrals">
+              <div className="kicker">{t('end.neutrals')}</div>
+              {ids.filter((id) => ROLES[game.roles[id]]?.camp === 'neutre').map((id) => {
+                const ok = (res.details?.[id] || []).some((k) => k === 'pt.enq' || k === 'pt.fan')
+                return <div key={id} className={`end-neutral ${ok ? 'ok' : ''}`}><span>{roleName(game.roles[id])} · {game.players[id].name}</span><b>{ok ? t('end.goalOk') : t('end.goalKo')}</b></div>
+              })}
+            </div>
+          )}
+          <button type="button" className="primary modal-ok" onClick={() => setShowWin(false)}>{t('end.seeDetails')}</button>
+        </Modal>
+      )}
       <div className="panel">
         <h3>{t('end.roles')}</h3>
         <table className="results">

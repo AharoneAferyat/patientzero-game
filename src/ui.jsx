@@ -391,6 +391,7 @@ export function Rules({ onClose }) {
         <Art id={next(2)}>{t('lv.2.2')}</Art>
         <Art id={next(2)}>{t('lv.2.3')}</Art>
         <Art id={next(2)} here={!!g}>{g ? (S.contact ? t('lv.2.4c') : t('lv.2.4n')) : t('lv.2.4')}</Art>
+        <Art id={next(2)}>{t('lv.2.5')}</Art>
       </ol>
       <p className="muted small">{t('rules.dist.d')}</p>
       <div className="dist-wrap">

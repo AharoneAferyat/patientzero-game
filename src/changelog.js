@@ -29,9 +29,11 @@ export const CHANGELOG = [
         'L’hôte peut fermer les pouvoirs en début de manche, imposer une attente entre deux actions et décaler les notifications.',
         'Les missions peuvent être activées quelle que soit la durée des manches.',
         'On peut jouer sans compte en un clic.',
+        '1er janvier : le récap de manche et le résultat de la partie s’ouvrent en popup, au lieu de prendre tout le haut de l’écran.',
       ],
       fixed: [
         '1er janvier : page Confidentialité et protection contre le spam.',
+        '1er janvier : plus de signe ou de mot seul en bout de ligne (« ! », « ? », numéros).',
         'Un invité qui quitte la page peut revenir dans le salon avec le même pseudo.',
         'Les messages du Messager passaient inaperçus.',
         'Le nombre d’infectés annoncé en fin de manche prêtait à confusion.',
@@ -57,9 +59,11 @@ export const CHANGELOG = [
         'The host can close powers at round start, require a wait between two actions and delay notifications.',
         'Missions can be turned on whatever the round length.',
         'You can play without an account in one tap.',
+        'January 1: the round recap and the game result open as a popup instead of taking the whole top of the screen.',
       ],
       fixed: [
         'January 1: Privacy page and spam protection.',
+        'January 1: no more lone sign or word at the end of a line.',
         'A guest who leaves the page can come back to the lobby with the same nickname.',
         'The Messenger’s messages went unnoticed.',
         'The number of infected shown at the end of a round was confusing.',

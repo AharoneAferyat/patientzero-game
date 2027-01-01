@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ROLES, CURE_STEPS, byNumber, isAlive, roundSeconds, lockSeconds, cooldownSeconds, breakSeconds, opt, sortedEntries, neighborsOf } from './engine'
 import { useI18n } from './i18n'
-import { fmtTime } from './ui'
+import { fmtTime, Modal } from './ui'
 
 // Temps restant de la phase en cours (manche ou temps mort), en ms
 export function phaseLeft(game, now) {
@@ -199,15 +199,32 @@ export function RecapCard({ game, r, compact = false }) {
   )
 }
 
-// Écran du temps mort : récap en grand + compte à rebours
-export function BreakPanel({ game, now, children }) {
+// Temps mort : le récap s'ouvre en popup une fois par manche, puis un bandeau compact permet de le rouvrir
+export function BreakPanel({ game, now, children, storagePrefix = 'pz_recap', auto = true }) {
   const { t } = useI18n()
-  if (game.phase !== 'break') return null
   const r = game.round
+  const key = `${storagePrefix}_${game.createdAt}_${r}`
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (game.phase !== 'break' || !auto) return
+    let seen = false
+    try { seen = sessionStorage.getItem(key) === '1' } catch { /* rien */ }
+    if (!seen) { setOpen(true); try { sessionStorage.setItem(key, '1') } catch { /* rien */ } }
+  }, [game.phase, key, auto])
+  if (game.phase !== 'break') return null
+  const rc = game.recaps?.[r]
+  const deaths = (rc?.deaths || []).length
   return (
     <div className="panel break-panel">
-      <RecapCard game={game} r={r} />
+      <div className="break-row">
+        <div className="break-sum">
+          <b>{t('rc.end', { n: r })}</b>
+          <span className="muted small">{deaths ? t('tl.sumDeaths', { n: deaths }) : t('rc.noDeath')} · {t('tl.sumInf', { n: rc?.infNext ?? 0 })}</span>
+        </div>
+        <button type="button" className="primary" onClick={() => setOpen(true)}>{t('rc.open')}</button>
+      </div>
       {children}
+      {open && <Modal onClose={() => setOpen(false)}><RecapCard game={game} r={r} /><button type="button" className="primary modal-ok" onClick={() => setOpen(false)}>{t('rc.ok')}</button></Modal>}
     </div>
   )
 }

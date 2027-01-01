@@ -32,7 +32,7 @@ export default function Game({ code, game, pid, actFn = null, tutorial = false, 
       {(!actFn || tutorial) && <PhoneAnnouncer game={game} pid={pid} />}
       {(!actFn || tutorial) && <RoleReveal game={game} pid={pid} storageKey={`pz_reveal_${code}_${game.createdAt}_${pid}`} onDone={onRevealed} />}
       <DeathOverlay game={game} pid={pid} storageKey={`pz_dead_${code}_${game.createdAt}_${pid}`} contained={!!actFn && !tutorial} />
-      <BreakPanel game={game} now={now}>
+      <BreakPanel game={game} now={now} auto={!tutorial}>
         <QuarantineCard game={game} pid={pid} act={act} />
         {isHost && !actFn && <BreakHost game={game} act={act} />}
       </BreakPanel>
