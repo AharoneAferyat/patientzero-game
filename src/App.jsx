@@ -224,16 +224,45 @@ export function UpgradeGuest({ name: name0 = '', compact = false }) {
 function Footer({ presetName = '' }) {
   const { t } = useI18n()
   const [news, setNews] = useState(false)
+  const [privacy, setPrivacy] = useState(false)
   return (
     <>
       <div className="foot-links"><SupportLink type="contact" presetName={presetName} /></div>
       <div className="foot-links">
         <button type="button" className="link faint" onClick={() => setNews(true)}>{t('news.btn')}</button>
         <span className="faint"> · </span>
-        <a className="link faint" href="/confidentialite/">{t('privacy.link')}</a>
+        <button type="button" className="link faint" onClick={() => setPrivacy(true)}>{t('privacy.link')}</button>
       </div>
       {news && <NewsModal onClose={() => setNews(false)} />}
+      {privacy && <PrivacyModal onClose={() => setPrivacy(false)} />}
     </>
+  )
+}
+
+// Confidentialité : dans un popup (on ferme et on revient où on était), dans la langue choisie
+function PrivacyModal({ onClose }) {
+  const { t } = useI18n()
+  const sec = [
+    ['pv.h1', ['pv.l1', 'pv.l2', 'pv.l3', 'pv.l4', 'pv.l5', 'pv.l6'], 'pv.p1'],
+    ['pv.h2', ['pv.l7', 'pv.l8', 'pv.l9']],
+    ['pv.h3', [], 'pv.p3'],
+    ['pv.h4', [], 'pv.p4'],
+  ]
+  return (
+    <Modal onClose={onClose}>
+      <div className="privacy">
+        <h2>{t('privacy.link')}</h2>
+        <p className="lead">{t('pv.lead')}</p>
+        {sec.map(([h, items, para]) => (
+          <section key={h}>
+            <h3>{t(h)}</h3>
+            {items.length > 0 && <ul>{items.map((k) => <li key={k}><b>{t(k + 'b')}</b> {t(k)}</li>)}</ul>}
+            {para && <p>{t(para)}</p>}
+          </section>
+        ))}
+        <button type="button" className="primary modal-ok" onClick={onClose}>{t('pv.back')}</button>
+      </div>
+    </Modal>
   )
 }
 

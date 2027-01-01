@@ -19,6 +19,7 @@ export const CHANGELOG = [
       ],
       changed: [
         'Le récap de manche et le résultat de la partie s’ouvrent en popup, au lieu de prendre tout le haut de l’écran.',
+        'La page Confidentialité s’ouvre en popup dans la langue choisie, et on revient au jeu d’un clic.',
       ],
       fixed: [
         'Page Confidentialité et protection contre le spam.',
@@ -36,6 +37,7 @@ export const CHANGELOG = [
       ],
       changed: [
         'The round recap and the game result open as a popup instead of taking the whole top of the screen.',
+        'The Privacy page opens as a popup in your language, and one tap brings you back to the game.',
       ],
       fixed: [
         'Privacy page and spam protection.',

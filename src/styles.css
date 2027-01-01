@@ -1105,3 +1105,8 @@ body { overflow-wrap: break-word; }
 .winner-bar > button, .break-row > button { flex: 0 0 auto; width: auto !important; max-width: 45%; white-space: normal; }
 .winner-bar .wb-title, .break-sum b { overflow-wrap: normal; word-break: normal; }
 @media (max-width: 340px) { .winner-bar, .break-row { flex-wrap: wrap; } .winner-bar > button, .break-row > button { width: 100% !important; max-width: none; } }
+.privacy h3 { font-family: var(--cond); text-transform: uppercase; letter-spacing: .03em; font-size: 1rem; margin: 18px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.privacy ul { padding-left: 18px; margin: 0; }
+.privacy li { margin: 4px 0; }
+.privacy .lead { color: var(--text); }
+.modal-box h2 { font-size: clamp(1.4rem, 6.5vw, 2rem); overflow-wrap: normal; word-break: normal; hyphens: manual; padding-right: 90px; }
