@@ -954,14 +954,35 @@ button.hdr-mark:hover:not(:disabled) { background: none; }
 }
 .art { font-size: .95rem; }
 .break-panel .recap-head .kicker { color: var(--amber); font-size: .8rem; }
-/* Bloc « À propos » sous l'accueil (lu par Google) */
-.seo-about { max-width: 620px; margin: 0 auto; padding: 8px 20px 48px; color: var(--muted); font-size: .85rem; line-height: 1.55; }
-.seo-about h1, .seo-about h2 { font-family: var(--cond); font-size: .95rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text); margin: 18px 0 4px; }
-.seo-about h1::before, .seo-about h2::before { display: none; }
-.seo-about p { margin: 0 0 6px; }
-.seo-about strong { color: var(--text); font-weight: 600; }
+/* Bloc « À propos » sous l'accueil (lu par Google) : un panneau repliable, comme le reste du site */
+.seo-about { max-width: 440px; margin: 0 auto; padding: 0 16px 48px; box-sizing: content-box; }
+.seo-box { border: 1px solid var(--line); background: var(--surface); }
+.seo-box summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px 16px; }
+.seo-box summary::-webkit-details-marker { display: none; }
+.seo-box summary:hover { background: var(--surface2); }
+.seo-sum { flex: 1; font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; font-size: 1rem; }
+.seo-chev::before { content: '+'; font-family: var(--mono); font-size: 1.1rem; color: var(--accent); }
+.seo-box[open] .seo-chev::before { content: '−'; }
+.seo-body { padding: 0 16px 14px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.seo-body .seo-title { font-family: var(--sans); font-size: .95rem; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text); margin: 0 0 4px; }
+.seo-body h3 { font-family: var(--sans); font-size: .88rem; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text); margin: 12px 0 2px; border: none; padding: 0; }
+.seo-body h2::before, .seo-body h3::before { display: none; }
+.seo-body p { margin: 0 0 4px; }
+.seo-body strong { color: var(--text); font-weight: 600; }
+.seo-en { margin-top: 12px !important; font-size: .8rem; }
 /* Livret : paragraphes simples (sans numéros d'article) */
 .arts { list-style: disc; padding-left: 20px; gap: 6px; }
 .art { display: list-item; padding: 2px 8px 2px 4px; border-left: none; }
 .art::marker { color: var(--accent); }
 .art.here { background: rgba(232, 40, 60, .08); box-shadow: inset 3px 0 0 var(--accent); padding-left: 10px; }
+
+/* Nouveautés par catégorie */
+.news-cat { margin-top: 12px; }
+.news-cat-head { display: flex; align-items: center; gap: 8px; }
+.news-tag { font-family: var(--mono); font-size: .66rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; padding: 3px 8px; border: 1px solid; }
+.news-new .news-tag { color: #7fe0a8; border-color: #2c6b48; background: rgba(47, 216, 140, .08); }
+.news-changed .news-tag { color: var(--amber); border-color: #6b5320; background: rgba(230, 170, 60, .08); }
+.news-fixed .news-tag { color: #8fb8ff; border-color: #2f4f80; background: rgba(90, 140, 255, .08); }
+.news-cat ul { margin: 6px 0 0; padding-left: 18px; }
+.news-cat li { margin-bottom: 4px; line-height: 1.45; }
+.news-new li::marker { color: #7fe0a8; } .news-changed li::marker { color: var(--amber); } .news-fixed li::marker { color: #8fb8ff; }

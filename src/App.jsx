@@ -238,7 +238,16 @@ function NewsModal({ onClose }) {
       {CHANGELOG.map((e) => (
         <div key={e.v} className="news-entry">
           <div className="news-head"><b>{t('news.version', { v: e.v })}</b>{e.date && <span className="muted small">{new Date(e.date).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span>}</div>
-          <ul>{(e[lang] || e.fr || []).map((x, i) => <li key={i}>{x}</li>)}</ul>
+          {(() => {
+            const d = e[lang] || e.fr || {}
+            if (Array.isArray(d)) return <ul>{d.map((x, i) => <li key={i}>{x}</li>)}</ul>
+            return ['new', 'changed', 'fixed'].filter((k) => d[k]?.length).map((k) => (
+              <div key={k} className={`news-cat news-${k}`}>
+                <div className="news-cat-head"><span className="news-tag">{t(`news.cat.${k}`)}</span><span className="muted small">{d[k].length}</span></div>
+                <ul>{d[k].map((x, i) => <li key={i}>{x}</li>)}</ul>
+              </div>
+            ))
+          })()}
         </div>
       ))}
     </Modal>

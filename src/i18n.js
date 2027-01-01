@@ -1749,3 +1749,5 @@ GLOSSARY.push([null, 'temps mort', 'break'], [null, 'récap', 'recap'], [null, '
   [null, 'revendication / revendiquer', 'claim / to claim'], [null, 'brouillage / brouiller', 'scramble / to scramble'], [null, 'filature', 'tail'],
   [null, 'dernier souffle', 'last words'], [null, 'suspicion / soupçonner', 'suspicion / to suspect'], [null, 'se porter garant', 'to vouch for'],
   [null, 'fantôme', 'ghost'], [null, 'événement', 'event'], [null, 'panne de courant', 'power cut'], [null, 'couvre-feu', 'curfew'], [null, 'fuite', 'leak'])
+Object.assign(DICT.fr, { 'news.cat.new': 'Nouveau', 'news.cat.changed': 'Changé', 'news.cat.fixed': 'Corrigé' })
+Object.assign(DICT.en, { 'news.cat.new': 'New', 'news.cat.changed': 'Changed', 'news.cat.fixed': 'Fixed' })
