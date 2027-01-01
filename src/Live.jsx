@@ -7,7 +7,7 @@
 // ============================================================
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ROLES, CURE_STEPS, byNumber, isAlive, roundSeconds, lockSeconds, cooldownSeconds, breakSeconds, opt, sortedEntries, neighborsOf } from './engine'
+import { ROLES, CURE_STEPS, byNumber, isAlive, roundSeconds, lockSeconds, cooldownSeconds, breakSeconds, opt, sortedEntries, neighborsOf, activeSpots } from './engine'
 import { useI18n } from './i18n'
 import { fmtTime, Modal } from './ui'
 
@@ -362,16 +362,19 @@ export function KnownMissions({ game }) {
   const { t, missionText } = useI18n()
   const [open, setOpen] = useState(false)
   const list = game.knownMissions
+  const pool = game.knownMissionsMode === 'pool'
+  const spots = activeSpots(game.settings)
   if (!Array.isArray(list) || !list.length) return null
   return (
     <div className="panel known-missions">
       <button type="button" className="section-head" onClick={() => setOpen(!open)}>
-        <span className="section-title">{t('km.title')}</span><span className="section-summary">{t('km.n', { n: list.length })}</span><span className="section-chev">{open ? '−' : '+'}</span>
+        <span className="section-title">{pool ? t('km.titlePool') : t('km.title')}</span><span className="section-summary">{t('km.n', { n: list.length })}</span><span className="section-chev">{open ? '−' : '+'}</span>
       </button>
       {open && (
         <div className="section-body">
-          <p className="muted small">{t('km.d')}</p>
+          <p className="muted small">{pool ? t('km.dPool') : t('km.d')}</p>
           <ul className="km-list">{list.map((x, i) => <li key={i}>{missionText({ t: 'geste', ...(x.g != null ? { g: x.g } : {}), ...(x.c != null ? { c: x.c } : {}), ...(x.loc ? { loc: x.loc } : {}) }, game.settings)}</li>)}</ul>
+          {pool && spots.length > 0 && <p className="small"><b>{t('km.spots')}</b> {spots.map((k) => game.settings.spots[k]).join(' · ')}</p>}
         </div>
       )}
     </div>

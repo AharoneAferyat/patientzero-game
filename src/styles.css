@@ -1167,3 +1167,22 @@ body { overflow-wrap: break-word; }
 .tabs button { white-space: nowrap; flex: 1 1 auto; overflow-wrap: normal; word-break: normal; }
 select { background: var(--surface); color: var(--text); border: 1px solid var(--line2); padding: 10px 12px; font: inherit; border-radius: 0; }
 .played-chk input[type=checkbox] { accent-color: var(--accent); }
+
+/* Rôles de la partie : chaque rôle et chaque petit rôle dans sa propre case */
+.sheet-role { border: 1px solid var(--line2); border-left: 4px solid var(--rc); background: var(--surface); padding: 10px 12px; margin: 8px 0; }
+.sheet-role-name { font-size: 1.05rem; }
+.sheet-subs { margin-top: 10px; padding: 0; border: 0; }
+.sheet-subs-title { margin: 4px 0 8px; }
+.sheet-sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.sheet-sub { border: 1px solid var(--line2); background: var(--bg); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.sheet-sub.mine { border-color: var(--text); }
+.sheet-sub-name { display: flex; align-items: center; gap: 6px; }
+.sheet-sub-name b { font-size: .98rem; }
+.sheet-sub-text { font-size: .86rem; color: var(--muted); line-height: 1.4; }
+.sheet-role-name { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; font-size: 1.05rem; text-align: left; cursor: pointer; text-transform: none; letter-spacing: 0; }
+.sheet-chev { margin-left: auto; color: var(--muted); font-size: 1.2rem; }
+.sheet-role.open .sheet-role-name { margin-bottom: 6px; }
+.sheet-subs-title { display: flex; justify-content: space-between; width: 100%; background: none; border: 0; padding: 6px 0; cursor: pointer; font: inherit; font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.sheet-all { width: 100%; margin: 6px 0 4px; }
+.sheet-subs-title { text-align: left; align-items: center; }
+.sheet-role-name { font-weight: 600; }

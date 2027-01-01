@@ -1978,3 +1978,23 @@ Object.assign(DICT.en, {
   'ex.e4.d': 'While the timer runs: walk around, talk, accuse, act in secret.\n• Shots: the impact lands a few seconds later. Info (investigation, test…): result at once.\n• Virus, antidote, research: applied at the end of the round.\n• Depending on settings, powers open after a few seconds and you must wait between two actions.',
   'when.enqueteur': 'Shot: 1 per round, the impact lands after the shot delay.',
 })
+Object.assign(DICT.fr, { 'when.terroriste': 'Tir : l’impact arrive après le délai des tirs. Virus et antidote : appliqués à la fin de la manche.' })
+Object.assign(DICT.en, { 'when.terroriste': 'Shot: the impact lands after the shot delay. Virus and antidote: applied at the end of the round.' })
+Object.assign(DICT.fr, {
+  'set.kmGame': 'Celles de la partie', 'set.kmPool': 'Toutes les possibles',
+  'set.kmGame.d': 'On voit exactement les gestes utilisés dans cette partie.',
+  'set.kmPool.d': 'On voit tous les gestes et lieux possibles : seulement une partie est vraiment en jeu.',
+  'km.titlePool': 'Missions possibles', 'km.spots': 'Lieux possibles :',
+  'km.dPool': 'Tous les gestes possibles. Seulement certains sont vraiment en jeu dans cette partie : à toi de deviner lesquels. On ne sait pas qui a lequel.',
+  'lv.3.known': 'Avec l’option « Missions connues », tout le monde voit soit la liste exacte des gestes de la partie, soit tous les gestes possibles (seulement une partie est en jeu), selon le réglage. On ne sait jamais qui a lequel.',
+})
+Object.assign(DICT.en, {
+  'set.kmGame': 'Those in this game', 'set.kmPool': 'All possible ones',
+  'set.kmGame.d': 'Everyone sees exactly the gestures used in this game.',
+  'set.kmPool.d': 'Everyone sees every possible gesture and place: only some are really in play.',
+  'km.titlePool': 'Possible missions', 'km.spots': 'Possible places:',
+  'km.dPool': 'Every possible gesture. Only some are really in play in this game: guess which ones. Nobody knows who has which.',
+  'lv.3.known': 'With the “Known missions” option, everyone sees either the exact list of gestures in this game, or every possible gesture (only some are in play), depending on the setting. Nobody ever knows who has which.',
+})
+Object.assign(DICT.fr, { 'sheet.expandAll': 'Tout déplier', 'sheet.collapseAll': 'Tout replier' })
+Object.assign(DICT.en, { 'sheet.expandAll': 'Expand all', 'sheet.collapseAll': 'Collapse all' })

@@ -283,10 +283,15 @@ export function RolesSheet({ game, mine = null, onClose }) {
   const { dist } = activeDistribution(game)
   const camps = ['terroristes', 'civils', 'neutre']
   const pool = subPoolOf(game.settings)
+  const [openSet, setOpenSet] = useState({})
+  const [allOpen, setAllOpen] = useState(false)
+  const [subsOpen, setSubsOpen] = useState(true)
+  const toggle = (r) => { if (allOpen) { setAllOpen(false); const o = {}; ROLE_ORDER.forEach((x) => { o[x] = x !== r }); setOpenSet(o) } else setOpenSet({ ...openSet, [r]: !openSet[r] }) }
   return (
     <Modal onClose={onClose}>
       <h2>{t('sheet.title')}</h2>
       <p className="muted">{t('sheet.text')}</p>
+      <button type="button" className="sheet-all" onClick={() => { setAllOpen(!allOpen); setOpenSet({}) }}>{allOpen ? t('sheet.collapseAll') : t('sheet.expandAll')}</button>
       {mine?.role && <button type="button" className={`reveal-btn ${show ? 'on' : ''}`} onClick={() => setShow(!show)}>{show ? t('sheet.hideMine') : t('sheet.showMine')}</button>}
       {camps.map((camp) => {
         const roles = ROLE_ORDER.filter((r) => ROLES[r].camp === camp && (dist[r] || 0) > 0)
@@ -294,19 +299,38 @@ export function RolesSheet({ game, mine = null, onClose }) {
         return (
           <div key={camp} className="sheet-camp" style={{ '--cc': CAMP_COLORS[camp] }}>
             <div className="sheet-camp-head"><b>{t(`camp.${camp}`)}</b><span>{t(`camp.${camp}.goal`)}</span></div>
-            {roles.map((r) => (
-              <div key={r} className={`sheet-role ${me?.role === r ? 'mine' : ''}`} style={{ '--rc': ROLES[r].color }}>
-                <div className="sheet-role-name"><span className="swatch" style={{ background: ROLES[r].color }} />{roleName(r)} <span className="sheet-count">×{dist[r]}</span>{me?.role === r && <span className="you-tag">{t('sheet.you')}</span>}</div>
-                <div className="sheet-role-text">{t(`role.${r}.p`)}</div>
-                <div className="sheet-role-when">{t(`when.${r}`)}</div>
-                {r === 'civil' && pool.length > 0 && (
-                  <div className="sheet-subs">
-                    <div className="sheet-subs-title">{t('sheet.subs')}</div>
-                    {pool.map((x) => <div key={x} className={`sheet-sub ${me?.sub === x ? 'mine' : ''}`}><b>{t(`sub.${x}`)}</b>{me?.sub === x && <span className="you-tag">{t('sheet.you')}</span>} — {t(`sub.${x}.p`)}</div>)}
-                  </div>
-                )}
-              </div>
-            ))}
+            {roles.map((r) => {
+              const isOpen = allOpen || openSet[r] || me?.role === r
+              return (
+                <div key={r} className={`sheet-role ${me?.role === r ? 'mine' : ''} ${isOpen ? 'open' : ''}`} style={{ '--rc': ROLES[r].color }}>
+                  <button type="button" className="sheet-role-name" aria-expanded={isOpen} onClick={() => toggle(r)}>
+                    <span className="swatch" style={{ background: ROLES[r].color }} />{roleName(r)} <span className="sheet-count">×{dist[r]}</span>{me?.role === r && <span className="you-tag">{t('sheet.you')}</span>}
+                    <span className="sheet-chev" aria-hidden="true">{isOpen ? '−' : '+'}</span>
+                  </button>
+                  {isOpen && (
+                    <>
+                      <div className="sheet-role-text">{t(`role.${r}.p`)}</div>
+                      <div className="sheet-role-when">{t(`when.${r}`)}</div>
+                      {r === 'civil' && pool.length > 0 && (
+                        <div className="sheet-subs">
+                          <button type="button" className="sheet-subs-title" aria-expanded={subsOpen} onClick={() => setSubsOpen(!subsOpen)}>{t('sheet.subs')} ({pool.length}) <span aria-hidden="true">{subsOpen ? '−' : '+'}</span></button>
+                          {subsOpen && (
+                            <div className="sheet-sub-grid">
+                              {pool.map((x) => (
+                                <div key={x} className={`sheet-sub ${me?.sub === x ? 'mine' : ''}`}>
+                                  <div className="sheet-sub-name"><b>{t(`sub.${x}`)}</b>{me?.sub === x && <span className="you-tag">{t('sheet.you')}</span>}</div>
+                                  <div className="sheet-sub-text">{t(`sub.${x}.p`)}</div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )
+            })}
           </div>
         )
       })}

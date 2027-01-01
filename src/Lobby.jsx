@@ -115,6 +115,12 @@ export default function Lobby({ code, game, pid }) {
                 <MissionsEditor settings={s} save={save} />
                 <SpotsEditor spots={s.spots} save={save} />
                 <Switch label={t('set.knownMissions')} hint={t('set.knownMissions.d')} value={opt(g0, 'knownMissions')} onChange={(v) => save({ knownMissions: v })} />
+                {opt(g0, 'knownMissions') && (
+                  <>
+                    <Segmented value={s.knownMissionsMode === 'pool' ? 'pool' : 'game'} onChange={(v) => save({ knownMissionsMode: v })} options={[['game', t('set.kmGame')], ['pool', t('set.kmPool')]]} />
+                    <p className="muted small">{s.knownMissionsMode === 'pool' ? t('set.kmPool.d') : t('set.kmGame.d')}</p>
+                  </>
+                )}
                 <Switch label={t('set.decoys')} hint={t('set.decoys.d')} value={!!s.decoys} onChange={(v) => save({ decoys: v })} />
               </>
             )}

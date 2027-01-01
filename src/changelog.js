@@ -23,6 +23,8 @@ export const CHANGELOG = [
         'Nouveau style « laboratoire » : fond bleu nuit, rouge réservé au danger, cadres façon écrans de contrôle.',
         'Le récap de manche et le résultat de la partie s’ouvrent en popup, au lieu de prendre tout le haut de l’écran.',
         'La page Confidentialité s’ouvre en popup dans la langue choisie, et on revient au jeu d’un clic.',
+        '« Rôles de la partie » plus lisible : chaque rôle et chaque petit rôle a sa propre case, et les rôles se replient (bouton « Tout déplier »).',
+        'Missions connues : l’hôte choisit d’afficher les missions de la partie, ou toutes les missions possibles (seulement une partie est en jeu).',
         'Règles plus lisibles : grands boutons dans le sommaire, et chaque rôle indique clairement s’il est dans toutes les parties ou à partir de combien de joueurs.',
       ],
       fixed: [
@@ -50,6 +52,8 @@ export const CHANGELOG = [
         'New “lab” look: midnight-blue background, red kept for danger, control-screen frames.',
         'The round recap and the game result open as a popup instead of taking the whole top of the screen.',
         'The Privacy page opens as a popup in your language, and one tap brings you back to the game.',
+        'Clearer “Roles in this game”: each role and mini-role has its own box, and roles can be collapsed (“Expand all” button).',
+        'Known missions: the host chooses to show the missions in this game, or every possible mission (only some are in play).',
         'Clearer rules: big buttons in the contents, and each role clearly shows whether it is in every game or from how many players.',
       ],
       fixed: [

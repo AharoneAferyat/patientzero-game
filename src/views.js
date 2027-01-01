@@ -24,7 +24,8 @@ export function publicView(g) {
     phase: g.phase || 'round', breakEndsAt: g.breakEndsAt ?? null, roundStartedAt: g.roundStartedAt ?? null,
     recaps: g.recaps || {}, log: g.log || {}, lastWords: g.lastWords || {}, events: g.events || {},
     quar: g.quar ? { who: g.quar.who || null, round: g.quar.round || null, nVotes: Object.keys(g.quar.votes || {}).length } : null,
-    knownMissions: E.opt(g, 'knownMissions') && g.missions ? knownMissionList(g) : null,
+    knownMissions: E.opt(g, 'knownMissions') && g.missions ? (g.settings?.knownMissionsMode === 'pool' ? E.gesturePool(g.settings).map((x) => ({ g: x.g ?? null, c: x.c ?? null, loc: null })) : knownMissionList(g)) : null,
+    knownMissionsMode: g.settings?.knownMissionsMode === 'pool' ? 'pool' : 'game',
     // replay du virus : seulement une fois la partie finie
     infHist: g.status === 'ended' ? g.infHist || {} : null,
   }

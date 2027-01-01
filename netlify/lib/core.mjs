@@ -571,6 +571,7 @@ export function makeApi(ctx) {
         if ('group' in p) s.group = String(p.group || '').trim().slice(0, 30)
         if ('playlist' in p) s.playlist = cleanPlaylist(p.playlist)
         if ('shotDelay' in p) s.shotDelay = E.SHOT_DELAYS.includes(Number(p.shotDelay)) ? Number(p.shotDelay) : E.DEFAULT_SHOT_DELAY
+        if ('knownMissionsMode' in p) s.knownMissionsMode = p.knownMissionsMode === 'pool' ? 'pool' : 'game'
         if ('missionsPerPower' in p) s.missionsPerPower = Math.max(1, Math.min(E.MAX_MISSIONS_PER_POWER, Math.round(Number(p.missionsPerPower) || 1)))
         if ('gestures' in p) {
           const off = (Array.isArray(p.gestures?.off) ? p.gestures.off : []).map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i < E.GESTURE_COUNT)
