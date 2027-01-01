@@ -917,6 +917,8 @@ export function resolveRound(g, now, { force = false } = {}) {
   if (cureDone) { postDeaths(); return endGame(g, now, 'civils', 'r.cure') }
   const ws = winState(g)
   if (ws) { postDeaths(); return endGame(g, now, ws.winner, ws.reason) }
+  // Blocage : plus personne ne peut tuer ni guérir → la partie ne finirait jamais
+  if (isStalemate(g)) { postDeaths(); return endGame(g, now, 'egalite', 'r.stalemate') }
 
   postDeaths()
   addFeed(g, now, 'f.roundEnd', { n: r }, 'recap')
@@ -991,8 +993,23 @@ export function addBreakTime(g, now, s = 30) {
 }
 
 // ---------- Victoire ----------
+// Plus aucune issue possible : ni balle, ni virus, ni infecté, ni remède
+export function isStalemate(g) {
+  const ids = Object.keys(g.players).filter((id) => isAlive(g, id))
+  if (Object.keys(g.pendingShots || {}).length) return false
+  if (ids.some((id) => g.roles[id] === 'enqueteur')) return false
+  const terr = ids.filter((id) => g.roles[id] === 'terroriste')
+  if (terr.some((id) => !g.used?.bullet?.[id])) return false
+  if (terr.length && !g.used?.virus) return false
+  if (ids.some((id) => id !== g.antibody && g.infection?.[id] != null)) return false
+  const cureOpen = !g.cure?.impossible && ids.includes(g.antibody) && ids.some((id) => g.roles[id] === 'chercheur')
+  if (cureOpen) return false
+  return true
+}
+
 export function winState(g) {
   const ids = Object.keys(g.players)
+  if (!ids.some((id) => isAlive(g, id))) return { winner: 'egalite', reason: 'r.allDead' }
   const terrAlive = ids.filter((id) => g.roles[id] === 'terroriste' && isAlive(g, id))
   if (terrAlive.length === 0) return { winner: 'civils', reason: 'r.allTerroDead' }
   const others = ids.filter((id) => isAlive(g, id) && g.roles[id] !== 'terroriste' && g.roles[id] !== 'complice' && id !== g.antibody)
@@ -1039,6 +1056,8 @@ export function howItEnded(g, reason) {
     const alive = ids.filter((id) => isAlive(g, id)).length
     return { k: 'how.onlyTerro', p: { n: alive, r: g.round } }
   }
+  if (reason === 'r.stalemate') return { k: 'how.stalemate', p: { n: g.round } }
+  if (reason === 'r.allDead') return { k: 'how.allDead', p: { n: g.round } }
   return { k: 'how.other', p: {} }
 }
 // Photo de l'épidémie à la fin d'une manche (secrète pendant la partie, publiée à la fin pour le replay)

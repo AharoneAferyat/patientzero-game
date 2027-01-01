@@ -383,6 +383,7 @@ export function Rules({ onClose }) {
         <Art id={next(1)}>{t('lv.1.4')}</Art>
         <Art id={next(1)}>{t('lv.1.5')}</Art>
         <Art id={next(1)}>{t('lv.1.6')}</Art>
+        <Art id={next(1)}>{t('lv.1.7')}</Art>
       </ol>
 
       <div id="lv2" />{reset()}

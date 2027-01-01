@@ -41,7 +41,7 @@ export default function End({ code, game, pid, publicView = false, local = false
             <div className="win-me">
               <span className="muted small">{t('end.you')}</span>
               <b style={{ color: ROLES[game.roles[pid]]?.color }}>{roleName(game.roles[pid], game.subs?.[pid])}</b>
-              <span>{(ROLES[game.roles[pid]]?.camp === res.winner) ? t('end.youWon') : ROLES[game.roles[pid]]?.camp === 'neutre' ? t('end.youSolo') : t('end.youLost')}</span>
+              <span>{res.winner === 'egalite' ? t('end.youDraw') : (ROLES[game.roles[pid]]?.camp === res.winner) ? t('end.youWon') : ROLES[game.roles[pid]]?.camp === 'neutre' ? t('end.youSolo') : t('end.youLost')}</span>
               <span className="win-pts">{t('end.yourTotal', { n: res.points?.[pid] || 0 })}{(res.details?.[pid] || []).length ? ` · ${detail(pid)}` : ''}</span>
             </div>
           )}
@@ -116,7 +116,7 @@ function EndStats({ game }) {
         <div className="rtile"><span>{t('st.byShot')}</span><b>{shots.length}</b></div>
         <div className="rtile"><span>{t('st.byVirus')}</span><b>{virus}</b></div>
         {topKiller && <div className="rtile"><span>{t('st.topKiller')}</span><b>{playerLabel(game, topKiller[0])}</b><small>{t('st.kills', { n: topKiller[1] })}</small></div>}
-        {dead[0] && alive.length > 0 && <div className="rtile"><span>{t('st.lastDead')}</span><b>{playerLabel(game, dead[0])}</b><small>{t('st.atRound', { n: P[dead[0]].deathRound })}</small></div>}
+        {dead.length > 1 && alive.length > 0 && <div className="rtile"><span>{t('st.lastDead')}</span><b>{playerLabel(game, dead[0])}</b><small>{t('st.atRound', { n: P[dead[0]].deathRound })}</small></div>}
       </div>
       {shots.length > 0 && (
         <>

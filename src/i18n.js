@@ -1919,3 +1919,62 @@ Object.assign(DICT.fr, { 'lv.toc': 'Sommaire' })
 Object.assign(DICT.en, { 'lv.toc': 'Contents' })
 Object.assign(DICT.fr, { 'rules.from': 'À partir de {n} joueurs', 'rules.always': 'Dans toutes les parties', 'rules.inThis': '{n} dans cette partie', 'rules.knows': 'Alliés', 'lv.rolesHint': 'Certains rôles n’apparaissent que dans les grandes parties : c’est indiqué en jaune sous le nom du rôle.' })
 Object.assign(DICT.en, { 'rules.from': 'From {n} players', 'rules.always': 'In every game', 'rules.inThis': '{n} in this game', 'rules.knows': 'Allies', 'lv.rolesHint': 'Some roles only appear in big games: it is shown in yellow under the role name.' })
+Object.assign(DICT.fr, {
+  'tu.shot': 'Pan ! Un terroriste a tiré. Tout le monde voit le coup de feu ; quelques secondes plus tard, la victime tombe et son rôle est révélé. Attends, puis touche « Suivant ».',
+  'tu.shotAfter': 'La victime, Inès, était Fanatique : elle voulait justement mourir, donc elle marque son point en solo. Mais la partie continue ! Les neutres ne font pas partie d’un camp : seuls les terroristes (tous morts) ou le remède terminent la partie.',
+  'lv.1.5': 'Les Neutres jouent en solo : ils ne gagnent avec aucun camp. Chacun marque son point s’il réussit son objectif personnel, quel que soit le camp gagnant. La mort d’un neutre ne termine jamais la partie.',
+})
+Object.assign(DICT.en, {
+  'tu.shotAfter': 'The victim, Inès, was the Fanatic: she actually wanted to die, so she scores her point solo. But the game goes on! Neutrals are in no camp: only the terrorists (all dead) or the cure end the game.',
+  'lv.1.5': 'Neutrals play solo: they win with no camp. Each scores their point if they complete their own goal, whichever camp wins. A neutral’s death never ends the game.',
+})
+Object.assign(DICT.fr, {
+  'r.stalemate': 'Plus personne ne peut faire avancer la partie.', 'r.allDead': 'Tout le monde est mort.',
+  'how.stalemate': 'À la fin de la manche {n}, plus aucune balle, plus de virus actif et plus de remède possible : la partie s’arrête sur une égalité.',
+  'how.allDead': 'À la manche {n}, il ne reste plus personne en vie.',
+  'lv.1.7': 'Si plus personne ne peut tuer ni guérir (balles et virus utilisés, aucun infecté, remède impossible, plus d’Enquêteur), la partie s’arrête sur une égalité. Même chose si tout le monde meurt.',
+})
+Object.assign(DICT.en, {
+  'r.stalemate': 'Nobody can move the game forward anymore.', 'r.allDead': 'Everyone is dead.',
+  'how.stalemate': 'At the end of round {n}, no bullets, no active virus and no possible cure left: the game ends in a draw.',
+  'how.allDead': 'In round {n}, nobody is left alive.',
+  'lv.1.7': 'If nobody can kill or heal anymore (bullets and virus used, nobody infected, cure impossible, no Investigator left), the game ends in a draw. Same if everyone dies.',
+})
+Object.assign(DICT.fr, {
+  'err.tutoMax': 'Dans ce tutoriel, enquête sur Max (n°3).',
+  'tu.secretFan': 'Inès apparaît comme terroriste… mais attention : le Fanatique apparaît comme terroriste au Journaliste. Tu verras bientôt la vérité.',
+  'tu.secretMax': 'Bien vu : Max est terroriste ! Garde l’info pour le bon moment, tu vas en avoir besoin.',
+  'tu.find': 'Tu es infecté : si la partie dure encore, tu mourras à la fin de la manche 3. Il faut vite éliminer le terroriste. Enquête sur le n°3, Max, qui a l’air nerveux…',
+  'tu.findKnown': 'Tu es infecté : si la partie dure encore, tu mourras à la fin de la manche 3. Heureusement, tu sais déjà que Max est terroriste. Touche « Suivant ».',
+  'tu.convince': 'Max est terroriste ! Tu ne peux pas tirer, mais l’Enquêteur (Yanis, n°5) le peut. En vrai, tu le convaincrais à la table. Fais-le ici :',
+  'tu.end': 'Bravo, les civils gagnent ! Max était le seul terroriste. Voici l’écran de fin : pourquoi on a gagné, les points de chacun (Inès, Fanatique, et Yanis, Enquêteur, marquent aussi en solo), les chiffres de la partie et le replay du virus.',
+})
+Object.assign(DICT.en, {
+  'err.tutoMax': 'In this tutorial, investigate Max (#3).',
+  'tu.secretFan': 'Inès shows up as a terrorist… but careful: the Fanatic shows up as a terrorist to the Journalist. You will soon see the truth.',
+  'tu.secretMax': 'Well spotted: Max is a terrorist! Keep it for the right moment, you will need it.',
+  'tu.find': 'You are infected: if the game goes on, you will die at the end of round 3. You must eliminate the terrorist fast. Investigate #3, Max, who looks nervous…',
+  'tu.findKnown': 'You are infected: if the game goes on, you will die at the end of round 3. Luckily, you already know Max is a terrorist. Tap “Next”.',
+  'tu.convince': 'Max is a terrorist! You can’t shoot, but the Investigator (Yanis, #5) can. In a real game you’d convince him at the table. Do it here:',
+  'tu.end': 'Well done, the civilians win! Max was the only terrorist. Here is the end screen: why you won, everyone’s points (Inès, Fanatic, and Yanis, Investigator, also score solo), the game stats and the virus replay.',
+})
+Object.assign(DICT.fr, {
+  'end.youDraw': 'Égalité : aucun camp ne gagne.',
+  'end.round': 'Partie terminée à la manche {n}',
+  'st.lastDead': 'Dernier tombé',
+  'a.shootT': 'Tirer (1 balle)',
+  'rules.flow.2': 'La partie se joue en manches chronométrées. Les tirs partent tout de suite (l’impact arrive après quelques secondes) et les enquêtes donnent leur résultat aussitôt. Le virus, l’antidote et la recherche s’appliquent à la fin de la manche.',
+  'lv.3.3': 'Les tirs partent tout de suite (l’impact arrive après le délai des tirs) et les pouvoirs d’information (enquête, test, petits rôles…) donnent leur résultat aussitôt. Le virus, l’antidote et la recherche s’appliquent à la fin de la manche.',
+  'ex.e4.d': 'Pendant le chrono : on circule, on discute, on accuse, on agit en secret.\n• Tirs : l’impact arrive quelques secondes après. Infos (enquête, test…) : résultat aussitôt.\n• Virus, antidote, recherche : appliqués à la fin de la manche.\n• Selon les réglages, les pouvoirs s’ouvrent après quelques secondes et il faut attendre entre deux actions.',
+  'when.enqueteur': 'Tir : 1 par manche, l’impact arrive après le délai des tirs.',
+})
+Object.assign(DICT.en, {
+  'end.youDraw': 'Draw: no side wins.',
+  'end.round': 'Game ended in round {n}',
+  'st.lastDead': 'Last to fall',
+  'a.shootT': 'Shoot (1 bullet)',
+  'rules.flow.2': 'The game is played in timed rounds. Shots go off at once (the impact lands a few seconds later) and investigations give their result immediately. Virus, antidote and research apply at the end of the round.',
+  'lv.3.3': 'Shots go off at once (the impact lands after the shot delay) and information powers (investigation, test, mini-roles…) give their result immediately. The virus, the antidote and the research apply at the end of the round.',
+  'ex.e4.d': 'While the timer runs: walk around, talk, accuse, act in secret.\n• Shots: the impact lands a few seconds later. Info (investigation, test…): result at once.\n• Virus, antidote, research: applied at the end of the round.\n• Depending on settings, powers open after a few seconds and you must wait between two actions.',
+  'when.enqueteur': 'Shot: 1 per round, the impact lands after the shot delay.',
+})

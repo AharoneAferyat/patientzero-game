@@ -1115,7 +1115,7 @@ body { overflow-wrap: break-word; }
 .lv-toc-label { font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 14px 0 8px; }
 .lv-toc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; }
 .lv-toc button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line2); padding: 10px 12px; min-height: 52px; font-family: inherit; font-size: .95rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text); cursor: pointer; transition: border-color .15s, background .15s, transform .1s; }
-.lv-toc button:hover, .lv-toc button:focus-visible { border-color: var(--accent); background: #1d1416; }
+.lv-toc button:hover, .lv-toc button:focus-visible { border-color: var(--accent); background: var(--surface2, #1a222b); }
 .lv-toc button:active { transform: scale(.98); }
 .lv-toc-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; background: var(--accent); color: #fff; font-family: var(--mono); font-weight: 700; font-size: .85rem; }
 .lv-toc-t { flex: 1; min-width: 0; line-height: 1.2; }
@@ -1137,3 +1137,5 @@ body { overflow-wrap: break-word; }
 .rr-count.here::before { background: var(--rc); }
 .rules-hint { font-size: .88rem; color: var(--muted); border-left: 3px solid #f2b84b; padding-left: 10px; }
 .rules-role-head { flex-direction: column; align-items: flex-start; }
+.coach-note { border-left: 3px solid #f2b84b; padding-left: 10px; margin-top: 6px; }
+.win-pop { margin-top: 38px; }

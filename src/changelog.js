@@ -18,6 +18,7 @@ export const CHANGELOG = [
         'Option « Les morts voient tout » (mode spectateur).',
       ],
       changed: [
+        'Nouveau style « laboratoire » : fond bleu nuit, rouge réservé au danger, cadres façon écrans de contrôle.',
         'Le récap de manche et le résultat de la partie s’ouvrent en popup, au lieu de prendre tout le haut de l’écran.',
         'La page Confidentialité s’ouvre en popup dans la langue choisie, et on revient au jeu d’un clic.',
         'Règles plus lisibles : grands boutons dans le sommaire, et chaque rôle indique clairement s’il est dans toutes les parties ou à partir de combien de joueurs.',
@@ -25,6 +26,11 @@ export const CHANGELOG = [
       fixed: [
         'Page Confidentialité et protection contre le spam.',
         'Plus de signe ou de mot seul en bout de ligne (« ! », « ? », numéros).',
+        'Tutoriel plus logique : il s’adapte à la personne sur qui tu enquêtes, et explique pourquoi la mort du Fanatique ne termine pas la partie.',
+        'Une partie bloquée (plus de balle, plus de virus, plus de remède possible) se termine maintenant sur une égalité, au lieu de durer à l’infini.',
+        'Si tout le monde meurt en même temps, c’est une égalité (et plus une victoire des civils).',
+        'Écran de fin : en cas d’égalité, on n’affiche plus « Ton camp a perdu ».',
+        'Les tirs sont décrits correctement partout : l’impact arrive quelques secondes après.',
       ],
     },
     en: {
@@ -37,6 +43,7 @@ export const CHANGELOG = [
         '“The dead see everything” option (spectator mode).',
       ],
       changed: [
+        'New “lab” look: midnight-blue background, red kept for danger, control-screen frames.',
         'The round recap and the game result open as a popup instead of taking the whole top of the screen.',
         'The Privacy page opens as a popup in your language, and one tap brings you back to the game.',
         'Clearer rules: big buttons in the contents, and each role clearly shows whether it is in every game or from how many players.',
@@ -44,6 +51,11 @@ export const CHANGELOG = [
       fixed: [
         'Privacy page and spam protection.',
         'No more lone sign or word at the end of a line.',
+        'More logical tutorial: it adapts to who you investigate, and explains why the Fanatic’s death does not end the game.',
+        'A stuck game (no bullet, no virus, no possible cure left) now ends in a draw instead of lasting forever.',
+        'If everyone dies at the same time, it is a draw (no longer a civilian win).',
+        'End screen: on a draw, it no longer says “Your side lost”.',
+        'Shots are described correctly everywhere: the impact lands a few seconds later.',
       ],
     },
   },

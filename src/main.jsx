@@ -2,8 +2,10 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import './styles.css'
-// Essai de la refonte « labo » (activée seulement pour les captures de comparaison)
-try { if (localStorage.getItem('pz_lab') === '1') import('./lab.css') } catch { /* rien */ }
+import './lab.css'
+
+// Onglet : juste « Patient Zero » pour les joueurs (Google garde le titre complet de la page)
+try { if (!/bot|crawl|spider|slurp|lighthouse/i.test(navigator.userAgent)) document.title = 'Patient Zero' } catch { /* rien */ }
 // Les pages de partie, d'écran public et d'admin ne doivent pas apparaître dans Google
 {
   const q = new URLSearchParams(window.location.search)

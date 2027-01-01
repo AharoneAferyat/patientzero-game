@@ -53,7 +53,11 @@ function apply(g, uid, action, body, now) {
     minor: () => E.applyMinor(g, uid, body, now),
   }[k]
   if (!f) throw new E.GameError('err.tutoOnly')
+  // Tutoriel : en manche 2, l'enquête doit viser Max (sauf si on le connaît déjà)
+  const known = g.tutoJournal?.[1] === 'max'
+  if (k === 'journal' && g.round === 2 && !known && t !== 'max') throw new E.GameError('err.tutoMax')
   f()
+  if (k === 'journal') g.tutoJournal = { ...(g.tutoJournal || {}), [g.round]: t }
   return g
 }
 
@@ -104,7 +108,7 @@ export default function Tutorial({ account }) {
     { k: 'endRound', btn: 'tu.btn.endRound', action: () => update((x, n) => E.resolveRound(x, n, { force: true })), done: () => g.phase === 'break' },
     { k: 'recap', btn: 'tu.btn.next', action: () => update((x, n) => E.endBreak(x, n, { force: true, rng: () => 0.99 })), done: () => g.round === 2 && g.phase !== 'break' },
     { k: 'test', done: () => !!used.test?.[ME] },
-    { k: 'find', done: () => used.journalRound?.[ME] === 2 },
+    g.tutoJournal?.[1] === 'max' ? { k: 'findKnown' } : { k: 'find', done: () => used.journalRound?.[ME] === 2 },
     { k: 'convince', btn: 'tu.btn.convince', action: () => update((x, n) => E.applyShot(x, 'yanis', 'max', n)), done: () => g.status === 'ended' },
     { k: 'end' },
   ]
@@ -136,6 +140,9 @@ export default function Tutorial({ account }) {
         <div className="coach" role="region" aria-label={t('tu.title')} aria-live="polite">
           <div className="coach-head"><span className="kicker">{t('tu.title')} · {step + 1}/{STEPS.length}</span><button type="button" className="link faint" onClick={() => go(null)}>{t('tu.quit')}</button></div>
           <p className="coach-text">{t(`tu.${S.k}`, { n: r })}</p>
+          {S.k === 'shot' && !E.isAlive(g, 'ines') && <p className="coach-text coach-note">{t('tu.shotAfter')}</p>}
+          {S.k === 'secret' && g.tutoJournal?.[1] === 'ines' && <p className="coach-text coach-note">{t('tu.secretFan')}</p>}
+          {S.k === 'secret' && g.tutoJournal?.[1] === 'max' && <p className="coach-text coach-note">{t('tu.secretMax')}</p>}
           <div className="row wrap coach-btns">
             {S.btn && <button className="primary red" onClick={S.action}>{t(S.btn)}</button>}
             {!S.btn && (!S.done || S.manual) && step < STEPS.length - 1 && <button className="primary" disabled={!canNext} onClick={() => setStep(step + 1)}>{t('tu.btn.next')}</button>}

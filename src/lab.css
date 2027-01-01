@@ -55,7 +55,11 @@ h3::before { background: var(--muted); }
 .public-circle::before { content: 'Sujets · cercle de confinement'; }
 .break-panel::before { content: 'Rapport de manche'; }
 .public-side > .panel::before { content: 'Journal de crise'; }
-.circle-panel .me-line { padding-right: 90px; }
+.circle-panel, .break-panel { padding-top: 24px; }
+html[lang="en"] .circle-panel::before { content: 'Subjects · circle'; }
+html[lang="en"] .public-circle::before { content: 'Subjects · containment circle'; }
+html[lang="en"] .break-panel::before { content: 'Round report'; }
+html[lang="en"] .public-side > .panel::before { content: 'Crisis log'; }
 
 /* Barre de phase : écran de contrôle */
 .phasebar { background: #0f141a; border-color: var(--line2); }
