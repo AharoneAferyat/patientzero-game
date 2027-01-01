@@ -371,7 +371,8 @@ export function Rules({ onClose }) {
           <button type="button" onClick={() => setAll(!all)}>{all ? t('rules.scope.showGame') : t('rules.scope.showAll')}</button>
         </div>
       )}
-      <nav className="lv-toc">{['lv.h1', 'lv.h2', 'lv.h3', 'lv.h4', 'lv.h5', 'lv.h6', 'lv.h7', 'lv.h8', 'lv.h9', 'lv.h10'].map((k, i) => <button type="button" key={k} onClick={() => document.getElementById(`lv${i + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{i + 1}. {t(k)}</button>)}</nav>
+      <div className="lv-toc-label">{t('lv.toc')}</div>
+      <nav className="lv-toc">{['lv.h1', 'lv.h2', 'lv.h3', 'lv.h4', 'lv.h5', 'lv.h6', 'lv.h7', 'lv.h8', 'lv.h9', 'lv.h10'].map((k, i) => <button type="button" key={k} onClick={() => document.getElementById(`lv${i + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><span className="lv-toc-n">{i + 1}</span><span className="lv-toc-t">{t(k)}</span><span className="lv-toc-go" aria-hidden="true">›</span></button>)}</nav>
 
       <div id="lv1" />{reset()}
       <H n="1" k="lv.h1" />
@@ -457,6 +458,7 @@ export function Rules({ onClose }) {
       <div id="lv6" />
       <H n="6" k="lv.h6" />
       <p>{t('lv.6.intro')}</p>
+      {!dist && <p className="rules-hint">{t('lv.rolesHint')}</p>}
       {[['terroristes', ['terroriste', 'complice']], ['civils', ['journaliste', 'chercheur', 'medecin', 'garde', 'temoin', 'civil']], ['neutre', ['enqueteur', 'fanatique']]].filter(([, l]) => l.some(inGame)).map(([camp, list]) => (
         <div key={camp} className="rules-camp" style={{ '--cc': CAMP_COLORS[camp] }}>
           <div className="rules-camp-head"><b>{t(`rules.camp.${camp}`)}</b><span>{t(`lv.camp.${camp}`)}</span></div>
@@ -464,7 +466,7 @@ export function Rules({ onClose }) {
             const from = firstCount(r)
             return (
               <div key={r} className="rules-role" style={{ '--rc': ROLES[r].color }}>
-                <div className="rules-role-head"><b>{roleName(r)}</b><span className="tag">{dist ? `×${dist[r]}` : from ? t('rules.from', { n: from }) : t('rules.always')}</span></div>
+                <div className="rules-role-head"><b>{roleName(r)}</b><span className={`rr-count ${dist ? 'here' : from ? 'from' : 'always'}`}>{dist ? t('rules.inThis', { n: dist[r] }) : from ? t('rules.from', { n: from }) : t('rules.always')}</span></div>
                 <div className="rr-line"><span>{t('lv.power')}</span>{t(`role.${r}.p`)}</div>
                 <div className="rr-line"><span>{t('lv.when')}</span>{t(`when.${r}`)}</div>
                 <div className="rr-line"><span>{t('rules.knows')}</span>{t(`rules.knows.${r}${dist && ((r === 'terroriste' && dist.terroriste === 1 && !dist.complice) || (r === 'chercheur' && dist.chercheur === 1)) ? 'Solo' : ''}`)}</div>

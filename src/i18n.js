@@ -1915,3 +1915,7 @@ Object.assign(DICT.en, {
   'pv.h4': 'Delete your data',
   'pv.p4': 'Ask for your account, history or messages to be deleted at any time with “Contact the admin” at the bottom of the home screen. Deletion is quick and permanent.',
 })
+Object.assign(DICT.fr, { 'lv.toc': 'Sommaire' })
+Object.assign(DICT.en, { 'lv.toc': 'Contents' })
+Object.assign(DICT.fr, { 'rules.from': 'À partir de {n} joueurs', 'rules.always': 'Dans toutes les parties', 'rules.inThis': '{n} dans cette partie', 'rules.knows': 'Alliés', 'lv.rolesHint': 'Certains rôles n’apparaissent que dans les grandes parties : c’est indiqué en jaune sous le nom du rôle.' })
+Object.assign(DICT.en, { 'rules.from': 'From {n} players', 'rules.always': 'In every game', 'rules.inThis': '{n} in this game', 'rules.knows': 'Allies', 'lv.rolesHint': 'Some roles only appear in big games: it is shown in yellow under the role name.' })

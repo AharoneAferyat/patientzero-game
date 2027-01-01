@@ -1110,3 +1110,30 @@ body { overflow-wrap: break-word; }
 .privacy li { margin: 4px 0; }
 .privacy .lead { color: var(--text); }
 .modal-box h2 { font-size: clamp(1.4rem, 6.5vw, 2rem); overflow-wrap: normal; word-break: normal; hyphens: manual; padding-right: 90px; }
+
+/* Sommaire des règles : vraies tuiles cliquables */
+.lv-toc-label { font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 14px 0 8px; }
+.lv-toc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; }
+.lv-toc button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line2); padding: 10px 12px; min-height: 52px; font-family: inherit; font-size: .95rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text); cursor: pointer; transition: border-color .15s, background .15s, transform .1s; }
+.lv-toc button:hover, .lv-toc button:focus-visible { border-color: var(--accent); background: #1d1416; }
+.lv-toc button:active { transform: scale(.98); }
+.lv-toc-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; background: var(--accent); color: #fff; font-family: var(--mono); font-weight: 700; font-size: .85rem; }
+.lv-toc-t { flex: 1; min-width: 0; line-height: 1.2; }
+.lv-toc-go { flex: none; color: var(--muted); font-size: 1.3rem; line-height: 1; }
+.lv-toc button:hover .lv-toc-go { color: var(--accent); }
+@media (max-width: 360px) { .lv-toc { grid-template-columns: 1fr; } }
+.lv-toc-t { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+@media (max-width: 520px) { .lv-toc { grid-template-columns: 1fr; gap: 6px; } .lv-toc button { min-height: 46px; padding: 8px 12px; } }
+
+/* Règles : quand un rôle est présent, bien visible */
+.rules-role-head { flex-wrap: wrap; justify-content: space-between; row-gap: 4px; }
+.rr-count { font-family: var(--mono); font-size: .74rem; font-weight: 700; letter-spacing: .03em; padding: 4px 8px; border: 1px solid var(--line2); white-space: nowrap; }
+.rr-count::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; }
+.rr-count.always { color: var(--text); }
+.rr-count.always::before { background: var(--text); border-radius: 50%; }
+.rr-count.from { color: #f2b84b; border-color: #6b5320; background: rgba(242, 184, 75, .08); }
+.rr-count.from::before { background: #f2b84b; }
+.rr-count.here { color: var(--rc); border-color: var(--rc); }
+.rr-count.here::before { background: var(--rc); }
+.rules-hint { font-size: .88rem; color: var(--muted); border-left: 3px solid #f2b84b; padding-left: 10px; }
+.rules-role-head { flex-direction: column; align-items: flex-start; }
