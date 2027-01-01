@@ -1,0 +1,69 @@
+/* ============================================================
+   Refonte ciblée « laboratoire de confinement »
+   On garde l'identité (noir, rouge, bandes, typo condensée + mono),
+   avec : surfaces légèrement bleutées, rouge réservé au danger,
+   vert pâle pour le « sain », ambre pour les alertes,
+   cadres façon moniteurs et petites étiquettes de labo.
+   ============================================================ */
+:root {
+  --bg: #0c0f13; --surface: #141a21; --surface2: #1a222b; --line: #232c36; --line2: #334050;
+  --text: #e8eaec; --muted: #8e98a3;
+  --accent: #d83c48; --accent-dark: #6e1a22; --amber: #d9b66f;
+  --safe: #a8e0c0; --safe-dark: #1d3a2d;
+}
+body { background-image: linear-gradient(rgba(120, 160, 200, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(120, 160, 200, .05) 1px, transparent 1px); }
+
+/* Rouge = danger uniquement : les repères neutres passent en blanc / bleu-gris */
+h3::before { background: var(--muted); }
+.kicker { color: var(--muted); }
+.panel h3 { color: #c9d2db; }
+
+/* Cadres façon moniteur : coins marqués */
+.panel { background: linear-gradient(180deg, rgba(255, 255, 255, .015), transparent 40%), var(--surface); }
+.panel::after { content: ''; position: absolute; inset: -1px; pointer-events: none;
+  background:
+    linear-gradient(var(--line2), var(--line2)) top left / 12px 2px no-repeat,
+    linear-gradient(var(--line2), var(--line2)) top left / 2px 12px no-repeat,
+    linear-gradient(var(--line2), var(--line2)) bottom right / 12px 2px no-repeat,
+    linear-gradient(var(--line2), var(--line2)) bottom right / 2px 12px no-repeat; }
+
+/* Sain / prêt / tutoriel : vert pâle */
+.ready-dot.on { background: var(--safe); border-color: var(--safe); }
+.ready-count.all, .coach-head .kicker, .tuto-btn { color: var(--safe); }
+.coach { border-top-color: var(--safe); }
+.rec-badge.ok { color: var(--safe); border-color: #2f5a46; background: rgba(168, 224, 192, .07); }
+
+/* Virus = rouge ; tir = ambre (deux couleurs + deux formes, jamais la couleur seule) */
+.circle .node.by-virus circle { stroke: var(--accent); fill: #2a0f13; }
+.circle .d-virus circle { fill: var(--accent) !important; }
+.circle .d-virus path { stroke: var(--accent); }
+.circle .node.by-shot circle { stroke: var(--amber); fill: #241d0f; }
+.circle .d-shot circle, .circle .d-shot path { stroke: var(--amber) !important; }
+.dicon.virus path { stroke: var(--accent); } .dicon.virus .fill { fill: var(--accent); }
+.dicon.shot circle, .dicon.shot path { stroke: var(--amber); } .dicon.shot .fill { fill: var(--amber); }
+.circle .node.hl circle { fill: #2a0f13; stroke: var(--accent); }
+.circle .node.hl .num { fill: #ffd0d4; }
+.leg-inf { background: #2a0f13; border-color: var(--accent); }
+.rv-row.up b { color: var(--accent); }
+.timeline .tl-spread::before { background: var(--accent); }
+.timeline .tl-shot::before { background: var(--amber); }
+
+/* Étiquettes de labo sur les grands blocs */
+.circle-panel::before, .public-circle::before, .break-panel::before, .public-side > .panel::before {
+  position: absolute; top: 6px; right: 10px; font-family: var(--mono); font-size: .56rem; letter-spacing: .2em; color: #5d6a77; text-transform: uppercase; }
+.circle-panel::before { content: 'Sujets · cercle'; }
+.public-circle::before { content: 'Sujets · cercle de confinement'; }
+.break-panel::before { content: 'Rapport de manche'; }
+.public-side > .panel::before { content: 'Journal de crise'; }
+.circle-panel .me-line { padding-right: 90px; }
+
+/* Barre de phase : écran de contrôle */
+.phasebar { background: #0f141a; border-color: var(--line2); }
+.phase-label { letter-spacing: .06em; }
+.phasebar .timer-bar { background: #1c242d; }
+.phasebar .timer-bar > div { background: var(--safe); }
+.phasebar.urgent .timer-bar > div { background: var(--accent); }
+
+/* Écran public : tableau de crise */
+.public-live .public-stats { font-family: var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.public-live .public-stats b { color: var(--text); }

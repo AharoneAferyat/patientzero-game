@@ -28,6 +28,8 @@ for (let gi = 0; gi < (Number(process.env.N) || 300); gi++) {
     if (js.includes('"antibody"')) leaks.push('antibody')
     for (const bad of ['later', 'reconnect', 'susp', 'ghost', 'scramble', 'isolate', 'extraLuck', 'lastActAt', 'actedRound', 'pending', 'infection', 'notes', 'missions', 'roles', 'subs', 'antibody', 'used', 'vaccine', 'guard']) if (pub[bad] !== undefined) leaks.push('champ ' + bad)
     if (pub.quar && pub.quar.votes) leaks.push('votes quarantaine')
+    if (pub.infHist) leaks.push('historique du virus pendant la partie')
+    for (const p of Object.values(pub.players || {})) if (p.killedBy) leaks.push('tireur révélé pendant la partie')
     for (const rc of Object.values(pub.recaps || {})) { for (const k of ['susp', 'ghost']) if (rc[k] && Object.keys(rc[k]).some((x) => !['top', 'n'].includes(x))) leaks.push('recap ' + k) }
     if (js.includes('"later"') || js.includes('"reconnect"')) leaks.push('later/reconnect dans le JSON')
     if (pub.missions) leaks.push('missions'); if (pub.settings?.missions !== undefined && typeof pub.settings.missions !== 'boolean') leaks.push('settings.missions')

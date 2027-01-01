@@ -11,6 +11,12 @@ export const CHANGELOG = [
     date: '2026-12-31',
     fr: {
       new: [
+        '1er janvier : un tutoriel interactif pour apprendre à jouer en 5 minutes, avec de faux joueurs.',
+        '1er janvier : trois formules de partie en un clic (Découverte, Classique, Chaos).',
+        '1er janvier : un bouton « Je suis prêt » dans le salon.',
+        '1er janvier : le rôle se découvre en maintenant le doigt sur un dossier confidentiel.',
+        '1er janvier : un écran de fin plus complet (pourquoi on a gagné, détail des points, chiffres de la partie, replay du virus).',
+        '1er janvier : option « Les morts voient tout » (mode spectateur).',
         'Un temps mort entre les manches, avec le récap de la manche (morts, évolution du virus, remède, chronologie).',
         'Une annonce en grand sur tous les téléphones quand quelqu’un meurt ou qu’un message anonyme est envoyé.',
         'Des pouvoirs pour le Fanatique (Revendication), le Complice (Brouillage) et chaque petit rôle.',
@@ -25,6 +31,7 @@ export const CHANGELOG = [
         'On peut jouer sans compte en un clic.',
       ],
       fixed: [
+        '1er janvier : page Confidentialité et protection contre le spam.',
         'Un invité qui quitte la page peut revenir dans le salon avec le même pseudo.',
         'Les messages du Messager passaient inaperçus.',
         'Le nombre d’infectés annoncé en fin de manche prêtait à confusion.',
@@ -32,10 +39,30 @@ export const CHANGELOG = [
     },
     en: {
       new: [
+        'January 1: an interactive tutorial to learn the game in 5 minutes, with fake players.',
+        'January 1: three one-tap game formulas (Discovery, Classic, Chaos).',
+        'January 1: an “I’m ready” button in the lobby.',
+        'January 1: your role is revealed by holding your finger on a classified file.',
+        'January 1: a fuller end screen (why the game was won, points breakdown, game stats, virus replay).',
+        'January 1: “The dead see everything” option (spectator mode).',
+        'A break between rounds, with the round recap (deaths, virus progress, cure, timeline).',
+        'A big announcement on every phone when someone dies or an anonymous message is sent.',
+        'Powers for the Fanatic (Claim), the Accomplice (Scramble) and every mini-role.',
+        'Suspicion, Quarantine, Random events, Last words, Ghost vote and Known missions options.',
+        'The host can reconnect a guest during the game with a QR code.',
       ],
       changed: [
+        'The person chosen for a research no longer knows who started it.',
+        'Any round length, with recommended settings based on the number of players.',
+        'The host can close powers at round start, require a wait between two actions and delay notifications.',
+        'Missions can be turned on whatever the round length.',
+        'You can play without an account in one tap.',
       ],
       fixed: [
+        'January 1: Privacy page and spam protection.',
+        'A guest who leaves the page can come back to the lobby with the same nickname.',
+        'The Messenger’s messages went unnoticed.',
+        'The number of infected shown at the end of a round was confusing.',
       ],
     },
   },

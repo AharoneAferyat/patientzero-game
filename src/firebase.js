@@ -138,6 +138,7 @@ export function composeGame(pub, priv, uid) {
     claim: { [uid]: u.claim }, scramble: { [uid]: u.scramble }, follow: { [uid]: u.follow },
   } : {}
   // v2 : mes votes en cours et mon dernier pouvoir utilisé (délai entre deux actions)
+  g.spect = P.spect || null
   g.mine = uid ? { lastActAt: P.lastActAt || null, suspect: P.suspect || null, ghostVote: P.ghostVote || null, quarVote: P.quarVote || null } : {}
   g.guard = uid && u.guardRound != null ? { [uid]: { round: u.guardRound, target: u.guardTarget } } : {}
   g.virusVote = P.virusVote || null
@@ -159,7 +160,7 @@ export function useAutoResolve(code, game, now, { poll = false } = {}) {
   const tried = useRef({})
   const lastPoll = useRef(0)
   useEffect(() => {
-    if (!game || game.status !== 'playing') return
+    if (!game || game.status !== 'playing' || String(code || '').startsWith('local')) return // tutoriel : pas de serveur
     // le prochain événement à résoudre : un tir qui arrive à l'impact, la fin de la manche ou du temps mort
     const due = []
     for (const at of game.pendingShots || []) if (now >= at + 250) due.push(`s${at}`)

@@ -4,10 +4,11 @@ import { ROLES, SUB_ACTIVE, byNumber, isAlive, activeSpots, missionsOn, opt } fr
 import { useI18n } from './i18n'
 import { Circle, Notes, ConfirmButton, RolesSheetButton, CheckRow, AskModal, useAskPref, Switch, Modal, QR } from './ui'
 import { ShotBanner, DeathOverlay } from './Fx'
-import { PhaseBar, GateBanner, powerGate, PhoneAnnouncer, BreakPanel, Timeline, CircleLegend, SuspectCard, QuarantineCard, LastWordsCard, KnownMissions, neighborIds } from './Live'
+import { PhaseBar, GateBanner, powerGate, PhoneAnnouncer, BreakPanel, Timeline, CircleLegend, SuspectCard, QuarantineCard, LastWordsCard, KnownMissions, neighborIds, RoleReveal, SpectatorPanel } from './Live'
 
 // actFn : utilisé par la démo admin pour jouer à la place d'un faux joueur
-export default function Game({ code, game, pid, actFn = null }) {
+// tutorial : partie d'entraînement locale (annonces et révélation du rôle affichées comme en vrai)
+export default function Game({ code, game, pid, actFn = null, tutorial = false, onRevealed }) {
   const { colon, t, errText } = useI18n()
   const now = useNow()
   const isHost = game.hostId === pid
@@ -28,8 +29,9 @@ export default function Game({ code, game, pid, actFn = null }) {
         <PhaseBar game={game} now={now} />
         <ShotBanner game={game} now={now} />
       </div>
-      {!actFn && <PhoneAnnouncer game={game} pid={pid} />}
-      <DeathOverlay game={game} pid={pid} storageKey={`pz_dead_${code}_${game.createdAt}_${pid}`} contained={!!actFn} />
+      {(!actFn || tutorial) && <PhoneAnnouncer game={game} pid={pid} />}
+      {(!actFn || tutorial) && <RoleReveal game={game} pid={pid} storageKey={`pz_reveal_${code}_${game.createdAt}_${pid}`} onDone={onRevealed} />}
+      <DeathOverlay game={game} pid={pid} storageKey={`pz_dead_${code}_${game.createdAt}_${pid}`} contained={!!actFn && !tutorial} />
       <BreakPanel game={game} now={now}>
         <QuarantineCard game={game} pid={pid} act={act} />
         {isHost && !actFn && <BreakHost game={game} act={act} />}
@@ -335,8 +337,9 @@ function DeadPanel({ game, pid, act }) {
       <h3>{t('dead.title')}</h3>
       <p>{t('dead.text')}</p>
       <LastWordsCard game={game} pid={pid} act={act} />
+      <SpectatorPanel game={game} />
       <SuspectCard game={game} pid={pid} act={act} ghost />
-      {game.settings?.deadBets && (bet ? <BetSummary game={game} bet={bet} /> : <BetForm game={game} pid={pid} act={act} />)}
+      {game.settings?.deadBets && !opt(game, 'deadSee') && (bet ? <BetSummary game={game} bet={bet} /> : <BetForm game={game} pid={pid} act={act} />)}
     </div>
   )
 }

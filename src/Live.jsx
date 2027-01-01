@@ -363,3 +363,106 @@ export function KnownMissions({ game }) {
 
 // Voisins vivants (pour l'Ermite)
 export const neighborIds = (game, pid) => neighborsOf(game, pid)
+
+// ---------- Révélation du rôle au lancement : maintenir appuyé pour voir ----------
+export function RoleReveal({ game, pid, storageKey, onDone }) {
+  const { t, roleName, campName } = useI18n()
+  const [done, setDone] = useState(() => { try { return localStorage.getItem(storageKey) === '1' } catch { return false } })
+  const [show, setShow] = useState(false)
+  const [seen, setSeen] = useState(false)
+  useEffect(() => { if (done) onDone?.() }, [done]) // eslint-disable-line
+  if (done || game.status !== 'playing' || !game.roles?.[pid]) return null
+  const role = game.roles[pid]
+  const sub = role === 'civil' ? game.subs?.[pid] : null
+  const R = ROLES[role] || {}
+  const close = () => { try { localStorage.setItem(storageKey, '1') } catch { /* rien */ } setDone(true) }
+  const on = (e) => { e.preventDefault(); setShow(true); setSeen(true) }
+  const off = () => setShow(false)
+  return createPortal(
+    <div className="reveal" role="dialog" aria-modal="true" aria-label={t('rv.title')}>
+      <div className="reveal-kicker">{t('rv.kicker', { n: game.players[pid]?.number })}</div>
+      <h2 className="reveal-title">{t('rv.title')}</h2>
+      <button type="button" className={`reveal-card ${show ? 'open' : ''}`} style={{ '--rc': R.color }}
+        onPointerDown={on} onPointerUp={off} onPointerLeave={off} onPointerCancel={off} onContextMenu={(e) => e.preventDefault()}
+        onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') on(e) }} onKeyUp={off} aria-pressed={show}>
+        {show ? (
+          <span className="reveal-inner">
+            <span className="reveal-camp">{t('g.camp', { c: campName(R.camp) })}</span>
+            <span className="reveal-role">{roleName(role)}</span>
+            {sub && <span className="reveal-sub">{t(`sub.${sub}`)}</span>}
+            <span className="reveal-line"><b>{t('g.goal')}</b> {t(`role.${role}.o`)}</span>
+            <span className="reveal-line"><b>{t('lv.power')}</b> {sub ? t(`sub.${sub}.p`) : t(`role.${role}.p`)}</span>
+            {R.camp === 'neutre' && <span className="reveal-line solo">{t('g.solo')}</span>}
+          </span>
+        ) : (
+          <span className="reveal-hold"><span className="reveal-eye" aria-hidden="true" />{t('rv.hold')}<small>{t('rv.hide')}</small></span>
+        )}
+      </button>
+      <button type="button" className="primary red big reveal-go" disabled={!seen} onClick={close}>{seen ? t('rv.go') : t('rv.first')}</button>
+    </div>, document.body)
+}
+
+// ---------- Mode spectateur (option) : ce que voit un mort ----------
+export function SpectatorPanel({ game }) {
+  const { t, roleName } = useI18n()
+  const sp = game.spect
+  if (!sp) return null
+  const inf = new Set(sp.infected || [])
+  return (
+    <div className="action spect">
+      <div className="action-head"><b>{t('sp.title')}</b><span className="badge">{t('sp.secret')}</span></div>
+      <p className="muted small">{t('sp.d')}</p>
+      <ul className="spect-list">
+        {byNumber(game).map((id) => {
+          const p = game.players[id]; const r = sp.roles?.[id]
+          return (
+            <li key={id} className={p.alive ? '' : 'dead'} style={{ '--rc': ROLES[r]?.color }}>
+              <span className="tnum">{p.number}</span><span className="sp-name">{p.name}</span>
+              <span className="sp-role">{roleName(r, r === 'civil' ? sp.subs?.[id] : null)}</span>
+              {inf.has(id) && <span className="tag inf-tag">{t('sp.inf')}</span>}
+              {sp.antibody === id && <span className="tag">{t('end.antibody')}</span>}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+// ---------- Replay du virus (fin de partie) : le cercle manche par manche ----------
+export function VirusReplay({ game, Circle }) {
+  const { t } = useI18n()
+  const hist = game.infHist || {}
+  const rounds = Object.keys(hist).map(Number).sort((a, b) => a - b)
+  const [i, setI] = useState(0)
+  const [play, setPlay] = useState(false)
+  useEffect(() => {
+    if (!play) return
+    if (i >= rounds.length - 1) { setPlay(false); return }
+    const tm = setTimeout(() => setI((x) => x + 1), 1400)
+    return () => clearTimeout(tm)
+  }, [play, i, rounds.length])
+  if (!rounds.length) return null
+  const r = rounds[Math.min(i, rounds.length - 1)]
+  const snap = hist[r] || {}
+  const inf = new Set(snap.inf || []), dead = new Set(snap.dead || [])
+  // Cercle figé à la fin de la manche r (les morts d'après sont encore vivants)
+  const players = Object.fromEntries(Object.entries(game.players).map(([id, p]) => [id, { ...p, alive: !dead.has(id), deathCause: dead.has(id) ? p.deathCause : null }]))
+  const view = { ...game, players, quar: null }
+  return (
+    <div className="panel replay">
+      <h3>{t('rp.title')}</h3>
+      <p className="muted small">{t('rp.d')}</p>
+      <div className="replay-circle" data-inf={[...inf].join(' ')}>
+        <Circle game={view} size={300} highlight={inf} />
+      </div>
+      <div className="replay-legend"><span><i className="leg-inf" />{t('rp.inf', { n: inf.size })}</span><span>{t('rp.dead', { n: dead.size })}</span></div>
+      <div className="replay-ctl">
+        <button type="button" disabled={i === 0} onClick={() => { setPlay(false); setI(i - 1) }} aria-label={t('ex.prev')}>←</button>
+        <b>{t('rp.round', { n: r })}</b>
+        <button type="button" disabled={i >= rounds.length - 1} onClick={() => { setPlay(false); setI(i + 1) }} aria-label={t('ex.next')}>→</button>
+        <button type="button" className={play ? 'on' : ''} onClick={() => { if (i >= rounds.length - 1) setI(0); setPlay(!play) }}>{play ? t('rp.pause') : t('rp.play')}</button>
+      </div>
+    </div>
+  )
+}

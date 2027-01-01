@@ -10,10 +10,11 @@ import PublicScreen from './Public'
 import End, { Leaderboard } from './End'
 import { SupportLink } from './Support'
 import Admin from './Admin'
+import Tutorial from './Tutorial'
 
 function readUrl() {
   const p = new URLSearchParams(window.location.search)
-  return { code: (p.get('g') || '').toUpperCase() || null, screen: p.get('ecran') === '1', admin: p.has('admin'), rc: p.get('rc') || null }
+  return { code: (p.get('g') || '').toUpperCase() || null, screen: p.get('ecran') === '1', admin: p.has('admin'), rc: p.get('rc') || null, tuto: p.has('tuto') }
 }
 export function go(code, screen = false) {
   const url = code ? `?g=${code}${screen ? '&ecran=1' : ''}` : window.location.pathname
@@ -42,10 +43,14 @@ function Shell() {
   if (loc.admin) content = <Admin />
   else if (loc.code && loc.screen) content = <PublicScreen code={loc.code} />
   else if (!session.ready) content = <div className="center-box"><p className="muted">{t('loading')}</p></div>
+  else if (loc.tuto) content = <Tutorial account={account} />
   else if (loc.code && loc.rc) content = <Reconnect code={loc.code} token={loc.rc} onLogged={setAccount} />
   else if (!account) content = <AccountScreen onLogged={setAccount} joinCode={loc.code} />
   else if (!loc.code) content = <Home account={account} onLogout={async () => { await logout(); setAccount(null) }} />
   else content = <GameRouter code={loc.code} account={account} />
+  // Le bloc « C'est quoi Patient Zero ? » n'apparaît que sur l'accueil
+  const seo = document.getElementById('seo-about')
+  if (seo) seo.hidden = !!(loc.code || loc.admin || loc.tuto)
   // Classement accessible seulement hors partie
   return <div className="app"><div className="hazard" /><TopBar ranking={!loc.code && !loc.admin && !!account} screen={!!(loc.code && loc.screen)} admin={loc.admin} />{content}</div>
 }
@@ -88,6 +93,7 @@ function AccountScreen({ onLogged, joinCode = null }) {
         <div className="panel steps-panel">
           <h3>{t('steps.title')}</h3>
           <ol className="steps3"><li>{t('steps.1')}</li><li>{t('steps.2')}</li><li>{t('steps.3')}</li></ol>
+          <button type="button" className="tuto-btn" onClick={() => { window.history.pushState({}, '', '?tuto=1'); window.dispatchEvent(new Event('popstate')) }}>{t('tu.start')}</button>
         </div>
       )}
       <div className="acc-alt">

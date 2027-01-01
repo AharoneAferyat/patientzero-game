@@ -122,7 +122,21 @@ export const breakSeconds = (s) => (s?.breakSeconds != null ? clampStep(s.breakS
 export const lockSeconds = (s) => (s?.lockSeconds != null ? clampStep(s.lockSeconds, 0, LOCK_MAX_S, TIME_STEP_S) : 0)
 export const cooldownSeconds = (s) => (s?.cooldownSeconds != null ? clampStep(s.cooldownSeconds, 0, COOLDOWN_MAX_S, TIME_STEP_S) : 0)
 // Options activables (valeur par défaut si l'hôte n'a rien touché)
-export const OPTION_DEFAULTS = { vibrate: true, suspicion: true, lastWords: true, quarantine: false, events: false, ghosts: false, enqPlus: false, notifDelay: true, knownMissions: false }
+export const OPTION_DEFAULTS = { vibrate: true, suspicion: true, lastWords: true, quarantine: false, events: false, ghosts: false, enqPlus: false, notifDelay: true, knownMissions: false, deadSee: false }
+// Formules de partie en un clic (réglages appliqués par l'hôte dans le salon)
+export const PRESETS = {
+  decouverte: { missions: false, contact: false, decoys: false, lockSeconds: 0, cooldownSeconds: 0, breakSeconds: 60, notifDelay: false, suspicion: true, lastWords: true, vibrate: true, quarantine: false, events: false, ghosts: false, enqPlus: false, knownMissions: false, deadSee: true, deadBets: false },
+  classique: { missions: true, missionsPerPower: 1, contact: true, decoys: true, notifDelay: true, suspicion: true, lastWords: true, vibrate: true, quarantine: false, events: false, ghosts: false, enqPlus: false, knownMissions: false, deadSee: false, deadBets: true },
+  chaos: { missions: true, missionsPerPower: 1, contact: true, decoys: true, notifDelay: true, suspicion: true, lastWords: true, vibrate: true, quarantine: true, events: true, ghosts: true, enqPlus: true, knownMissions: true, deadSee: false, deadBets: true },
+}
+// Durées de la formule selon le nombre de joueurs (Découverte : manches plus courtes)
+export function presetSettings(name, n) {
+  const rec = recommended(n)
+  const base = PRESETS[name] || PRESETS.classique
+  const times = name === 'decouverte' ? { roundSeconds: Math.max(ROUND_MIN_S, rec.roundMin), breakSeconds: 60, lockSeconds: 0, cooldownSeconds: 0 }
+    : { roundSeconds: rec.roundSeconds, breakSeconds: rec.breakSeconds, lockSeconds: rec.lockSeconds, cooldownSeconds: rec.cooldownSeconds }
+  return { ...base, ...times, preset: name }
+}
 export const opt = (g, k) => { const v = g?.settings?.[k]; return v == null ? !!OPTION_DEFAULTS[k] : !!v }
 // Réglages conseillés selon le nombre de joueurs
 export function recommended(n) {
@@ -366,7 +380,7 @@ export function startGame(g, now, rng = Math.random) {
   g.cure = { streak: 0, impossible: !ids.some((id) => g.roles[id] === 'chercheur') }
   g.infection = {}; g.pending = {}; g.used = {}; g.notes = {}; g.feed = {}; g.bets = {}
   g.vaccine = {}; g.guard = {}; g.pendingShots = {}
-  g.later = {}; g.lastActAt = {}; g.actedRound = {}; g.log = {}; g.recaps = {}; g.susp = {}; g.ghost = {}
+  g.later = {}; g.lastActAt = {}; g.actedRound = {}; g.log = {}; g.recaps = {}; g.susp = {}; g.ghost = {}; g.infHist = {}
   g.quar = {}; g.scramble = {}; g.extraLuck = {}; g.isolate = {}; g.lastWords = {}; g.events = {}; g.reconnect = {}
   g.contact = { known: {}, fails: {}, max: {} }
   if (contactOn(g)) for (const id of ids) {
@@ -794,6 +808,7 @@ export function setResearch(g, pid, target, now) {
 }
 
 export function setBet(g, pid, bet, now) {
+  if (opt(g, 'deadSee')) fail('err.betsSpect') // les morts voient tout : pas de pari
   norm(g)
   if (g.status !== 'playing') fail('err.notPlaying')
   if (!g.settings.deadBets) fail('err.betsOff')
@@ -880,6 +895,7 @@ export function resolveRound(g, now, { force = false } = {}) {
   }
   g.pending = {}
   norm(g)
+  snapshotInfection(g, r)
   const infNext = Object.keys(g.players).filter((id) => alive(id) && inf[id] != null && inf[id] <= r + 1).length
   for (const id of virusDeaths) logEvent(g, g.roundEndsAt && now > g.roundEndsAt ? g.roundEndsAt : now, 'tl.death', { target: id, cause: 'virus', ...shownIdentity(g, id) })
   if (newly.size + virusHit) logEvent(g, g.roundEndsAt && now > g.roundEndsAt ? g.roundEndsAt : now, 'tl.spread', { n: newly.size + virusHit })
@@ -996,12 +1012,44 @@ export function endGame(g, now, winner, reason) {
   g.pausedRemaining = null
   g.phase = 'round'; g.breakEndsAt = null
   releaseLater(g, now, { force: true })
-  g.result = { winner, reason, at: now, round: g.round }
+  g.result = { winner, reason, at: now, round: g.round, how: howItEnded(g, reason) }
+  // Historique du virus pour le replay de fin : état de la dernière manche
+  snapshotInfection(g, g.round)
   const { points, details } = computePoints(g)
   g.result.points = points
   g.result.details = details
   addFeed(g, now, 'f.end', { winner, reason }, 'end')
   return g
+}
+
+// Pourquoi la partie s'est terminée, en une phrase : { k, p }
+export function howItEnded(g, reason) {
+  const ids = Object.keys(g.players)
+  if (reason === 'r.cure') return { k: 'how.cure', p: { n: g.round } }
+  if (reason === 'r.hostStop') return { k: 'how.stopped', p: { n: g.round } }
+  if (reason === 'r.allTerroDead') {
+    const terr = ids.filter((id) => g.roles[id] === 'terroriste').sort((a, b) => (g.players[b].deathAt || 0) - (g.players[a].deathAt || 0) || (g.players[b].deathRound || 0) - (g.players[a].deathRound || 0))
+    const last = terr[0]
+    const P = last && g.players[last]
+    if (!P) return { k: 'how.allTerroDead', p: {} }
+    if (P.deathCause === 'balle' && P.killedBy) return { k: 'how.lastTerroShot', p: { target: last, by: P.killedBy, n: P.deathRound } }
+    return { k: 'how.lastTerroVirus', p: { target: last, n: P.deathRound } }
+  }
+  if (reason === 'r.onlyTerro') {
+    const alive = ids.filter((id) => isAlive(g, id)).length
+    return { k: 'how.onlyTerro', p: { n: alive, r: g.round } }
+  }
+  return { k: 'how.other', p: {} }
+}
+// Photo de l'épidémie à la fin d'une manche (secrète pendant la partie, publiée à la fin pour le replay)
+export function snapshotInfection(g, r) {
+  g.infHist = obj(g.infHist)
+  const inf = [], dead = []
+  for (const id of Object.keys(g.players)) {
+    if (!isAlive(g, id)) dead.push(id)
+    else if (g.infection?.[id] != null) inf.push(id)
+  }
+  g.infHist[r] = { inf, dead }
 }
 
 export function computePoints(g) {

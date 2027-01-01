@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { api } from './firebase'
 import { GESTURE_COUNT, MAX_MISSIONS_PER_POWER, gesturePool, SPOTS, activeSpots, SUBS, subPoolOf, SHOT_DELAYS, DEFAULT_SHOT_DELAY, ROLES, ROLE_ORDER, activeDistribution, defaultDistribution, validateDistribution, distTotal, MIN_PLAYERS, MAX_PLAYERS,
-  roundSeconds, missionsOn, breakSeconds, lockSeconds, cooldownSeconds, opt, recommended, ROUND_MIN_S, ROUND_MAX_S, ROUND_STEP_S, BREAK_MAX_S, LOCK_MAX_S, COOLDOWN_MAX_S, TIME_STEP_S } from './engine'
+  roundSeconds, missionsOn, breakSeconds, lockSeconds, cooldownSeconds, opt, recommended, presetSettings, ROUND_MIN_S, ROUND_MAX_S, ROUND_STEP_S, BREAK_MAX_S, LOCK_MAX_S, COOLDOWN_MAX_S, TIME_STEP_S } from './engine'
 import { useI18n } from './i18n'
 import { QR, RolesSheetButton, Section, Switch, Segmented, ConfirmButton, Chip, Stepper, fmtTime } from './ui'
 import { go } from './App'
@@ -21,7 +21,12 @@ export default function Lobby({ code, game, pid }) {
   const [error, setError] = useState(null)
   const [copied, setCopied] = useState(false)
   const link = `${window.location.origin}${window.location.pathname}?g=${code}`
-  const save = (patch) => api('settings', { code, patch }).catch((e) => setError(errText(e, game)))
+  // Un réglage changé à la main : la formule choisie n'est plus « pure »
+  const save = (patch) => api('settings', { code, patch: 'preset' in patch ? patch : { ...patch, preset: null } }).catch((e) => setError(errText(e, game)))
+  const readyN = Object.values(game.players || {}).filter((p) => p.ready).length
+  const allReady = n >= MIN_PLAYERS && readyN >= n - 1 // l'hôte n'a pas besoin de se dire prêt
+  const meReady = !!game.players?.[pid]?.ready
+  const setReady = (v) => api('ready', { code, ready: v }).catch((e) => setError(errText(e, game)))
   const distErr = validateDistribution(dist, n)
   const delayLabel = (s.shotDelay ?? DEFAULT_SHOT_DELAY) === 0 ? t('lobby.instant') : `${s.shotDelay ?? DEFAULT_SHOT_DELAY} s`
 
@@ -59,11 +64,13 @@ export default function Lobby({ code, game, pid }) {
         <ul className="players">
           {players.map(([id, p]) => (
             <li key={id}>
-              <span>{p.name} {id === pid ? <span className="muted">{t('lobby.you')}</span> : null}{id === game.hostId ? <span className="tag">{t('lobby.host')}</span> : null}{p.guest ? <span className="tag muted">{t('acc.guestTag')}</span> : null}</span>
+              <span><span className={`ready-dot ${p.ready || id === game.hostId ? 'on' : ''}`} role="img" aria-label={p.ready || id === game.hostId ? t('lobby.readyYes') : t('lobby.readyNo')} />{p.name} {id === pid ? <span className="muted">{t('lobby.you')}</span> : null}{id === game.hostId ? <span className="tag">{t('lobby.host')}</span> : null}{p.guest ? <span className="tag muted">{t('acc.guestTag')}</span> : null}</span>
               {isHost && id !== pid && <button className="tiny" onClick={() => kick(id)}>×</button>}
             </li>
           ))}
         </ul>
+        <p className={`ready-count ${allReady ? 'all' : ''}`}>{t('lobby.readyN', { k: readyN + (game.players?.[game.hostId]?.ready ? 0 : 1), n })}</p>
+        {!isHost && <button className={`ready-btn ${meReady ? 'on' : ''}`} aria-pressed={meReady} onClick={() => setReady(!meReady)}>{meReady ? t('lobby.imReady') : t('lobby.setReady')}</button>}
         {!isHost && <button className="ghost" onClick={leave}>{t('btn.leave')}</button>}
         {isHost && <ConfirmButton className="ghost" onConfirm={cancel}>{t('btn.cancelGame')}</ConfirmButton>}
       </div>
@@ -71,7 +78,16 @@ export default function Lobby({ code, game, pid }) {
       {isHost ? (
         <div className="panel settings-panel">
           <h3>{t('lobby.settings')}</h3>
-          <Section open title={t('set.rhythm')} summary={`${fmtTime(rs * 1000)} · ${t('set.breakShort', { s: fmtS(breakSeconds(s)) })} · ${delayLabel}`}>
+          <div className="field-label">{t('preset.title')}</div>
+          <div className="presets">
+            {['decouverte', 'classique', 'chaos'].map((k) => (
+              <button key={k} type="button" className={`preset ${s.preset === k ? 'sel' : ''}`} aria-pressed={s.preset === k} onClick={() => save(presetSettings(k, Math.max(MIN_PLAYERS, n)))}>
+                <b>{t(`preset.${k}`)}</b><small>{t(`preset.${k}.d`)}</small>
+              </button>
+            ))}
+          </div>
+          <p className="muted small">{s.preset ? t('preset.active', { p: t(`preset.${s.preset}`) }) : t('preset.custom')}</p>
+          <Section title={t('set.rhythm')} summary={`${fmtTime(rs * 1000)} · ${t('set.breakShort', { s: fmtS(breakSeconds(s)) })} · ${delayLabel}`}>
             <Stepper label={t('set.roundLen')} value={rs} min={ROUND_MIN_S} max={ROUND_MAX_S} step={ROUND_STEP_S} format={(v) => fmtTime(v * 1000)} onChange={(v) => save({ roundSeconds: v })}
               rec={[rec.roundMin, rec.roundMax]} recLabel={t('set.recRound', { n: Math.max(MIN_PLAYERS, n), a: fmtTime(rec.roundMin * 1000), b: fmtTime(rec.roundMax * 1000) })} />
             <Stepper label={t('set.break')} hint={t('set.break.d')} value={breakSeconds(s)} min={0} max={BREAK_MAX_S} step={TIME_STEP_S} format={fmtS} onChange={(v) => save({ breakSeconds: v })}
@@ -103,8 +119,8 @@ export default function Lobby({ code, game, pid }) {
               </>
             )}
           </Section>
-          <Section title={t('set.fun')} summary={['suspicion', 'lastWords', 'vibrate', 'quarantine', 'events', 'ghosts', 'enqPlus'].filter((k) => opt(g0, k)).map((k) => t(`opt.${k}.short`)).join(' · ') || '—'}>
-            {['suspicion', 'lastWords', 'vibrate', 'quarantine', 'events', 'ghosts', 'enqPlus'].map((k) => (
+          <Section title={t('set.fun')} summary={['suspicion', 'lastWords', 'vibrate', 'quarantine', 'events', 'ghosts', 'deadSee', 'enqPlus'].filter((k) => opt(g0, k)).map((k) => t(`opt.${k}.short`)).join(' · ') || '—'}>
+            {['suspicion', 'lastWords', 'vibrate', 'quarantine', 'events', 'ghosts', 'deadSee', 'enqPlus'].map((k) => (
               <Switch key={k} label={t(`opt.${k}`)} hint={t(`opt.${k}.d`)} value={opt(g0, k)} onChange={(v) => save({ [k]: v })} />
             ))}
           </Section>
@@ -127,7 +143,7 @@ export default function Lobby({ code, game, pid }) {
             <div className="tile"><span>{t('set.break')}</span><b>{fmtS(breakSeconds(s))}</b></div>
             <div className="tile"><span>{t('set.missions')}</span><b>{mOn ? t('yes') : t('no')}</b></div>
             <div className="tile"><span>{t('lobby.shotDelay')}</span><b>{delayLabel}</b></div>
-            {['suspicion', 'lastWords', 'quarantine', 'events', 'ghosts', 'enqPlus', 'knownMissions'].filter((k) => opt(g0, k)).map((k) => <div key={k} className="tile"><span>{t(`opt.${k}.short`)}</span><b>{t('yes')}</b></div>)}
+            {['suspicion', 'lastWords', 'quarantine', 'events', 'ghosts', 'deadSee', 'enqPlus', 'knownMissions'].filter((k) => opt(g0, k)).map((k) => <div key={k} className="tile"><span>{t(`opt.${k}.short`)}</span><b>{t('yes')}</b></div>)}
             <div className="tile"><span>{t('set.bilingual')}</span><b>{s.bilingual ? t('yes') : t('no')}</b></div>
             <div className="tile"><span>{t('set.contact')}</span><b>{s.contact ? t('yes') : t('no')}</b></div>
             <div className="tile"><span>{t('set.bets')}</span><b>{s.deadBets ? t('yes') : t('no')}</b></div>
@@ -142,7 +158,7 @@ export default function Lobby({ code, game, pid }) {
 
       {isHost ? (
         <>
-          <button className="primary red big" disabled={n < MIN_PLAYERS || n > MAX_PLAYERS || !!distErr} onClick={start}>{t('btn.start')}</button>
+          <button className={`primary red big ${allReady ? 'pulse' : ''}`} disabled={n < MIN_PLAYERS || n > MAX_PLAYERS || !!distErr} onClick={start}>{allReady ? t('btn.startReady') : t('btn.start')}</button>
           {error && <p className="error">{error}</p>}
         </>
       ) : <p className="muted center">{t('lobby.wait')}</p>}

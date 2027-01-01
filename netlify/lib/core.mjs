@@ -54,89 +54,9 @@ const TEMP_PIN_MS = 48 * 3600 * 1000
 const MAX_FAILS = 5
 const LOCK_MS = 10 * 60 * 1000
 
-// ---------- Vues publique / privée d'une partie ----------
-export function publicView(g) {
-  const players = {}
-  for (const [id, p] of Object.entries(g.players || {})) {
-    players[id] = { name: p.name, guest: p.guest || null, accountId: p.accountId || id, joinedAt: p.joinedAt || 0, number: p.number ?? null, alive: p.alive ?? null, deathRound: p.deathRound ?? null, deathCause: p.deathCause ?? null, deathAt: p.deathAt ?? null }
-  }
-  const deadRoles = {}, deadSubs = {}
-  for (const [id, p] of Object.entries(g.players || {})) {
-    if (p.alive === false && g.roles?.[id]) { const s = E.shownIdentity(g, id); deadRoles[id] = s.role; if (s.sub) deadSubs[id] = s.sub }
-  }
-  const pub = {
-    code: g.code, hostId: g.hostId, status: g.status, createdAt: g.createdAt || 0, v: g.v || 0,
-    settings: g.settings || {}, players, deadRoles, deadSubs,
-    round: g.round ?? null, roundEndsAt: g.roundEndsAt ?? null, pausedRemaining: g.pausedRemaining ?? null,
-    feed: g.feed || {}, cure: g.cure || {}, scored: g.scored || null, demo: !!g.demo,
-    // tirs en cours : seulement l'heure d'impact (ni tireur ni cible)
-    pendingShots: Object.values(g.pendingShots || {}).map((x) => x.resolveAt).sort(),
-    // v2 : temps mort, récaps et chronologie (publics, sans nommer les auteurs des actions secrètes)
-    phase: g.phase || 'round', breakEndsAt: g.breakEndsAt ?? null, roundStartedAt: g.roundStartedAt ?? null,
-    recaps: g.recaps || {}, log: g.log || {}, lastWords: g.lastWords || {}, events: g.events || {},
-    quar: g.quar ? { who: g.quar.who || null, round: g.quar.round || null, nVotes: Object.keys(g.quar.votes || {}).length } : null,
-    knownMissions: E.opt(g, 'knownMissions') && g.missions ? knownMissionList(g) : null,
-  }
-  if (g.status === 'ended' && g.result) pub.result = { ...g.result, roles: g.roles || {}, subs: g.subs || {}, antibody: g.antibody || null }
-  return clean(pub)
-}
-
-// Liste des gestes / lieux utilisés dans la partie (option « missions connues ») : sans dire qui ni pour quoi
-export function knownMissionList(g) {
-  const seen = new Map()
-  const addStep = (x) => { if (!x || typeof x !== 'object') return; const k = JSON.stringify({ g: x.g ?? null, c: x.c ?? null, loc: x.loc ?? null }); if (!seen.has(k)) seen.set(k, { g: x.g ?? null, c: x.c ?? null, loc: x.loc ?? null }) }
-  const walk = (m) => { if (!m || typeof m !== 'object') return; if (Array.isArray(m.seq)) m.seq.forEach(addStep); else if (Array.isArray(m)) m.forEach(walk); else Object.values(m).forEach((v) => { if (v && typeof v === 'object' && (Array.isArray(v.seq) || Array.isArray(v))) walk(v) }) }
-  for (const m of Object.values(g.missions || {})) walk(m)
-  return [...seen.values()].sort((a, b) => JSON.stringify(a) < JSON.stringify(b) ? -1 : 1)
-}
-
-export function privateViews(g) {
-  const out = {}
-  const ids = Object.keys(g.players || {})
-  for (const id of ids) {
-    const role = g.roles?.[id]
-    if (!role) { out[id] = { joined: true }; continue }
-    const isT = role === 'terroriste', isR = role === 'chercheur'
-    const sub = role === 'civil' ? (g.subs?.[id] || null) : null
-    const u = g.used || {}
-    out[id] = {
-      role, sub,
-      twins: sub === 'jumeau' ? E.knownAllies(g, id) : [],
-      missions: g.missions?.[id] || {},
-      notes: g.notes?.[id] || {},
-      allies: sub === 'jumeau' ? [] : E.knownAllies(g, id),
-      allyRoles: Object.fromEntries((sub === 'jumeau' ? [] : E.knownAllies(g, id)).map((o) => [o, g.roles[o]])),
-      contact: E.contactInfo(g, id),
-      used: {
-        bullet: !!u.bullet?.[id], antidote: !!u.antidote?.[id], test: !!u.test?.[id],
-        shotRound: u.shotRound?.[id] ?? null, journalRound: u.journalRound?.[id] ?? null, virus: isT ? !!u.virus : null,
-        vaccine: !!u.vaccine?.[id], witness: !!u.witness?.[id], minor: !!u.minor?.[id], luck: !!u.luck?.[id],
-        claim: !!u.claim?.[id], scramble: !!u.scramble?.[id], follow: !!u.follow?.[id],
-        guardRound: g.guard?.[id]?.round ?? null, guardTarget: g.guard?.[id]?.target ?? null,
-      },
-      // Seul celui qui a proposé le virus connaît la cible
-      pendingVirus: isT && g.pending?.virus ? (E.knows(g, id, g.pending.virus.by) ? g.pending.virus : { secret: true }) : null,
-      virusVote: isT && g.pending?.virusVote ? {
-        mine: g.pending.virusVote.by === id,
-        by: g.pending.virusVote.by === id || E.knows(g, id, g.pending.virusVote.by) ? g.pending.virusVote.by : null,
-        target: E.knows(g, id, g.pending.virusVote.by) ? g.pending.virusVote.target : null,
-        voted: g.pending.virusVote.votes?.[id] === true,
-        yes: Object.keys(g.pending.virusVote.votes || {}).filter((v) => E.livingTerrorists(g).includes(v)).length,
-        total: E.livingTerrorists(g).length,
-      } : null,
-      pendingAntidote: g.pending?.antidote?.[id] || null,
-      research: isR && g.pending?.research ? (E.knows(g, id, g.pending.research.by) ? g.pending.research : { target: g.pending.research.target }) : null,
-      bet: g.bets?.[id] || null,
-      missionUses: g.missionUses?.[id] || {},
-      // v2
-      lastActAt: g.lastActAt?.[id] || null,
-      suspect: g.susp?.[g.round]?.[id] || null,
-      ghostVote: g.ghost?.[g.round]?.[id] || null,
-      quarVote: g.quar?.votes?.[id] || null,
-    }
-  }
-  return clean(out)
-}
+// ---------- Vues publique / privée d'une partie : dans src/views.js (partagé avec le tutoriel) ----------
+import { publicView, privateViews, knownMissionList } from '../../src/views.js'
+export { publicView, privateViews, knownMissionList }
 
 // ---------- API ----------
 // ctx = { db, auth: { createCustomToken(uid, claims), verifyIdToken(token) }, now() }
@@ -578,6 +498,18 @@ export function makeApi(ctx) {
       return { token: await tokenFor(pid, { guest: true }), account: { id: pid, name, guest: true } }
     },
 
+    // Salon : « Je suis prêt »
+    async ready({ code, ready }, uid) {
+      needUser(uid)
+      await mutate(code, (g) => {
+        memberOf(g, uid)
+        if (g.status !== 'lobby') fail('err.alreadyStarted')
+        g.players[uid].ready = !!ready
+        return g
+      })
+      return {}
+    },
+
     async kick({ code, target }, uid) {
       needUser(uid)
       await mutate(code, (g) => {
@@ -600,6 +532,7 @@ export function makeApi(ctx) {
         if ('roundMinutes' in p) s.roundMinutes = Math.max(2, Math.min(15, Math.round(Number(p.roundMinutes) || 5)))
         if ('roundSeconds' in p) { s.roundSeconds = E.roundSeconds({ roundSeconds: p.roundSeconds }); s.roundMinutes = Math.round(s.roundSeconds / 60) }
         if ('breakSeconds' in p) s.breakSeconds = E.breakSeconds({ breakSeconds: p.breakSeconds })
+        if ('preset' in p) s.preset = E.PRESETS[p.preset] ? p.preset : null
         if ('lockSeconds' in p) s.lockSeconds = E.lockSeconds({ lockSeconds: p.lockSeconds })
         if ('cooldownSeconds' in p) s.cooldownSeconds = E.cooldownSeconds({ cooldownSeconds: p.cooldownSeconds })
         for (const k of ['decoys', 'survivalBonus', 'deadBets', 'contact', 'bilingual', 'missions', ...Object.keys(E.OPTION_DEFAULTS)]) if (k in p) s[k] = !!p[k]

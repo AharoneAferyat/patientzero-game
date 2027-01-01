@@ -90,8 +90,8 @@ export function Timer({ game, now, big = false }) {
 }
 
 // ---------- Cercle des joueurs ----------
-export function Circle({ game, me, size = 320, big = false }) {
-  const { colon, roleName } = useI18n()
+export function Circle({ game, me, size = 320, big = false, highlight = null }) {
+  const { colon, roleName, t } = useI18n()
   const ids = byNumber(game)
   const n = ids.length || 1
   // Écran public : nœuds et textes plus gros pour être lus de loin
@@ -99,7 +99,8 @@ export function Circle({ game, me, size = 320, big = false }) {
   const R = size / 2 - 36 * k
   const c = size / 2
   return (
-    <svg className={`circle ${big ? 'circle-big' : ''}`} viewBox={`0 0 ${size} ${size}`} width="100%" style={big ? undefined : { maxWidth: size }}>
+    <svg className={`circle ${big ? 'circle-big' : ''}`} viewBox={`0 0 ${size} ${size}`} width="100%" style={big ? undefined : { maxWidth: size }} role="img"
+      aria-label={ids.map((id) => { const p = game.players[id]; return `${p.number} ${p.name}${p.alive === false ? ` (${t('g.dead')}, ${t(`cause.${p.deathCause}`)})` : ''}` }).join(', ')}>
       <circle cx={c} cy={c} r={R} className="ring" />
       {ids.map((id, i) => {
         const p = game.players[id]
@@ -112,7 +113,7 @@ export function Circle({ game, me, size = 320, big = false }) {
         const quar = !dead && game.quar?.who === id && game.quar?.round === game.round
         const q = 8 * k
         return (
-          <g key={id} className={`node ${dead ? `dead ${shot ? 'by-shot' : 'by-virus'}` : ''} ${id === me ? 'me' : ''} ${quar ? 'quar' : ''}`}>
+          <g key={id} className={`node ${dead ? `dead ${shot ? 'by-shot' : 'by-virus'}` : ''} ${id === me ? 'me' : ''} ${quar ? 'quar' : ''} ${highlight?.has(id) && !dead ? 'hl' : ''}`}>
             <circle cx={x} cy={y} r={17 * k} />
             {shot && <g className="d-shot"><circle cx={x} cy={y} r={q} /><path d={`M${x} ${y - 13 * k}V${y - 4 * k}M${x} ${y + 4 * k}V${y + 13 * k}M${x - 13 * k} ${y}H${x - 4 * k}M${x + 4 * k} ${y}H${x + 13 * k}`} /></g>}
             {dead && !shot && <g className="d-virus"><circle cx={x} cy={y} r={5 * k} />{[0, 60, 120, 180, 240, 300].map((a) => { const rr = (a * Math.PI) / 180; return <path key={a} d={`M${x + 6 * k * Math.cos(rr)} ${y + 6 * k * Math.sin(rr)}L${x + 11 * k * Math.cos(rr)} ${y + 11 * k * Math.sin(rr)}`} /> })}</g>}
@@ -487,13 +488,14 @@ export function Rules({ onClose }) {
 
       <div id="lv9" />{reset()}
       <H n="9" k="lv.h9" />
-      {g && !['suspicion', 'quarantine', 'ghosts', 'lastWords', 'events'].some((k) => opt(g, k)) && !S.deadBets && <p className="muted">{t('lv.9.none')}</p>}
+      {g && !['suspicion', 'quarantine', 'ghosts', 'lastWords', 'events', 'deadSee'].some((k) => opt(g, k)) && !S.deadBets && <p className="muted">{t('lv.9.none')}</p>}
       <ol className="arts">
         {on('suspicion') && <Art id={next(9)}>{t('lv.9.susp')}</Art>}
         {on('quarantine') && <Art id={next(9)}>{t('lv.9.quar')}</Art>}
         {on('lastWords') && <Art id={next(9)}>{t('lv.9.last')}</Art>}
         {on('ghosts') && <Art id={next(9)}>{t('lv.9.ghost')}</Art>}
-        {(!g || S.deadBets) && <Art id={next(9)}>{t('lv.9.bets')}</Art>}
+        {(!g || (S.deadBets && !opt(g, 'deadSee'))) && <Art id={next(9)}>{t('lv.9.bets')}</Art>}
+        {on('deadSee') && <Art id={next(9)}>{t('lv.9.spect')}</Art>}
         {on('events') && <Art id={next(9)}>{t('lv.9.events')}<ul className="lv-events">{['blackout', 'mutation', 'leak', 'curfew'].map((e) => <li key={e}><b>{t(`ev.${e}`)}</b>{colon}{t(`ev.${e}.d`, { role: '…' })}</li>)}</ul></Art>}
       </ol>
 

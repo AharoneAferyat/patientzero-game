@@ -1,13 +1,14 @@
 import { db, api, slugify, useValue } from './firebase'
 import { ROLES, byNumber } from './engine'
 import { useI18n } from './i18n'
-import { Timeline } from './Live'
+import { Timeline, VirusReplay } from './Live'
+import { Circle } from './ui'
 import { go, UpgradeGuest } from './App'
 
 // Les points sont enregistrés par le serveur à la fin de la partie.
 
-export default function End({ code, game, pid, publicView = false }) {
-  const { t, roleName, campName } = useI18n()
+export default function End({ code, game, pid, publicView = false, local = false }) {
+  const { t, roleName, campName, msg } = useI18n()
   const res = game.result || {}
   const isHost = game.hostId === pid
 
@@ -20,6 +21,7 @@ export default function End({ code, game, pid, publicView = false }) {
         <div className="kicker">{t('end.round', { n: res.round })}</div>
         <div className="win-title">{res.winner === 'egalite' ? t('end.draw') : t('end.win', { c: campName(res.winner) })}</div>
         <p>{t(res.reason || '')}</p>
+        {res.how && <p className="win-how">{msg(res.how, game)}</p>}
         {ids.some((id) => ROLES[game.roles[id]]?.camp === 'neutre') && (
           <div className="end-neutrals">
             <div className="kicker">{t('end.neutrals')}</div>
@@ -43,25 +45,59 @@ export default function End({ code, game, pid, publicView = false }) {
                   <td>{p.name}{p.guest ? <span className="tag">{t('acc.guestTag')}</span> : null}</td>
                   <td style={{ color: ROLES[role]?.color }}><span className="swatch" style={{ background: ROLES[role]?.color }} />{roleName(role, game.subs?.[id])}{id === game.antibody ? <span className="tag">{t('end.antibody')}</span> : null}</td>
                   <td>{p.alive ? t('end.alive') : t('end.deadAt', { n: p.deathRound, c: t(`cause.${p.deathCause}`) })}</td>
-                  <td title={detail(id)}><b>{res.points?.[id] || 0}</b></td>
+                  <td><b>{res.points?.[id] || 0}</b>{(res.details?.[id] || []).length > 0 && <div className="pts-detail">{(res.details[id]).map((k) => <span key={k}>{t(`${k}.short`)}</span>)}</div>}</td>
                 </tr>
               )
             })}
           </tbody>
         </table>
-        <p className="muted">{t('end.hint')}</p>
+        <p className="muted small">{t('end.ptsLegend')}</p>
         {!publicView && res.details?.[pid]?.length > 0 && <p>{t('end.yourPts', { d: detail(pid) })}</p>}
         {!publicView && game.players[pid]?.guest && <p className="muted small">{t('end.guestNote2')}</p>}
       </div>
-      {!publicView && game.players[pid]?.guest && <UpgradeGuest name={game.players[pid].name} />}
-      {game.settings?.group && <Leaderboard group={game.settings.group} highlight={game.players[pid]?.accountId} />}
-      <Leaderboard global highlight={game.players[pid]?.accountId} limit={10} />
+      {!publicView && !local && game.players[pid]?.guest && <UpgradeGuest name={game.players[pid].name} />}
+      <EndStats game={game} />
+      <VirusReplay game={game} Circle={Circle} />
+      {!local && game.settings?.group && <Leaderboard group={game.settings.group} highlight={game.players[pid]?.accountId} />}
+      {!local && <Leaderboard global highlight={game.players[pid]?.accountId} limit={10} />}
       <Timeline game={game} live={false} />
-      {!publicView && (
+      {!publicView && !local && (
         <div className="row wrap">
           {isHost && <button className="primary red" onClick={() => api('host', { code, op: 'reset' }).catch(() => {})}>{t('btn.replay')}</button>}
           <button className="ghost" onClick={() => go(null)}>{t('btn.home')}</button>
         </div>
+      )}
+    </div>
+  )
+}
+
+// Quelques chiffres de la partie
+function EndStats({ game }) {
+  const { t, playerLabel } = useI18n()
+  const P = game.players
+  const ids = Object.keys(P)
+  const alive = ids.filter((id) => P[id].alive)
+  const dead = ids.filter((id) => !P[id].alive).sort((a, b) => (P[b].deathRound || 0) - (P[a].deathRound || 0) || (P[b].deathAt || 0) - (P[a].deathAt || 0))
+  const shots = ids.filter((id) => !P[id].alive && P[id].deathCause === 'balle' && P[id].killedBy)
+  const virus = ids.filter((id) => !P[id].alive && P[id].deathCause === 'virus').length
+  const killers = {}
+  shots.forEach((id) => { killers[P[id].killedBy] = (killers[P[id].killedBy] || 0) + 1 })
+  const topKiller = Object.entries(killers).sort((a, b) => b[1] - a[1])[0]
+  return (
+    <div className="panel end-stats">
+      <h3>{t('st.title')}</h3>
+      <div className="recap-tiles">
+        <div className="rtile"><span>{t('st.survivors')}</span><b>{alive.length} / {ids.length}</b></div>
+        <div className="rtile"><span>{t('st.byShot')}</span><b>{shots.length}</b></div>
+        <div className="rtile"><span>{t('st.byVirus')}</span><b>{virus}</b></div>
+        {topKiller && <div className="rtile"><span>{t('st.topKiller')}</span><b>{playerLabel(game, topKiller[0])}</b><small>{t('st.kills', { n: topKiller[1] })}</small></div>}
+        {dead[0] && alive.length > 0 && <div className="rtile"><span>{t('st.lastDead')}</span><b>{playerLabel(game, dead[0])}</b><small>{t('st.atRound', { n: P[dead[0]].deathRound })}</small></div>}
+      </div>
+      {shots.length > 0 && (
+        <>
+          <div className="field-label">{t('st.shots')}</div>
+          <ul className="timeline">{shots.sort((a, b) => (P[a].deathAt || 0) - (P[b].deathAt || 0)).map((id) => <li key={id} className="tl-death"><span className="tl-time">{t('g.rShort', { n: P[id].deathRound })}</span><span>{t('st.shotLine', { by: playerLabel(game, P[id].killedBy), target: playerLabel(game, id) })}</span></li>)}</ul>
+        </>
       )}
     </div>
   )
