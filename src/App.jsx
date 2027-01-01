@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { configOk, api, useValue, useGame, login, createAccount, guestLogin, upgradeGuest, logout, useSession, reconnectLogin } from './firebase'
+import { configOk, api, useValue, useGame, login, createAccount, guestLogin, upgradeGuest, logout, useSession, reconnectLogin, demoFrame } from './firebase'
 import { I18nProvider, useI18n } from './i18n'
 import { TopBar, Modal, Segmented, setCurrentGame } from './ui'
 import { CHANGELOG } from './changelog'
@@ -356,7 +356,7 @@ function GameRouter({ code, account }) {
   useEffect(() => { setCurrentGame(game || null) }, [game])
   useEffect(() => () => setCurrentGame(null), [])
   // On retient la partie en cours, pour pouvoir la reprendre depuis l'accueil
-  useEffect(() => { if (game?.players?.[uid] && game.status !== 'ended') { try { localStorage.setItem('pz_lastGame', code) } catch { /* rien */ } } }, [game?.status, !!game?.players?.[uid]]) // eslint-disable-line
+  useEffect(() => { if (game?.players?.[uid] && game.status !== 'ended' && !demoFrame) { try { localStorage.setItem('pz_lastGame', code) } catch { /* rien */ } } }, [game?.status, !!game?.players?.[uid]]) // eslint-disable-line
   // Partie bilingue : les deux langues par défaut (chacun peut changer avec le bouton +EN / +FR)
   useEffect(() => { setGameBoth(!!game?.settings?.bilingual); return () => setGameBoth(false) }, [game?.settings?.bilingual]) // eslint-disable-line
   const [joinTried, setJoinTried] = useState(false)

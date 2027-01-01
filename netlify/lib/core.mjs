@@ -115,17 +115,19 @@ export function makeApi(ctx) {
   async function mutate(code, fn) {
     let error = null
     let missing = false
+    let prevEnded = null
     const res = await db.ref(`games/${code}`).transaction((cur) => {
-      error = null; missing = false
+      error = null; missing = false; prevEnded = null
       if (cur === null) return null
       if (!cur.state) { missing = true; return undefined }
+      if (cur.state.status === 'ended') prevEnded = JSON.parse(JSON.stringify(cur.state))
       let g = cur.state
       try {
         const out = fn(g)
         if (out && out !== g && typeof out === 'object') g = out // ex. retour au salon
       } catch (e) { error = e; return undefined }
       g.v = (cur.state.v || 0) + 1
-      return clean({ state: g, pub: publicView(g), priv: privateViews(g) })
+      return clean({ ...cur, state: g, pub: publicView(g), priv: privateViews(g) })
     })
     if (error) throw error
     const val = res.snapshot?.val()
@@ -133,7 +135,35 @@ export function makeApi(ctx) {
     if (!res.committed) fail('err.generic')
     const g = val.state
     if (g.status === 'ended' && !g.scored && !g.demo) { try { await scoreGame(code) } catch (e) { console.error('points : reprise au prochain appel', e) } }
+    // Archive admin : la partie finie est gardée même si l'hôte relance ou supprime la partie
+    try {
+      if (g.status === 'ended') await archiveGame(code, g, val.audit)
+      else if (prevEnded) await archiveGame(code, prevEnded, val.audit)
+    } catch (e) { console.error('archive', e) }
     return g
+  }
+
+  // ---------- Journal admin (qui a fait quoi, y compris les actions refusées) ----------
+  const auditKey = () => `${now().toString(36)}${crypto.randomInt(1e6).toString(36).padStart(4, '0')}`
+  async function audit(code, entry) {
+    try { await db.ref(`games/${code}/audit/${auditKey()}`).set(clean({ at: now(), ...entry })) } catch (e) { console.error('journal', e) }
+  }
+  // Enregistre une action joueur ou hôte dans le journal, réussie ou refusée
+  async function logged(code, entry, run) {
+    try {
+      const g = await run()
+      await audit(code, { ...entry, ok: true, round: g?.round ?? null })
+      return g
+    } catch (e) {
+      if (e && (e.key || e.message) !== 'silent') await audit(code, { ...entry, ok: false, err: e.key || String(e.message || e).slice(0, 120) })
+      throw e
+    }
+  }
+  async function archiveGame(code, state, auditNode) {
+    if (!state?.createdAt || !state.round || state.demo) return
+    const id = `${code}_${state.createdAt}`
+    const audit = auditNode === undefined ? await read(`games/${code}/audit`) : auditNode
+    await db.ref(`archive/${id}`).set(clean({ code, at: now(), state, audit: audit || null }))
   }
 
   // Enregistre les points sur les comptes et dans le classement du groupe (une seule fois).
@@ -218,7 +248,7 @@ export function makeApi(ctx) {
       const out = fn(cur.state)
       if (out === undefined) return undefined
       out.v = (cur.state.v || 0) + 1
-      return clean({ state: out, pub: publicView(out), priv: privateViews(out) })
+      return clean({ ...cur, state: out, pub: publicView(out), priv: privateViews(out) })
     })
   }
 
@@ -493,6 +523,7 @@ export function makeApi(ctx) {
         delete g.reconnect[h]
         return g
       })
+      await audit(code, { by: pid, type: 'sys', kind: 'reconnect', ok: true })
       const name = (await read(`guests/${pid}/name`)) || (await read(`games/${code}/state/players/${pid}/name`))
       if (!(await read(`guests/${pid}`))) await db.ref(`guests/${pid}`).set({ name, at: now() })
       return { token: await tokenFor(pid, { guest: true }), account: { id: pid, name, guest: true } }
@@ -560,13 +591,13 @@ export function makeApi(ctx) {
 
     async start({ code }, uid) {
       needUser(uid)
-      await mutate(code, (g) => { hostOf(g, uid); return E.startGame(g, now(), () => crypto.randomInt(1e9) / 1e9) })
+      await logged(code, { by: uid, type: 'host', kind: 'start' }, () => mutate(code, (g) => { hostOf(g, uid); return E.startGame(g, now(), () => crypto.randomInt(1e9) / 1e9) }))
       return {}
     },
 
     async act({ code, kind, target, bet, targets, text, yes }, uid) {
       needUser(uid)
-      await mutate(code, (g) => { if (g.demo) fail('err.notInGame', {}, 403); return doAct(g, uid, { kind, target, bet, targets, text, yes }) })
+      await logged(code, { by: uid, type: 'act', kind, target: target || null, targets: targets || null, text: text || null, yes: yes ?? null, bet: bet || null }, () => mutate(code, (g) => doAct(g, uid, { kind, target, bet, targets, text, yes })))
       return {}
     },
 
@@ -590,7 +621,7 @@ export function makeApi(ctx) {
 
     async host({ code, op }, uid) {
       needUser(uid)
-      await mutate(code, (g) => { hostOf(g, uid); return doHost(g, op) })
+      await logged(code, { by: uid, type: 'host', kind: op }, () => mutate(code, (g) => { hostOf(g, uid); return doHost(g, op) }))
       return {}
     },
 
@@ -693,21 +724,35 @@ export function makeApi(ctx) {
       fail('err.generic')
     },
     // ----- Partie de démonstration (admin) -----
-    async adminDemoCreate({ n, minutes, decoys, deadBets, survivalBonus, shotDelay, contact }, uid, claims) {
+    // Démo : une vraie partie (mêmes réglages, même salon, mêmes écrans), avec de faux joueurs invités.
+    // L'admin ouvre le téléphone de chaque faux joueur ; le n°1 est l'hôte.
+    async adminDemoCreate({ n }, uid, claims) {
       needAdmin(claims)
       const count = Math.max(E.MIN_PLAYERS, Math.min(E.MAX_PLAYERS, Math.round(Number(n) || 8)))
       const code = await newCode()
       const t = now()
+      const tag = randomKey(6).replace(/[^a-zA-Z0-9]/g, '').toLowerCase().slice(0, 6)
       const players = {}
-      for (let i = 1; i <= count; i++) players[`demo-${i}`] = { name: DEMO_NAMES[i - 1] || `Joueur ${i}`, accountId: `demo-${i}`, joinedAt: t + i }
-      const g = {
-        code, hostId: 'admin', createdAt: t, status: 'lobby', demo: true, v: 1, players,
-        settings: { ...E.OPTION_DEFAULTS, missions: true, breakSeconds: 30, lockSeconds: 0, cooldownSeconds: 0, notifDelay: false, roundSeconds: E.roundSeconds({ roundMinutes: Number(minutes) || 5 }), roundMinutes: Math.max(2, Math.min(15, Math.round(Number(minutes) || 5))), decoys: !!decoys, contact: contact !== false, survivalBonus: !!survivalBonus, deadBets: deadBets !== false, locations: [], spots: { depistage: 'la salle de bain', labo: 'la cuisine', radio: 'le canapé', quarantaine: 'le couloir' }, group: '', shotDelay: E.SHOT_DELAYS.includes(Number(shotDelay)) ? Number(shotDelay) : E.DEFAULT_SHOT_DELAY },
+      let hostId = null
+      for (let i = 1; i <= count; i++) {
+        const id = `guest-demo${tag}${i}`
+        if (!hostId) hostId = id
+        players[id] = { name: DEMO_NAMES[i - 1] || `Joueur ${i}`, accountId: id, joinedAt: t + i, guest: true }
       }
-      E.startGame(g, t, rng)
-      g.demo = true
+      const playlist = (await read('config/playlist')) || ''
+      const g = {
+        code, hostId, createdAt: t, status: 'lobby', demo: true, v: 1, players,
+        settings: { roundSeconds: E.DEFAULT_ROUND_S, roundMinutes: 5, missions: true, missionsPerPower: 1, breakSeconds: 60, lockSeconds: 30, cooldownSeconds: 45, ...E.OPTION_DEFAULTS, decoys: true, survivalBonus: false, deadBets: true, contact: true, locations: [], spots: {}, group: '', shotDelay: E.DEFAULT_SHOT_DELAY, playlist },
+      }
       await db.ref(`games/${code}`).set(clean({ state: g, pub: publicView(g), priv: privateViews(g) }))
       return { code }
+    },
+    // Session d'un faux joueur de la démo (pour ouvrir son téléphone dans un cadre)
+    async adminDemoToken({ code, as }, uid, claims) {
+      needAdmin(claims)
+      const g = await read(`games/${String(code || '').replace(/[^A-Z]/g, '')}/state`)
+      if (!g?.demo || !g.players?.[as]) fail('err.noGame', {}, 404)
+      return { token: await tokenFor(as, { guest: true }), name: g.players[as].name }
     },
     async adminDemoView({ code }, uid, claims) {
       needAdmin(claims)
@@ -737,7 +782,49 @@ export function makeApi(ctx) {
     },
     async adminDeleteGames({ codes }, uid, claims) {
       needAdmin(claims)
-      for (const c of (Array.isArray(codes) ? codes : []).slice(0, 200)) await db.ref(`games/${String(c).replace(/[^A-Z]/g, '')}`).remove()
+      for (const c of (Array.isArray(codes) ? codes : []).slice(0, 200)) {
+        const code = String(c).replace(/[^A-Z]/g, '')
+        const cur = await read(`games/${code}`)
+        if (cur?.state && cur.state.status !== 'lobby' && !cur.state.demo) { try { await archiveGame(code, cur.state, cur.audit || null) } catch (e) { console.error('archive', e) } }
+        await db.ref(`games/${code}`).remove()
+      }
+      return {}
+    },
+
+    // ----- Parties jouées (archive + parties encore en base) -----
+    async adminPlayed(_, uid, claims) {
+      needAdmin(claims)
+      const arch = (await read('archive')) || {}
+      const live = (await read('games')) || {}
+      const sum = (id, src, s, extra = {}) => ({
+        id, src, code: s.code, createdAt: s.createdAt || 0, startedAt: s.startedAt || null, status: s.status, demo: !!s.demo,
+        round: s.round || null, winner: s.result?.winner || null, reason: s.result?.reason || null, endedAt: s.result?.at || null,
+        players: Object.values(s.players || {}).sort((a, b) => (a.number || 0) - (b.number || 0)).map((q) => q.name), ...extra,
+      })
+      const out = []
+      const seen = new Set()
+      for (const [id, x] of Object.entries(arch)) { if (!x?.state) continue; seen.add(id); out.push(sum(id, 'archive', x.state, { audit: !!x.audit })) }
+      for (const [code, x] of Object.entries(live)) {
+        const s = x?.state
+        if (!s || s.status === 'lobby') continue
+        if (seen.has(`${code}_${s.createdAt}`)) continue
+        out.push(sum(`live:${code}`, 'live', s, { audit: !!x.audit }))
+      }
+      return { games: out }
+    },
+    async adminPlayedView({ id }, uid, claims) {
+      needAdmin(claims)
+      const k = String(id || '')
+      let state, auditNode
+      if (k.startsWith('live:')) { const x = await read(`games/${k.slice(5).replace(/[^A-Z]/g, '')}`); state = x?.state; auditNode = x?.audit }
+      else { const x = await read(`archive/${k.replace(/[.#$/[\]]/g, '')}`); state = x?.state; auditNode = x?.audit }
+      if (!state) fail('err.noGame', {}, 404)
+      E.norm(state)
+      return { state, audit: auditNode || {}, pub: publicView(state), priv: privateViews(state) }
+    },
+    async adminDeletePlayed({ ids }, uid, claims) {
+      needAdmin(claims)
+      for (const k of (Array.isArray(ids) ? ids : []).slice(0, 200)) { const id = String(k).replace(/[.#$/[\]]/g, ''); if (id && !id.startsWith('live:')) await db.ref(`archive/${id}`).remove() }
       return {}
     },
   }

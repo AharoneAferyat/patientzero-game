@@ -1139,3 +1139,31 @@ body { overflow-wrap: break-word; }
 .rules-role-head { flex-direction: column; align-items: flex-start; }
 .coach-note { border-left: 3px solid #f2b84b; padding-left: 10px; margin-top: 6px; }
 .win-pop { margin-top: 38px; }
+
+/* Admin : parties jouées */
+.played-list li { padding: 0; }
+.played-item { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 10px 12px; color: inherit; font: inherit; cursor: pointer; }
+.played-item:hover { background: var(--surface2, #1a222b); }
+.played-names { margin-top: 2px; color: var(--text); }
+.played-civils { color: var(--text); } .played-terroristes { color: var(--accent); border-color: var(--accent); } .played-egalite { color: var(--muted); }
+.played-filters select { flex: 1 1 200px; }
+.played-chk { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; margin: 0; }
+.played-chk input { width: auto; }
+.played-log { list-style: none; padding: 0; margin: 8px 0 0; font-size: .88rem; }
+.played-log li { display: grid; grid-template-columns: 70px 1fr; gap: 8px; padding: 5px 0 5px 8px; border-left: 3px solid var(--line2); border-bottom: 1px solid var(--line); }
+.played-log .pl-round { grid-column: 1 / -1; font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 10px 0 4px; margin-left: -8px; }
+.played-log .pl-time { color: var(--muted); font-size: .75rem; padding-top: 2px; }
+.played-log .pl-act { border-left-color: #3ea8ff; }
+.played-log .pl-host { border-left-color: #f2b84b; }
+.played-log .pl-pub { border-left-color: var(--text); }
+.played-log .pl-sec { border-left-color: #7d8a97; color: #c9d2db; }
+.played-log .pl-err { border-left-color: var(--accent); background: rgba(216, 60, 72, .07); }
+.played-err { color: var(--accent); }
+.demo-phone-wrap { display: flex; justify-content: center; margin-top: 10px; }
+.demo-phone { width: 100%; max-width: 400px; }
+.demo-phone-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.demo-phone iframe { display: block; width: 100%; height: 760px; border: 2px solid var(--line2); border-radius: 18px; background: var(--bg); }
+.tabs { flex-wrap: wrap; }
+.tabs button { white-space: nowrap; flex: 1 1 auto; overflow-wrap: normal; word-break: normal; }
+select { background: var(--surface); color: var(--text); border: 1px solid var(--line2); padding: 10px 12px; font: inherit; border-radius: 0; }
+.played-chk input[type=checkbox] { accent-color: var(--accent); }

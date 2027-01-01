@@ -10,6 +10,8 @@ export const CHANGELOG = [
     date: '2027-01-01',
     fr: {
       new: [
+        'Admin : « Parties jouées » pour revoir chaque partie en détail (rôles, actions de chacun minute par minute, actions refusées, infos secrètes, replay du virus, écran de chaque joueur).',
+        'Admin : la démo est maintenant une vraie partie avec de faux joueurs, avec le même salon, les mêmes réglages et les mêmes écrans.',
         'Un tutoriel interactif pour apprendre à jouer en 5 minutes, avec de faux joueurs.',
         'Trois formules de partie en un clic (Découverte, Classique, Chaos).',
         'Un bouton « Je suis prêt » dans le salon.',
@@ -35,6 +37,8 @@ export const CHANGELOG = [
     },
     en: {
       new: [
+        'Admin: “Played games” to review each game in detail (roles, everyone’s actions minute by minute, refused actions, secret info, virus replay, each player’s screen).',
+        'Admin: the demo is now a real game with fake players, with the same lobby, settings and screens.',
         'An interactive tutorial to learn the game in 5 minutes, with fake players.',
         'Three one-tap game formulas (Discovery, Classic, Chaos).',
         'An “I’m ready” button in the lobby.',

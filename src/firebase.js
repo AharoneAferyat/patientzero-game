@@ -6,7 +6,7 @@
 // ============================================================
 import { initializeApp } from 'firebase/app'
 import { getDatabase, ref, onValue } from 'firebase/database'
-import { getAuth, signInWithCustomToken, signOut, onAuthStateChanged } from 'firebase/auth'
+import { getAuth, initializeAuth, inMemoryPersistence, signInWithCustomToken, signOut, onAuthStateChanged } from 'firebase/auth'
 import { useEffect, useState, useRef, useMemo } from 'react'
 import { firebaseConfig } from './firebaseConfig'
 import { GameError } from './engine'
@@ -14,7 +14,13 @@ import { GameError } from './engine'
 export const configOk = !!firebaseConfig.apiKey && !String(firebaseConfig.apiKey).startsWith('COLLE') && !!firebaseConfig.databaseURL
 const app = configOk ? initializeApp(firebaseConfig) : null
 export const db = app ? getDatabase(app) : null
-export const auth = app ? getAuth(app) : null
+// Démo admin : chaque faux joueur s'ouvre dans un cadre avec sa propre session, gardée en mémoire
+// (elle ne touche ni au compte du navigateur ni à la session admin)
+const qs = (() => { try { return new URLSearchParams(window.location.search) } catch { return new URLSearchParams() } })()
+const demoToken = qs.get('demoAs')
+export const demoFrame = demoToken ? { name: qs.get('demoName') || '' } : null
+export const auth = app ? (demoToken ? initializeAuth(app, { persistence: inMemoryPersistence }) : getAuth(app)) : null
+const demoReady = demoToken && auth ? signInWithCustomToken(auth, demoToken).catch(() => null) : null
 // Session admin séparée (pour ne pas déconnecter le joueur du même navigateur)
 const adminApp = configOk ? initializeApp(firebaseConfig, 'admin') : null
 export const adminDb = adminApp ? getDatabase(adminApp) : null
@@ -58,7 +64,7 @@ export async function api(action, body = {}, { asAdmin = false } = {}) {
 // ---------- Compte joueur ----------
 const ls = {
   get: (k) => { try { return localStorage.getItem(k) } catch { return null } },
-  set: (k, v) => { try { localStorage.setItem(k, v) } catch { /* rien */ } },
+  set: (k, v) => { if (demoFrame) return; try { localStorage.setItem(k, v) } catch { /* rien */ } },
   del: (k) => { try { localStorage.removeItem(k) } catch { /* rien */ } },
 }
 export const slugify = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
@@ -106,9 +112,10 @@ export function useSession() {
   useEffect(() => {
     if (!auth) return
     return onAuthStateChanged(auth, (user) => {
+      if (demoFrame && !user && demoReady) return // attend la connexion du faux joueur
       if (!user || user.uid === 'admin') { setState({ ready: true, account: null }); return }
-      let name = null
-      try { const a = JSON.parse(ls.get('pz_account')); if (a?.id === user.uid) name = a.name } catch { /* rien */ }
+      let name = demoFrame?.name || null
+      if (!demoFrame) { try { const a = JSON.parse(ls.get('pz_account')); if (a?.id === user.uid) name = a.name } catch { /* rien */ } }
       setState({ ready: true, account: { id: user.uid, name: name || user.uid, guest: user.uid.startsWith('guest-') } })
     })
   }, [])
